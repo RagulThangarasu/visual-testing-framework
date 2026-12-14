@@ -1,0 +1,77 @@
+<style>
+  body { margin: 0; padding: 16px; font: 12px/18px Inter, sans-serif; color: var(--figma-color-text, #222); }
+  h1 { margin: 0 0 8px; font-size: 13px; }
+  ul { max-height: 160px; overflow: auto; margin: 8px 0; padding-left: 18px; }
+  button, a.button {
+    display: block; width: 100%; box-sizing: border-box; padding: 9px; border: 0; border-radius: 6px;
+    background: #5546d6; color: #fff; font: 600 12px Inter, sans-serif; text-align: center; text-decoration: none; cursor: pointer;
+  }
+  button:disabled { opacity: 0.5; cursor: default; }
+  a.button { margin-top: 8px; background: #12693f; }
+  #status { margin-top: 8px; }
+</style>
+<h1>Export for Visual Compare</h1>
+<div id="hint">Select one or more frames.</div>
+<ul id="frames"></ul>
+<button id="export" disabled>Export selected frames</button>
+<button id="all" style="margin-top:8px;background:#12693f">Export every page of this file</button>
+<button id="components" style="margin-top:8px;background:#12693f">Export every component (all states)</button>
+<div id="download"></div>
+<div id="status" role="status"></div>
+<script>
+  const byId = (id) => document.getElementById(id);
+  const post = (message) => parent.postMessage({ pluginMessage: message }, '*');
+  byId('export').onclick = () => {
+    byId('export').disabled = true;
+    byId('download').textContent = '';
+    byId('status').textContent = 'Exporting…';
+    post({ type: 'export' });
+  };
+  byId('all').onclick = () => {
+    byId('all').disabled = byId('export').disabled = true;
+    byId('download').textContent = '';
+    byId('status').textContent = 'Exporting every page…';
+    post({ type: 'exportAll' });
+  };
+  byId('components').onclick = () => {
+    byId('all').disabled = byId('components').disabled = byId('export').disabled = true;
+    byId('download').textContent = '';
+    byId('status').textContent = 'Exporting every component…';
+    post({ type: 'exportComponents' });
+  };
+  onmessage = (event) => {
+    const message = event.data.pluginMessage;
+    if (!message) return;
+    if (message.type === 'selection') {
+      byId('frames').replaceChildren(
+        ...message.frames.map((f) => Object.assign(document.createElement('li'), { textContent: `${f.name} (${f.width} × ${f.height})` })),
+      );
+      byId('hint').textContent = message.frames.length ? `${message.frames.length} frame(s) selected:` : 'Select one or more frames.';
+      byId('export').disabled = !message.frames.length;
+      return;
+    }
+    if (message.type === 'done') {
+      byId('status').textContent = message.message;
+      byId('all').disabled = byId('components').disabled = false;
+      return;
+    }
+    if (message.type === 'file') {
+      const link = Object.assign(document.createElement('a'), {
+        className: 'button',
+        textContent: 'Download export file',
+        href: URL.createObjectURL(new Blob([message.content], { type: 'application/json' })),
+        download: message.name,
+      });
+      if (message.more) {
+        byId('download').append(link);
+        link.style.marginTop = '4px';
+        return;
+      }
+      byId('download').replaceChildren(link);
+      byId('status').textContent = `Ready: ${(message.content.length / 1e6).toFixed(1)} MB. Add this file in Visual Compare.`;
+    } else {
+      byId('status').textContent = message.message;
+    }
+    if (message.type !== 'progress') byId('all').disabled = byId('components').disabled = byId('export').disabled = false;
+  };
+</script>

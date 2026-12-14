@@ -1,0 +1,21 @@
+# Run by hand on a branch to produce Linux baselines for an intended UI change.
+# Download the artifact, review the images, and commit them in the pull request.
+name: Update visual baselines
+on: workflow_dispatch
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: mcr.microsoft.com/playwright:v1.65.1-noble
+    env:
+      BASE_URL: ${{ vars.BASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      # CI=true disables snapshot writing by default; the flag turns it on for this job.
+      - run: npm run baselines:update
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-baselines
+          path: references/baselines/linux/
+          if-no-files-found: error

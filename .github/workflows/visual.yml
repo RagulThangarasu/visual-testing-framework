@@ -1,0 +1,29 @@
+# Set the repository variable BASE_URL to a deployed address of your app, or add
+# steps here that start it.
+name: Visual comparison
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Keep this tag equal to the @playwright/test version in package.json.
+    container: mcr.microsoft.com/playwright:v1.65.1-noble
+    env:
+      BASE_URL: ${{ vars.BASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # The two projects share one report, so the comparison runs last.
+      - run: npm run compare
+      - name: Upload report with image diffs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14

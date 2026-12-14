@@ -1,0 +1,29 @@
+{
+  "name": "visual-framework",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "ui": "node server/main.ts",
+    "ui:watch": "node --watch-path=server --watch-path=lib --watch-path=ui server/main.ts",
+    "validate": "node scripts/validate.ts",
+    "components": "node scripts/components.ts",
+    "compare": "playwright test --project=visual",
+    "baselines:update": "playwright test --project=visual --update-snapshots=changed",
+    "report": "playwright show-report",
+    "figma:export": "node scripts/figma-export.ts",
+    "typecheck": "tsc --noEmit && node --check ui/app.js && node --check figma-plugin/code.js",
+    "test": "playwright test --project=self"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "24.19.4",
+    "@types/pngjs": "6.0.5",
+    "pixelmatch": "8.0.0",
+    "pngjs": "7.0.0",
+    "typescript": "5.9.3"
+  }
+}

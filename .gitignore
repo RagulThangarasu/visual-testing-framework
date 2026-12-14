@@ -1,0 +1,13 @@
+node_modules/
+test-playwright-report/
+blob-report/
+.env
+*.log
+results/
+
+# Local data: Figma exports (client design files) and run output
+exports/
+test-results/
+playwright-report/
+.DS_Store
+.github/modernize/
