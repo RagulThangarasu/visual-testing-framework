@@ -44,6 +44,7 @@ base('the same page passes', async () => {
 });
 
 base('in the browser: drop a PNG, give the site, see where they differ and open the report', async ({ page }) => {
+  base.slow(); // a whole check and its report: a CI machine needs more than the usual 30 seconds
   const site = createServer((_req, res) => res.writeHead(200, { 'content-type': 'text/html' }).end(html(0, '#cc2222')));
   await new Promise<void>((done) => site.listen(0, '127.0.0.1', done));
   const folder = mkdtempSync(path.join(tmpdir(), 'picture-'));
@@ -57,7 +58,7 @@ base('in the browser: drop a PNG, give the site, see where they differ and open 
     await expect(page.getByLabel('Screen width for home.png')).toHaveValue('400');
     await page.getByLabel('Site address').fill(`http://127.0.0.1:${(site.address() as AddressInfo).port}/`);
     await page.getByRole('button', { name: 'Compare with site' }).click();
-    await expect(page.getByRole('heading', { name: 'Reports' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('heading', { name: 'Reports' })).toBeVisible({ timeout: 60_000 });
     await expect(page.getByRole('img', { name: 'Your picture' })).toBeVisible();
     const report = await page.getByRole('link', { name: 'View report' }).getAttribute('href');
     const body = await (await page.request.get(new URL(report!, address).href)).text();

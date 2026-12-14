@@ -13,6 +13,8 @@ jobs:
     container: mcr.microsoft.com/playwright:v1.65.1-noble
     env:
       BASE_URL: ${{ vars.BASE_URL }}
+      # Firefox refuses to start in the container unless HOME belongs to the user running it.
+      HOME: /root
     steps:
       - uses: actions/checkout@v4
       - run: npm ci
