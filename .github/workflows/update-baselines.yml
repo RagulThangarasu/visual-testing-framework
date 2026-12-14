@@ -6,7 +6,10 @@ jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    container: mcr.microsoft.com/playwright:v1.65.1-noble
+    # The larger shm-size avoids browser crashes under Docker's default 64MB /dev/shm.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --shm-size=2gb
     env:
       BASE_URL: ${{ vars.BASE_URL }}
     steps:
