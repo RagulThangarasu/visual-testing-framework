@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { comparePicture } from '../lib/align.ts';
 import { createApp } from '../server/app.ts';
+import { headlessLauncher } from './support/headless.ts';
 
 const html = (space = 0, box = '#2255cc') => `<!doctype html><meta name="viewport" content="width=device-width"><style>body{margin:0;width:400px;font:16px/24px Arial;background:#fff}
 div{margin:0 20px}h1{margin:0;padding:20px}.box{height:60px;background:${box};margin-top:20px}</style>
@@ -44,11 +45,10 @@ base('the same page passes', async () => {
 });
 
 base('in the browser: drop a PNG, give the site, see where they differ and open the report', async ({ page }) => {
-  base.slow(); // a whole check and its report: a CI machine needs more than the usual 30 seconds
   const site = createServer((_req, res) => res.writeHead(200, { 'content-type': 'text/html' }).end(html(0, '#cc2222')));
   await new Promise<void>((done) => site.listen(0, '127.0.0.1', done));
   const folder = mkdtempSync(path.join(tmpdir(), 'picture-'));
-  const app = createApp({ exportDir: folder });
+  const app = createApp({ exportDir: folder, launch: headlessLauncher() });
   const address = await app.listen(0);
   try {
     const file = path.join(folder, 'home.png');
@@ -58,7 +58,7 @@ base('in the browser: drop a PNG, give the site, see where they differ and open 
     await expect(page.getByLabel('Screen width for home.png')).toHaveValue('400');
     await page.getByLabel('Site address').fill(`http://127.0.0.1:${(site.address() as AddressInfo).port}/`);
     await page.getByRole('button', { name: 'Compare with site' }).click();
-    await expect(page.getByRole('heading', { name: 'Reports' })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole('heading', { name: 'Reports' })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('img', { name: 'Your picture' })).toBeVisible();
     const report = await page.getByRole('link', { name: 'View report' }).getAttribute('href');
     const body = await (await page.request.get(new URL(report!, address).href)).text();
