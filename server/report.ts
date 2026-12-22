@@ -406,6 +406,8 @@ export type ReportInput = {
   stagePng: Buffer;
   scale: number;
   evidence?: Motion;
+  /** The pixel match, and without the areas that differ only because content changed a block's height. */
+  pixels?: { ratio: number; withoutContent: number; areas: number };
   /** Where the design came from, so that each value can be looked up in Figma. */
   source?: { fileName: string; fileKey?: string; nodeId?: string; exportedAt: string };
   screen?: { device: string; browser: string };
@@ -572,6 +574,9 @@ export function businessReport(run: ReportInput): string {
     ...(run.screen ? [['Screen', escape(`${run.screen.device}, ${run.screen.browser}`)] as [string, string]] : []),
     ['Checked', escape(`${when} · ${describeScope(checks.areas, checks.level)}`)],
     ['Values compared', `${checks.rows.length}: ${matched} match, ${checks.rows.length - matched} differ`],
+    ...(run.pixels?.areas
+      ? [['Pixel match', escape(`${(Math.floor((1 - run.pixels!.ratio) * 1000) / 10).toFixed(1)}%, or ${(Math.floor((1 - run.pixels!.withoutContent) * 1000) / 10).toFixed(1)}% without ${run.pixels!.areas} area${run.pixels!.areas > 1 ? 's' : ''} that differ only because content changed a block’s height`)] as [string, string]]
+      : []),
   ];
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design check: ${escape(run.design.frameName)}</title>

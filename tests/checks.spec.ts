@@ -26,6 +26,8 @@ const DEFAULTS = {
   button: '#2563eb',
   buttonText: 'Start now',
   radius: 12,
+  cardHeight: 200,
+  buttonTop: 250,
   teamColor: '#111111',
   teamWeight: 700,
   transform: 'uppercase',
@@ -38,9 +40,9 @@ const html = (change: Partial<typeof DEFAULTS> = {}) => {
   h1,h2,p,div.t,button{position:absolute;margin:0;left:24px;width:352px;white-space:nowrap}</style>
   <h1 style="top:24px;font-size:${v.headingSize}px;line-height:32px;color:#111111">${v.heading}</h1>
   ${v.subtitle}
-  <div style="position:absolute;left:24px;top:120px;width:352px;height:200px;background:#f0f4ff;border:1px solid #c8d2ff;border-radius:${v.radius}px"></div>
+  <div style="position:absolute;left:24px;top:120px;width:352px;height:${v.cardHeight}px;background:#f0f4ff;border:1px solid #c8d2ff;border-radius:${v.radius}px"></div>
   <h2 style="left:48px;top:144px;width:304px;font-size:18px;line-height:24px;font-weight:${v.teamWeight};color:${v.teamColor}">Team</h2>
-  <button style="left:48px;top:250px;width:160px;height:44px;border:0;padding:0;border-radius:8px;background:${v.button};color:#fff;font:700 14px/20px Arial">${v.buttonText}</button>
+  <button style="left:48px;top:${v.buttonTop}px;width:160px;height:44px;border:0;padding:0;border-radius:8px;background:${v.button};color:#fff;font:700 14px/20px Arial">${v.buttonText}</button>
   ${v.picture}
   <div class="t" style="top:470px;font-size:14px;line-height:20px;color:#111111;text-transform:${v.transform}">Read terms</div>`;
 };
@@ -118,10 +120,10 @@ const test = base.extend<World>({
   },
 });
 
-function check(browser: Browser, baseline: Baseline, url: string) {
+function check(browser: Browser, baseline: Baseline, url: string, more: Partial<Parameters<typeof validateSite>[3]> = {}) {
   const frame = parseBaseline(baseline).frames[0];
   const spec = readSpec(frame);
-  return validateSite(browser, Buffer.from(frame.png!, 'base64'), spec, { url, scale: 1, ...capturePlan(spec.size, 1) });
+  return validateSite(browser, Buffer.from(frame.png!, 'base64'), spec, { url, scale: 1, ...capturePlan(spec.size, 1), ...more });
 }
 
 test('reads content, styles and images from the layers', ({ baseline }) => {
@@ -166,6 +168,29 @@ for (const [label, change, expected, verdict] of MISTAKES) {
     expect(outcome.verdict).toBe(verdict);
   });
 }
+
+test('a card that grows with its content passes when its padding is right, and fails when it is not', async ({ browser, baseline, site }) => {
+  // More content above the button pushes the button down and the card with it: same padding, taller card.
+  site.change = { cardHeight: 216, buttonTop: 266 };
+  const grown = await check(browser, baseline, site.url);
+  const rows = grown.checks!.rows.filter((r) => r.element === 'Card' && r.area === 'size');
+  expect(rows).toContainEqual(expect.objectContaining({ property: 'Size', expected: '352 × 200', actual: '352 × 216', ok: true }));
+  expect(rows).toContainEqual(expect.objectContaining({ property: 'Padding (height follows content)', ok: true }));
+  // The same height with nothing to explain it: the space under the content is wrong.
+  site.change = { cardHeight: 216 };
+  const padded = await check(browser, baseline, site.url);
+  const wrong = padded.checks!.rows.filter((r) => r.element === 'Card' && r.area === 'size');
+  expect(wrong).toContainEqual(expect.objectContaining({ property: 'Padding (height follows content)', ok: false }));
+  expect(wrong).toContainEqual(expect.objectContaining({ property: 'Size', ok: false }));
+});
+
+test('a text pushed sideways by an extra item in its row says so', async ({ browser, baseline, site }) => {
+  site.change = { subtitle: '<p style="top:72px;left:80px;font-size:14px;line-height:20px;color:#555555;width:200px">Pay monthly or yearly.</p><p style="top:72px;left:300px;width:60px;font-size:14px;line-height:20px">Blogs</p>' };
+  const { checks } = await check(browser, baseline, site.url);
+  const row = checks!.rows.find((r) => r.property === 'Horizontal position' && r.element === 'Pay monthly or yearly.')!;
+  expect(row.ok).toBe(false);
+  expect(row.reason).toContain('“Blogs” in this row');
+});
 
 test('a design read from a picture is not held to sizes it only guessed', async ({ browser, baseline, site }) => {
   const frame = parseBaseline(baseline).frames[0];
@@ -439,6 +464,13 @@ test('in the browser: Figma link to named differences', async ({ page, baseline,
     await issue.click();
     await expect(page.locator('.box.focus')).toHaveCount(2);
     await expect(issue).toHaveAttribute('aria-pressed', 'true');
+
+    // A line of the checks table lists its values; clicking one marks its place on both pictures.
+    await page.getByRole('button', { name: /^Background colour ▾/ }).click();
+    const value = page.locator('tr.values-row:not([hidden]) .value.bad .link').first();
+    await expect(value).toBeVisible();
+    await value.click();
+    await expect(page.locator('.box.focus')).toHaveCount(2);
 
     const download = async (name: string) => {
       const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name }).click()]);

@@ -22,6 +22,8 @@ export type PageText = {
     align?: string;
   };
 };
+/** The vertical space an element adds around and between its content, from its computed style. */
+export type PageSpace = { box: Rect; label: string; paddingTop: number; paddingBottom: number; marginTop: number; marginBottom: number; gap: number };
 export type PageBox = { box: Rect; background?: Rgba; radius: number; border?: { width: number; color: Rgba } };
 export type PageImage = { box: Rect; broken: boolean; label: string; /** What the page itself says the picture shows: its alt text, label, title and any text inside an SVG. */ words?: string };
 /** An element with a gradient, shadow or blur. */
@@ -37,6 +39,8 @@ export type PageLook = {
 export type PageColor = { color: Rgba; count: number; places: { element: string; box: Rect }[] };
 export type PageSnapshot = {
   texts: PageText[]; boxes: PageBox[]; images: PageImage[]; looks: PageLook[]; colors: PageColor[];
+  /** Elements that add space above, below or between their content. */
+  spaces?: PageSpace[];
   /** The picture files, with their own sizes. */
   pictures?: Picture[];
   /** Colours written inside the SVG pictures shown. */
@@ -78,6 +82,7 @@ export async function inspectPage(page: Page): Promise<PageSnapshot> {
 
     const texts: { element: Element; key: string; item: unknown }[] = [];
     const boxes: unknown[] = [];
+    const spaces: unknown[] = [];
     const images: unknown[] = [];
     const looks: unknown[] = [];
     type Used = { color: [number, number, number, number]; count: number; places: { element: string; box: unknown }[] };
@@ -126,6 +131,13 @@ export async function inspectPage(page: Page): Promise<PageSnapshot> {
       if (!visible(element, bounds)) continue;
       const style = getComputedStyle(element);
 
+      {
+        const [paddingTop, paddingBottom, marginTop, marginBottom] = [style.paddingTop, style.paddingBottom, style.marginTop, style.marginBottom].map((v) => number(v) ?? 0);
+        const gap = style.display.includes('flex') || style.display.includes('grid') ? (number(style.rowGap) ?? 0) : 0;
+        if ((paddingTop || paddingBottom || marginTop || marginBottom || gap) && spaces.length < 6000) {
+          spaces.push({ box: rect(bounds), label: label(element), paddingTop, paddingBottom, marginTop, marginBottom, gap });
+        }
+      }
       const background = color(style.backgroundColor);
       // The first side that has a visible border: a divider is often drawn on one side only.
       const edge = (['Top', 'Bottom', 'Left', 'Right'] as const)
@@ -223,6 +235,6 @@ export async function inspectPage(page: Page): Promise<PageSnapshot> {
     const innermost = texts.filter(
       (outer) => !texts.some((inner) => inner !== outer && inner.element !== outer.element && inner.key === outer.key && outer.element.contains(inner.element)),
     );
-    return { texts: innermost.map((t) => t.item), boxes, images, looks, colors: [...colors.values()] };
+    return { texts: innermost.map((t) => t.item), boxes, spaces, images, looks, colors: [...colors.values()] };
   }, tools) as Promise<PageSnapshot>;
 }

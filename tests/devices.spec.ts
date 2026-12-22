@@ -1,6 +1,7 @@
 /** Cross-browser checks: emulated screens in all three engines, against a throw-away page. */
 import { devices, expect, test as base, type Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { createServer } from 'node:http';
 import { inflateRawSync } from 'node:zlib';
 import { PNG } from 'pngjs';
@@ -569,4 +570,31 @@ test('adds a Figma frame from another export to a page without asking Figma agai
   await slot(page, 'Tablet / iPad').getByRole('button', { name: 'Remove frame' }).click();
   await expect(slot(page, 'Tablet / iPad')).toContainText('Not added');
   expect(store.summary(link).frames[0].design).toBeDefined();
+});
+
+test('approving or rejecting what differs from Figma is kept in references/ and counted on the screen', async ({ page, app, site }) => {
+  site.faults = { overflow: true, broken: true };
+  const headers = { 'x-visual-compare': '1' };
+  const started = await (await page.request.post(`${app.url}/api/pages/validate`, { headers, data: { pages: [{ exportId: app.id, page: '', url: site.url }], targets: [{ id: 'ipad' }] } })).json();
+  const suite = async () => (await page.request.get(`${app.url}/api/suite?id=${started.suiteId}`)).json();
+  await expect.poll(async () => (await suite()).done, { timeout: 60_000 }).toBe(true);
+  const [item] = (await suite()).items;
+  const post = (data: object) => page.request.post(`${app.url}/api/review`, { headers, data: { id: item.runId, ...data } });
+  expect(item.review.state).toBe('pending');
+  expect((await post({ decision: 'maybe' })).status()).toBe(400);
+
+  const rejected = await (await post({ decision: 'rejected', by: 'sam', note: 'Heading is the wrong blue' })).json();
+  expect([rejected.state, rejected.by, rejected.note]).toEqual(['rejected', 'sam', 'Heading is the wrong blue']);
+  expect((await suite()).items[0].verdict).not.toBe('passed');
+
+  expect((await (await post({ decision: 'approved' })).json()).state).toBe('approved');
+  expect((await suite()).items[0].verdict).toBe('passed');
+  const references = path.join(path.dirname(app.folder), 'references');
+  const saved = JSON.parse(readFileSync(path.join(references, 'approvals.json'), 'utf8'));
+  expect(Object.values(saved.screens)).toHaveLength(1);
+  expect((Object.values(saved.screens)[0] as { export: string; decision: string }).export).toBe(app.id);
+  expect(existsSync(path.join(references, 'designs', app.id))).toBe(true);
+
+  expect((await (await post({ clear: true })).json()).state).toBe('pending');
+  expect(Object.keys(JSON.parse(readFileSync(path.join(references, 'approvals.json'), 'utf8')).screens)).toHaveLength(0);
 });

@@ -28,6 +28,6 @@ export default defineConfig({
   projects: [
     { name: 'visual', testMatch: 'visual.spec.ts', use: { ...browserSettings, baseURL: process.env.BASE_URL } },
     // Tests for the tool itself, including the web app.
-    { name: 'self', testMatch: ['self.spec.ts', 'app.spec.ts', 'checks.spec.ts', 'findings.spec.ts', 'devices.spec.ts', 'components.spec.ts', 'effects.spec.ts', 'pages.spec.ts', 'popups.spec.ts', 'extract.spec.ts', 'quality.spec.ts', 'typography.spec.ts', 'json.spec.ts', 'vision.spec.ts', 'gradients.spec.ts', 'picture.spec.ts'] },
+    { name: 'self', testMatch: ['self.spec.ts', 'app.spec.ts', 'checks.spec.ts', 'findings.spec.ts', 'devices.spec.ts', 'components.spec.ts', 'effects.spec.ts', 'pages.spec.ts', 'popups.spec.ts', 'extract.spec.ts', 'quality.spec.ts', 'typography.spec.ts', 'json.spec.ts', 'vision.spec.ts', 'gradients.spec.ts', 'picture.spec.ts', 'content.spec.ts', 'review.spec.ts', 'github.spec.ts'] },
   ],
 });

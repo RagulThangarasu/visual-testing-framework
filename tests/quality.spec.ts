@@ -208,6 +208,48 @@ test('compares gaps, padding, direction and text alignment with auto layout', as
   expect(stacked.rows.find((r) => r.property === 'Layout direction' && !r.ok)).toMatchObject({ expected: 'Side by side', actual: 'One below the other' });
 });
 
+test('a gap the design splits between the layout and the items inside is compared as a whole', async ({ browser, site }) => {
+  const part = (id: string, y: number, label: string): FigmaNode => ({
+    id, name: label, type: 'FRAME', absoluteBoundingBox: box(20, y, 300, 80), children: [text(`${id}t`, label, box(20, y + 10, 200, 20))],
+  });
+  const column: FigmaNode = {
+    id: '5:1', name: 'Stack', type: 'FRAME', absoluteBoundingBox: box(20, 40, 300, 240), fills: fill('#ffffff'),
+    layoutMode: 'VERTICAL', itemSpacing: 80, children: [part('5:2', 40, 'Upper block'), part('5:3', 200, 'Lower block')],
+  };
+  const spec = specOf([column]);
+  const page = (lowerTop: number) =>
+    `<p style="left:20px;top:50px;width:200px">Upper block</p><p style="left:20px;top:${lowerTop}px;width:200px">Lower block</p>`;
+  // The site builds the same total from other margins: right.
+  site.body = page(210);
+  const right = (await check(browser, site.url, spec, ['spacing'])).checks!.rows.find((r) => r.property === 'Gap between items');
+  expect(right).toMatchObject({ expected: '140px', ok: true });
+  expect(right!.reason).toContain('80px is the spacing of layer “Stack” and 60px is space inside the items');
+  // 25px more in total is wrong, even though the layout's own spacing was not measured.
+  site.body = page(235);
+  expect((await check(browser, site.url, spec, ['spacing'])).checks!.rows.find((r) => r.property === 'Gap between items')).toMatchObject({ expected: '140px', actual: '165px', ok: false });
+});
+
+test('says which margins and paddings on the site make up a gap that differs', async ({ browser, site }) => {
+  const stack: FigmaNode = {
+    id: '6:1', name: 'Stack', type: 'FRAME', absoluteBoundingBox: box(20, 40, 200, 224), fills: fill('#eeeeee'),
+    layoutMode: 'VERTICAL', itemSpacing: 24,
+    children: [card('6:2', 20, 'First card'), card('6:3', 20, 'Second card')].map((c, i) => ({
+      ...c, absoluteBoundingBox: box(20, 40 + i * 124, 200, 100), children: [text(`${c.id}t`, i ? 'Second card' : 'First card', box(32, 52 + i * 124, 150, 20))],
+    })),
+  };
+  const spec = specOf([stack]);
+  // Flex children do not merge their margins: 30px below the first and 10px above the second.
+  site.body = `<div style="position:absolute;left:20px;top:40px;width:200px;display:flex;flex-direction:column">
+    <div style="height:100px;background:#ddd;margin-bottom:30px;position:relative"><p style="left:12px;top:12px">First card</p></div>
+    <div style="height:100px;background:#ddd;margin-top:10px;position:relative"><p style="left:12px;top:12px">Second card</p></div></div>`;
+  const row = (await check(browser, site.url, spec, ['spacing'])).checks!.rows.find((r) => r.property === 'Gap between items');
+  expect(row).toMatchObject({ expected: '24px', actual: '40px', ok: false });
+  expect(row!.reason).toContain('The site builds its 40px from');
+  expect(row!.reason).toContain('30px margin below');
+  expect(row!.reason).toContain('10px margin above');
+  expect(row!.reason).not.toContain('margins that merge');
+});
+
 test('sees what moves while the page loads and scrolls', async ({ browser, site }) => {
   site.body = `<style>@keyframes arrive { from { opacity: 0 } } h1 { animation: arrive .2s } .reveal { opacity: 0; transition: opacity .3s } .reveal.on { opacity: 1 }</style>
     <h1>Shop</h1><div style="height:1500px"></div><div class="reveal">Later</div><div id="waved">Wave</div><div style="height:600px"></div>

@@ -47,8 +47,8 @@ for (const target of targets) {
     }
 
     // The "-expected/-actual/-diff" names give a side-by-side viewer in the HTML report.
-    async function attach(expected: Buffer, actual: Buffer, diff?: Buffer) {
-      const slug = target.name.replace(/[^\w-]+/g, '-');
+    async function attach(expected: Buffer, actual: Buffer, diff?: Buffer, step = '') {
+      const slug = `${target.name.replace(/[^\w-]+/g, '-')}${step ? `-step-${step}` : ''}`;
       for (const [kind, body] of Object.entries({ expected, actual, diff })) {
         if (!body) continue;
         const file = testInfo.outputPath(`${slug}-${kind}.png`);

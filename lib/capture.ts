@@ -32,7 +32,7 @@ export async function prepare(page: Page, target: Target, baseURL: string | unde
 }
 
 /** Waits until nothing visual is still loading. */
-async function settle(page: Page, requiredFonts: string[] = []): Promise<void> {
+export async function settle(page: Page, requiredFonts: string[] = []): Promise<void> {
   expect(await findLoadProblems(page, requiredFonts), 'page assets must load before a screenshot').toEqual([]);
 }
 

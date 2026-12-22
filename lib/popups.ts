@@ -62,6 +62,24 @@ export function hideOverlays(page: Page, options: HideOptions): Promise<string[]
         let held: Element[] = [];
         const consentName = /cookie|consent|gdpr|onetrust|cookiebot|usercentrics|didomi|truste|qc-cmp|osano/i;
         const consentText = /\b(cookies?|consent)\b/i;
+        const answer = /\b(accept|reject|decline|agree|allow|deny|refuse)\b/i;
+        const choice = /\b(accept|reject|decline|agree|allow|deny|refuse|manage|preferences|customi[sz]e|settings|got it|ok)\b/i;
+        /** Every element, including those inside open shadow trees, where many consent tools live. */
+        const everyElement = (root: ParentNode, found: Element[] = []): Element[] => {
+          for (const el of Array.from(root.querySelectorAll('*'))) {
+            found.push(el);
+            if (el.shadowRoot) everyElement(el.shadowRoot, found);
+          }
+          return found;
+        };
+        /** A notice that asks for an answer about cookies: wording about them, and buttons to accept or refuse. */
+        const asksAboutCookies = (el: Element, text: string) => {
+          if (!consentText.test(text) || text.length > 1500) return false;
+          const labels = Array.from(el.querySelectorAll('button, a, [role="button"], input[type="button"], input[type="submit"]'))
+            .map((b) => `${(b as HTMLElement).innerText ?? ''} ${b.getAttribute('aria-label') ?? ''} ${(b as HTMLInputElement).value ?? ''}`.trim())
+            .filter((label) => label && label.length <= 40);
+          return labels.some((label) => answer.test(label)) && labels.filter((label) => choice.test(label)).length >= 2;
+        };
 
         const sweep = () => {
           for (const selector of selectors) {
@@ -83,17 +101,33 @@ export function hideOverlays(page: Page, options: HideOptions): Promise<string[]
             if (el.childElementCount || el.shadowRoot) banners.add(el);
             hide(el);
           }
-          for (const el of Array.from(document.body.querySelectorAll('*'))) {
-            // Never hide the page itself or its navigation.
-            if (['HEADER', 'NAV', 'MAIN', 'FOOTER'].includes(el.tagName) || el.querySelector('main, h1')) continue;
-            if (!el.checkVisibility()) continue;
-            const style = getComputedStyle(el);
+          for (const el of everyElement(document.body)) {
             const role = el.getAttribute('role');
             const modal = el.getAttribute('aria-modal') === 'true' || role === 'dialog' || role === 'alertdialog';
-            const floating = style.position === 'fixed' || style.position === 'sticky';
-            if (!floating && !modal) continue;
-            const text = `${(el as HTMLElement).innerText ?? ''} ${el.shadowRoot?.textContent ?? ''}`.slice(0, 2000);
             const name = `${el.id} ${el.getAttribute('class') ?? ''} ${el.getAttribute('aria-label') ?? ''}`;
+            if (el.querySelector('main, h1') || !el.checkVisibility()) continue;
+            const text = `${(el as HTMLElement).innerText ?? ''} ${el.shadowRoot?.textContent ?? ''}`.slice(0, 2000);
+            // However it is placed, a small notice that asks to accept or refuse cookies is a banner.
+            const r = el.getBoundingClientRect();
+            const asks = r.width * r.height <= innerWidth * innerHeight * 0.6 && asksAboutCookies(el, text);
+            // Never hide the page itself or its navigation, unless it calls itself a dialog or a consent notice.
+            if (['HEADER', 'NAV', 'MAIN', 'FOOTER'].includes(el.tagName) && !modal && !asks && !consentName.test(name)) continue;
+            // A consent tool's frame.
+            if (el.tagName === 'IFRAME') {
+              if (consentName.test(`${name} ${el.getAttribute('title') ?? ''} ${el.getAttribute('src') ?? ''}`) && ['fixed', 'sticky', 'absolute'].includes(getComputedStyle(el).position)) {
+                hide(el);
+                banners.add(el);
+              }
+              continue;
+            }
+            const style = getComputedStyle(el);
+            const floating = style.position === 'fixed' || style.position === 'sticky';
+            if (asks) {
+              hide(el);
+              banners.add(el);
+              continue;
+            }
+            if (!floating && !modal) continue;
             if (consentName.test(name) || consentText.test(text)) {
               hide(el);
               banners.add(el);
@@ -104,7 +138,7 @@ export function hideOverlays(page: Page, options: HideOptions): Promise<string[]
           }
           if (!banners.size && !dialogs.size) return;
           // A pop-up often darkens the page and stops it scrolling.
-          for (const el of Array.from(document.body.querySelectorAll('*'))) {
+          for (const el of everyElement(document.body)) {
             if (getComputedStyle(el).position !== 'fixed' || !el.checkVisibility()) continue;
             const r = el.getBoundingClientRect();
             if (

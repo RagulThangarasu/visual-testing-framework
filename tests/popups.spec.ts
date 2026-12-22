@@ -14,6 +14,10 @@ const PAGES: Record<string, string> = {
   '/late': `<script>setTimeout(() => document.body.insertAdjacentHTML('beforeend', '<div style="${RED}">We use cookies <button>Accept</button></div>'), 2500)</script>`,
   '/on-scroll': `<script>addEventListener('scroll', () => { if (!window.shown) { window.shown = true; setTimeout(() => document.body.insertAdjacentHTML('beforeend', '<div class="consent-bar" style="${RED}">Consent</div>'), 100) } })</script>`,
   '/comes-back': `<div id="b" class="cookie-notice" style="${RED}">We use cookies</div><script>setInterval(() => b.style.cssText = '${RED}', 100)</script>`,
+  // A banner inside a shadow tree, which page queries do not reach.
+  '/shadow': `<div id="host"></div><script>host.attachShadow({ mode: 'open' }).innerHTML = '<div style="${RED}">We and our partners use cookies <button>Manage Preferences</button><button>Accept All</button><button>Reject All</button></div>'</script>`,
+  // Not fixed to the screen, nothing in its names, and built from a footer: only what it asks gives it away.
+  '/by-wording': `<footer style="position:absolute;left:0;right:0;top:300px;height:200px;background:#f00;color:#fff">We and our partners use cookies and similar technologies. <button>Manage Preferences</button><button>Accept All</button><button>Reject All</button></footer>`,
   // A vendor's banner, which is never visible, not even while the page is scrolled.
   '/vendor': `<script>window.seen = false; new MutationObserver(() => 0)</script><div id="onetrust-consent-sdk"><div style="${RED}">Cookies</div></div>
     <script>setInterval(() => { if (document.querySelector('#onetrust-consent-sdk').checkVisibility()) document.body.style.background = '#00f' }, 20)</script>`,

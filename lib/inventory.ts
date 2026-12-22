@@ -198,6 +198,9 @@ function stateValues(design: Expectation, rows: Row[], label: string): StateValu
 export function takeInventory({ spec, page, rows, areas, positional, motion, moved, screenWidth, chosen, findable = positional }: Input): Item[] {
   const items: Item[] = [];
   const wants = (area: Area) => areas.includes(area);
+  // What the person unticked is not validated, so it is not listed either. (A screen of another width
+  // that could not compare something still lists it, with the reason.)
+  const selected = (area: Area) => (chosen ?? areas).includes(area);
   const failed = (list: Row[]) => list.filter((r) => !r.ok).length;
   /** Why something selected could still not be compared. */
   const skipped = (area: Area, artwork: boolean) =>
@@ -208,6 +211,7 @@ export function takeInventory({ spec, page, rows, areas, positional, motion, mov
         : !wants(area) ? 'Not selected for this check' : 'Its element was not found on the page';
 
   for (const { color, uses, artwork } of spec.palette) {
+    if (!selected('color')) break;
     const value = hex(color);
     const differing = rows.filter((r) => !r.ok && r.area !== 'interaction' && /colour|Border|Gradient/.test(r.property) && r.expected.includes(value));
     const differs = differing.length;
@@ -231,6 +235,7 @@ export function takeInventory({ spec, page, rows, areas, positional, motion, mov
   /** Design values compared one row at a time: gradients, shadows and blurs. */
   type Value = { value: string; property: string; swatch?: string[]; artwork: boolean; there?: () => boolean };
   const grouped = (group: Item['group'], area: Area, values: Value[]) => {
+    if (!selected(area)) return;
     const unique = new Map<string, Value[]>();
     for (const v of values) unique.set(v.value, [...(unique.get(v.value) ?? []), v]);
     for (const [value, uses] of unique) {
@@ -269,7 +274,7 @@ export function takeInventory({ spec, page, rows, areas, positional, motion, mov
     ...(l.backdrop ? [{ value: `Background blur(${l.backdrop / 2}px)`, property: 'Background blur', artwork: l.artwork }] : []),
   ]));
 
-  for (const font of spec.fonts) {
+  for (const font of selected('typography') ? spec.fonts : []) {
     const [, family, weight] = font.match(/^(.*?)(?: (\d+))?$/)!;
     const present = page.texts.some((t) => t.style.fontFamily && sameFamily(family, t.style.fontFamily) && (!weight || t.style.fontWeight === Number(weight)));
     // Which design texts want this weight, and what the site shows for each of them.
@@ -298,7 +303,7 @@ export function takeInventory({ spec, page, rows, areas, positional, motion, mov
     const hoverRows = rows.filter((r) => r.area === 'interaction' && r.design && uses.some((u) => inside(u.box, r.design!)));
     const hasHover = uses.some((u) => u.hover || u.pressed || u.focus);
     let hover: string;
-    if (!wants('interaction')) hover = 'Hover not selected';
+    if (!selected('interaction')) hover = '';
     else if (!motion) hover = 'Hover not tested';
     else if (motion.touch) hover = 'Hover does not exist on a touch screen';
     else if (hoverRows.length) hover = failed(hoverRows) ? `Hover differs in ${plural(failed(hoverRows), 'value')}` : 'Hover matches the design';
@@ -308,11 +313,13 @@ export function takeInventory({ spec, page, rows, areas, positional, motion, mov
       hover = `No hover design in the export${tried ? (tried.changes.length ? '; the site changes on hover' : '; the site does not change on hover') : ''}`;
     }
     const total = bad + failed(hoverRows);
+    // Nothing selected applies to this component: it was not validated.
+    if (!own.length && !selected('interaction')) continue;
     items.push({
       group: 'Components', value, uses: uses.length,
       status: total ? 'differs' : own.length + hoverRows.length ? 'match' : 'unchecked',
       ...(total ? { mismatches: wrong([...own, ...hoverRows]) } : {}),
-      note: `${own.length ? (bad ? `${bad} of ${own.length} values differ` : `${plural(own.length, 'value')} match`) : 'No values compared'}. ${hover}`,
+      note: `${own.length ? (bad ? `${bad} of ${own.length} values differ` : `${plural(own.length, 'value')} match`) : 'No values compared'}.${hover ? ` ${hover}` : ''}`,
     });
   }
 
@@ -324,7 +331,7 @@ export function takeInventory({ spec, page, rows, areas, positional, motion, mov
       if (drawn.length) states.set(`${STATE_LABELS[state]} · ${name}`, { uses: drawn, state });
     }
   }
-  for (const [value, { uses, state }] of states) {
+  for (const [value, { uses, state }] of selected('interaction') ? states : []) {
     const own = rows.filter(
       (r) => r.area === 'interaction' && r.property.startsWith(STATE_LABELS[state]) && r.design && uses.some((u) => same(u.box, r.design!)),
     );
@@ -350,7 +357,7 @@ export function takeInventory({ spec, page, rows, areas, positional, motion, mov
     const value = `${words[i.trigger] ?? i.trigger} · ${i.node}${i.duration === undefined ? '' : ` · ${i.duration}ms`}`;
     links.set(value, (links.get(value) ?? 0) + 1);
   }
-  for (const [value, uses] of links) {
+  for (const [value, uses] of selected('interaction') ? links : []) {
     const click = value.startsWith('On click');
     if (value.startsWith('After a delay') && motion && wants('interaction')) {
       const count = motion.animations.length;

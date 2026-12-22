@@ -502,6 +502,26 @@ These are separate from comparisons made in the web app.
 - The first local run saves a screenshot in `references/baselines/<os>/` and compares against it from then on. **Look at it before you commit it.**
 - After an intended change, run `npm run baselines:update` with the same `BASE_URL`, review the images, and commit them.
 
+## Reviewing differences, in the app and on GitHub
+
+Figma is the baseline. When a screen differs from its design, a person decides what that means, as in Percy or Chromatic:
+
+- **In the app**, open a result and use **Review against Figma**: **Approve** accepts the differences (for example a known gap that is planned), **Reject** says they must be fixed. A note is optional, and **Undo** removes the decision. An approved screen counts as ready in Results and in the page list.
+- The decision is saved in `references/approvals.json`, with the page address and a copy of its design in `references/designs/<export>/`. **Commit both.** `exports/` stays out of git.
+- An approval covers the kinds of difference that were looked at (amounts are ignored, so a pixel more is the same). If a *new* kind of difference appears the screen goes back to review, and if some are fixed the approval still holds.
+
+**On pull requests**, `.github/workflows/visual-review.yml` runs `npm run review -- check --base-url <preview address>` for every reviewed screen. Set the repository variable `BASE_URL` to the address of the preview. The check fails, and a comment lists the screens, when a screen differs and was not approved, was rejected, or has new differences. To decide there, comment `/approve` or `/reject` (or `/approve Homepage|desktop` for one screen). Only owners, members and collaborators are heard; the decision is committed to the branch and the check runs again. Make `Visual review` a required check in branch protection to stop a merge until every difference is decided.
+
+The same commands work locally: `npm run review -- check|approve|reject --base-url <address> [--screen "Page|device"]`. A screen that has never been approved or rejected in the app is not checked by CI.
+
+### Approving and rejecting the pull request itself
+
+The check can also decide the pull request:
+
+- **In the app**, open **GitHub pull requests** in the side menu. Give the repository (`owner/name`) and a token (fine-grained with *Pull requests: read and write* on that repository, or a classic token with the `repo` scope). The open pull requests are listed. Give the address where one is running and press **Check**: every page that has a design and a saved address is checked there, keeping its path. The result says whether the pull request can be approved. **Approve pull request** or **Request changes** posts a review on GitHub with the summary of what matches and what to fix. By default a pull request is approved only when every screen matches Figma or has its differences approved (see above); anything else is rejected.
+- **In GitHub Actions**, `visual-review.yml` does the same on every pull request: success approves it, a failed check requests changes. Turn on *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests*, or the review cannot be posted.
+- GitHub does not let anyone approve their own pull request, so the account behind the token must be someone else. The token is held until the app stops, or kept in the macOS Keychain if you ask; it is only sent to api.github.com. You can also start the app with `GITHUB_TOKEN` and `GITHUB_REPOSITORY` set.
+
 ## Figma targets
 
 References live in `references/figma/<name>.png`. Add a PNG there by hand (exported at 1x), or download them:

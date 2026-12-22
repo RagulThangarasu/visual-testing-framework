@@ -1,0 +1,100 @@
+# Figma is the baseline. Pull requests are checked against the screens that were reviewed in the app
+# (references/approvals.json, with their designs in references/designs/). Set the repository variable BASE_URL
+# to the address of the preview of the pull request.
+#
+# On a pull request, comment /approve or /reject (optionally a screen: /approve Homepage|desktop). Only people with
+# write access can. The decision is committed to the branch, and the check runs again.
+name: Visual review
+on:
+  pull_request:
+  issue_comment:
+    types: [created]
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: mcr.microsoft.com/playwright:v1.65.1-noble
+    env:
+      HOME: /root
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - id: review
+        run: npm run review -- check --base-url "${{ vars.BASE_URL }}"
+        continue-on-error: true
+      - name: Comment on the pull request
+        if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            if (!fs.existsSync('results/review.md')) return;
+            const body = '<!-- visual-review -->\n' + fs.readFileSync('results/review.md', 'utf8');
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const found = (await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number })).find((c) => c.body.startsWith('<!-- visual-review -->'));
+            if (found) await github.rest.issues.updateComment({ owner, repo, comment_id: found.id, body });
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body });
+      # The pull request is approved when every screen matches Figma or has approved differences, and rejected
+      # (changes requested) when not. GitHub only lets Actions do this if the repository setting
+      # Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests" is on.
+      - name: Approve or reject the pull request
+        if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository && steps.review.outcome != 'skipped' }}
+        uses: actions/github-script@v7
+        env:
+          OUTCOME: ${{ steps.review.outcome }}
+        with:
+          script: |
+            const fs = require('fs');
+            const text = fs.existsSync('results/review.md') ? fs.readFileSync('results/review.md', 'utf8') : 'The visual check could not run.';
+            const event = process.env.OUTCOME === 'success' ? 'APPROVE' : 'REQUEST_CHANGES';
+            try {
+              await github.rest.pulls.createReview({ ...context.repo, pull_number: context.issue.number, event, body: text });
+            } catch (error) {
+              core.warning(`Could not post the review: ${error.message}`);
+            }
+      - if: ${{ steps.review.outcome == 'failure' }}
+        run: exit 1
+
+  decide:
+    if: >-
+      github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+      (startsWith(github.event.comment.body, '/approve') || startsWith(github.event.comment.body, '/reject')) &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: mcr.microsoft.com/playwright:v1.65.1-noble
+    env:
+      HOME: /root
+      GH_TOKEN: ${{ github.token }}
+      COMMENT: ${{ github.event.comment.body }}
+      WHO: ${{ github.event.comment.user.login }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out the pull request
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          gh pr checkout ${{ github.event.issue.number }}
+      - run: npm ci
+      - name: Record the decision
+        run: |
+          first="${COMMENT%%$'\n'*}"
+          word="${first%% *}"
+          screen=""
+          if [ "$first" != "$word" ]; then screen="${first#* }"; fi
+          mode="${word#/}"
+          if [ -n "$screen" ]; then
+            npm run review -- "$mode" --base-url "${{ vars.BASE_URL }}" --by "$WHO" --screen "$screen"
+          else
+            npm run review -- "$mode" --base-url "${{ vars.BASE_URL }}" --by "$WHO"
+          fi
+      - name: Commit the decision to the branch
+        run: |
+          git config user.name "visual-review"
+          git config user.email "visual-review@users.noreply.github.com"
+          git add references/approvals.json
+          git diff --cached --quiet || { git commit -m "Visual review: ${COMMENT%%$'\n'*}"; git push; }

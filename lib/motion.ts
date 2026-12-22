@@ -343,7 +343,7 @@ async function reader(page: Page) {
         ['border-top-color', 'border colour'], ['border-top-width', 'border width'], ['box-shadow', 'shadow'],
         ['text-decoration-line', 'underline'], ['opacity', 'opacity'], ['transform', 'transform'], ['translate', 'position'],
         ['scale', 'size'], ['filter', 'filter'], ['outline-style', 'outline'], ['outline-color', 'outline colour'], ['outline-width', 'outline width'],
-        ['visibility', 'visibility'],
+        ['visibility', 'visibility'], ['font-weight', 'font weight'], ['font-size', 'font size'], ['letter-spacing', 'letter spacing'],
       ];
       const values: Record<string, string> = {};
       let duration = 0;
@@ -551,7 +551,14 @@ async function tryEach(page: Page, wanted: Wanted[], touch: boolean, watch: bool
           // A person watching the window gets time to see the hover.
           if (watch) await page.waitForTimeout(350);
           if (!(await held())) continue;
-          const reading = await read(element);
+          let reading = await read(element);
+          // Some sites apply the hover a moment after the pointer arrives (a script, a delay). Until something
+          // differs from the resting look, keep looking for a little while before saying that nothing changes.
+          for (let late = 0; late < 4 && changes(before.values, reading.values).length === 0; late++) {
+            await page.waitForTimeout(150);
+            if (!(await held())) break;
+            reading = await read(element);
+          }
           const shot = await snap();
           hoverPaints = await paintsOf(element);
           if (!(await held())) continue;

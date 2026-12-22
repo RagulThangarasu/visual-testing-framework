@@ -9,7 +9,11 @@ export const MAX_PIXELS = 50_000_000;
 const SPECK = 12;
 
 export type Size = { width: number; height: number };
-export type Region = Size & { x: number; y: number; pixels: number };
+export type Region = Size & {
+  x: number; y: number; pixels: number;
+  /** Why this difference is only content changing a block's height, when it is. */
+  content?: string;
+};
 export type Verdict = 'passed' | 'review' | 'failed';
 
 /** Reads width and height from the header, before decoding a possibly huge file. */

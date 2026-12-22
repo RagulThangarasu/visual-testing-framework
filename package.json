@@ -10,6 +10,7 @@
     "ui": "node server/main.ts",
     "ui:watch": "node --watch-path=server --watch-path=lib --watch-path=ui server/main.ts",
     "validate": "node scripts/validate.ts",
+    "review": "node scripts/review.ts",
     "components": "node scripts/components.ts",
     "compare": "playwright test --project=visual",
     "baselines:update": "playwright test --project=visual --update-snapshots=changed",

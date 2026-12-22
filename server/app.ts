@@ -165,6 +165,20 @@ export function createApp(options: Options = {}) {
         return service.removePicture(url.searchParams.get('export') ?? '', url.searchParams.get('frame') ?? '');
       case 'GET /api/suite':
         return service.suite(url.searchParams.get('id') ?? '');
+      case 'POST /api/review':
+        return service.review(await readJson(req));
+      case 'GET /api/github':
+        return service.github.status();
+      case 'POST /api/github/connect':
+        return service.github.connect(await readJson(req));
+      case 'DELETE /api/github':
+        return service.github.forget();
+      case 'GET /api/github/pulls':
+        return service.github.pulls();
+      case 'POST /api/github/check':
+        return service.githubCheck(await readJson(req));
+      case 'POST /api/github/review':
+        return service.githubReview(await readJson(req));
       case 'GET /api/run':
         return service.run(url.searchParams.get('id') ?? '');
       default:

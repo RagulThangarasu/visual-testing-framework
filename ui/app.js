@@ -196,6 +196,7 @@ const state = {
   results: undefined,
   view: 'side',
   wipe: 50,
+  zoom: 1,
 };
 let figmaConnected = false;
 let figmaRemembered = false;
@@ -222,6 +223,7 @@ function go(screen, extra = {}) {
   if (screen === 'results') refresh('results', '/api/results');
   if (screen === 'components') loadExports();
   if (screen === 'typography') refresh('typography', '/api/typography');
+  if (screen === 'github') loadGithub();
   // What is stored changes outside this screen (exports, imports), so read it again each visit.
   if (screen === 'storage') refresh('storage', '/api/storage');
   else state.clearedNote = '';
@@ -999,7 +1001,7 @@ function libraryDesigns() {
 // ---------------------------------------------------------------- side menu and panels
 
 const MENU = [['pages', 'Pages'], ['components', 'Components'], ['picture', 'Picture check'], ['results', 'Results']];
-const SETUP = [['figma', 'Figma connection'], ['typography', 'Typography guide'], ['devices', 'Devices'], ['settings', 'Check settings'], ['storage', 'Stored data']];
+const SETUP = [['figma', 'Figma connection'], ['typography', 'Typography guide'], ['devices', 'Devices'], ['github', 'GitHub pull requests'], ['settings', 'Check settings'], ['storage', 'Stored data']];
 
 function menu() {
   const here = ['result', 'suite'].includes(state.screen) ? 'results' : state.screen;
@@ -1016,6 +1018,7 @@ function menu() {
 const openImport = () => set({ dialog: 'import', imported: false, link: '', error: '', limited: false, tryLink: false });
 
 function closeDialog() {
+  if (state.dialog === 'component') return set({ dialog: undefined, componentOpen: undefined });
   state.inFigma = undefined; // designs may have changed
   set({ dialog: undefined, imported: false, error: '', shotNote: '' });
   if (state.screen === 'components') loadExports();
@@ -1262,7 +1265,102 @@ function filesBody() {
 }
 
 /** The panel over the app: a Figma import, a page's designs, or its files. */
+/** What a component has to look like on the site, read from the Figma JSON, and what is still to be done. */
+function componentChanges(c) {
+  const style = c.style ?? {};
+  const rest = [
+    ['Size', c.width && `${c.width} × ${c.height}px`],
+    ['Text', c.text && `“${c.text}”`],
+    ['Background', style.background],
+    ['Gradient', style.gradient?.join(' → ')],
+    ['Text colour', style.textColor],
+    ['Border', style.border && `${style.border.width}px ${style.border.color}`],
+    ['Shadow', style.shadows?.join('; ')],
+    ['Underline', style.underline && 'Yes'],
+  ].filter(([, value]) => value);
+  const hover = c.hoverStyle;
+  const onHover = hover
+    ? [
+        ['Background', hover.background, style.background],
+        ['Gradient', hover.gradient?.join(' → '), style.gradient?.join(' → ')],
+        ['Text colour', hover.textColor, style.textColor],
+        ['Border', hover.border && `${hover.border.width}px ${hover.border.color}`, style.border && `${style.border.width}px ${style.border.color}`],
+        ['Shadow', hover.shadows?.join('; '), style.shadows?.join('; ')],
+        ['Underline', hover.underline && 'Yes', style.underline && 'Yes'],
+      ].filter(([, now, was]) => (now ?? '') !== (was ?? ''))
+    : [];
+  const todo = [
+    ...rest.map(([label, value]) => `Make the ${label.toLowerCase()} ${value}.`),
+    ...onHover.map(([label, now, was]) => `On hover, change the ${label.toLowerCase()} ${was ? `from ${was} ` : ''}to ${now ?? 'none'}.`),
+    c.transitionMs ? `Animate the hover over ${c.transitionMs}ms.` : '',
+  ].filter(Boolean);
+  const notes = [
+    !c.hover && 'The design has no hover state for this component, so hover on the site cannot be compared. Export the Figma page that holds its variants (State = Hover).',
+    c.uses > 1 && `It is used ${c.uses} times; these values come from the first.`,
+  ].filter(Boolean);
+  return { rest, onHover, todo, notes };
+}
+
+/** Where on the design the values were read: the crop of the component, and the whole frame with it outlined. */
+function componentPlace(c) {
+  const at = c.where;
+  if (!at || !c.width || !c.height) return null;
+  const src = `/api/export/image?id=${encodeURIComponent(state.inFigma?.exportId ?? state.export?.id ?? '')}&frame=${encodeURIComponent(at.frame)}`;
+  const pct = (value, of) => `${(value / of) * 100}%`;
+  const missing = (event) => {
+    event.target.remove();
+    note.hidden = false;
+  };
+  const note = h('p', { class: 'muted small', hidden: true }, 'There is no design picture for this frame, so only the place is shown. Add one under Design pictures to see the crop.');
+  return h(
+    'div',
+    { class: 'place stack tight' },
+    h('h3', {}, 'Where it was read'),
+    h('p', { class: 'muted small' }, `${c.section ? `Section “${c.section}” of ` : ''}“${at.frameName}” (${at.frameWidth} × ${at.frameHeight}px), at ${at.x}, ${at.y}`),
+    h('div', { class: 'place-views' },
+      h('figure', {}, h('figcaption', {}, 'What was read'),
+        h('div', { class: 'crop', style: { aspectRatio: `${c.width} / ${c.height}` } },
+          h('img', { src, alt: `${c.name} in the design`, onerror: missing, style: { width: pct(at.frameWidth, c.width), left: pct(-at.x, c.width), top: pct(-at.y, c.height) } }))),
+      h('figure', {}, h('figcaption', {}, 'Where on the page'),
+        h('div', { class: 'whole', style: { aspectRatio: `${at.frameWidth} / ${at.frameHeight}`, width: `min(100%, ${Math.round((320 * at.frameWidth) / at.frameHeight)}px)` } },
+          h('img', { src, alt: `${at.frameName}`, onerror: () => {} }),
+          h('span', { class: 'outline', style: { left: pct(at.x, at.frameWidth), top: pct(at.y, at.frameHeight), width: pct(c.width, at.frameWidth), height: pct(c.height, at.frameHeight) } })))),
+    note,
+  );
+}
+
+function componentBody(c) {
+  const { rest, onHover, todo, notes } = componentChanges(c);
+  const table = (rows, head, withWas) =>
+    h('table', { class: 'detail-table' }, h('thead', {}, h('tr', {}, h('th', {}, head[0]), h('th', {}, head[1]), withWas && h('th', {}, head[2]))),
+      h('tbody', {}, rows.map(([label, value, was]) => h('tr', {}, h('td', {}, label), h('td', {}, value ?? 'none'), withWas && h('td', {}, was ?? 'none')))));
+  return [
+    h('p', { class: 'muted small' }, c.variant || 'No variant', ' · ', `×${c.uses}`),
+    componentPlace(c),
+    notes.map((note) => h('p', { class: 'note info small', role: 'status' }, note)),
+    h('h3', {}, 'Values read from the Figma JSON'),
+    rest.length ? table(rest, ['Property', 'Value']) : h('p', { class: 'muted small' }, 'The JSON gives no styling for this component, only its layout.'),
+    onHover.length > 0 && [h('h3', {}, 'On hover'), table(onHover, ['Property', 'On hover', 'At rest'], true)],
+    h('h3', {}, 'Changes to be done on the site'),
+    todo.length ? h('ol', { class: 'todo' }, todo.map((line) => h('li', {}, line))) : h('p', { class: 'muted small' }, 'Nothing to change: the design adds no values for this component.'),
+  ];
+}
+
 function dialog() {
+  if (state.dialog === 'component') {
+    const c = state.componentOpen;
+    return h(
+      'div',
+      { class: 'backdrop side', onclick: (e) => e.target === e.currentTarget && closeDialog() },
+      h(
+        'section',
+        { class: 'dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': c.name },
+        h('header', {}, heading(c.name), h('button', { type: 'button', class: 'close', 'aria-label': 'Close', onclick: closeDialog }, '×')),
+        h('div', { class: 'dialog-body stack' }, componentBody(c)),
+        h('footer', {}, h('button', { type: 'button', class: 'btn primary', onclick: closeDialog }, 'Done')),
+      ),
+    );
+  }
   const designs = state.dialog === 'designs';
   const files = state.dialog === 'files';
   const title = files ? `Files: ${currentPage().name}` : !designs ? 'Import from Figma' : isLibrary() ? 'Design pictures' : `Designs: ${currentPage().name}`;
@@ -1883,8 +1981,9 @@ function figmaComponents() {
         list.map((c) =>
           h(
             'li',
-            {},
-            h('span', {}, h('strong', {}, c.name), c.variant && h('span', { class: 'muted small' }, c.variant)),
+            { class: 'component-row' },
+            h('button', { type: 'button', class: 'component-open', 'aria-label': `Details of ${c.name}${c.variant ? `, ${c.variant}` : ''}`, onclick: () => set({ dialog: 'component', componentOpen: c }) },
+              h('strong', {}, c.name), c.variant && h('span', { class: 'muted small' }, c.variant)),
             h(
               'span',
               { class: 'marks' },
@@ -2378,21 +2477,46 @@ function componentsView() {
 /** PNGs and a site address, compared by how they look. */
 const MAX_PICTURES = 6;
 
+/** Any picture the browser can show becomes a PNG, which is what is compared. */
+async function asPng(file) {
+  if (/\.png$/i.test(file.name) || file.type === 'image/png') return file;
+  const bitmap = await createImageBitmap(file);
+  const canvas = document.createElement('canvas');
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  canvas.getContext('2d').drawImage(bitmap, 0, 0);
+  const blob = await new Promise((done) => canvas.toBlob(done, 'image/png'));
+  if (!blob) throw new Error('not converted');
+  return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.png', { type: 'image/png' });
+}
+
+/** A picture or page given by its address, local or on the web: the server fetches or draws it. */
+function addShotAddress() {
+  const address = (state.shotAddress ?? '').trim();
+  if (!address) return set({ error: 'Type the address of a picture or page first' });
+  const shots = [...(state.shots ?? [])];
+  if (shots.length >= MAX_PICTURES) return set({ error: `Choose at most ${MAX_PICTURES} pictures at a time` });
+  if (shots.some((s) => s.address === address)) return set({ error: 'That address is already added' });
+  const name = address.replace(/^[a-z]+:\/\//i, '').replace(/\/$/, '').slice(0, 80);
+  set({ shots: [...shots, { address, name, screen: '' }], shotAddress: '', error: '' });
+}
+
 async function takeShots(files) {
   const shots = [...(state.shots ?? [])];
-  for (const file of files) {
-    const problem = checkPicture(file);
-    if (problem) return set({ error: problem });
+  for (let file of files) {
+    if (file.size > 40_000_000) return set({ error: `${file.name}: each picture must be smaller than 40 MB` });
+    if (!/\.png$/i.test(file.name) && !file.type.startsWith('image/')) return set({ error: `${file.name}: choose an image (PNG, JPG, WebP…)` });
     let size;
     try {
+      file = await asPng(file);
       size = await createImageBitmap(file);
     } catch {
-      return set({ error: `${file.name}: the PNG image is damaged` });
+      return set({ error: `${file.name}: the image is damaged or not one this browser can open` });
     }
     const { width, height } = size;
     // A very wide picture is usually a desktop design saved at twice its size.
-    const shot = { file, width, height, screen: String(width > 2200 ? Math.round(width / 2) : width) };
-    const same = shots.findIndex((s) => s.file.name === file.name);
+    const shot = { file, name: file.name, width, height, screen: String(width > 2200 ? Math.round(width / 2) : width) };
+    const same = shots.findIndex((s) => s.name === file.name);
     if (same >= 0) shots[same] = shot;
     else shots.push(shot);
   }
@@ -2410,11 +2534,13 @@ const base64 = (file) =>
 
 async function checkShots(event) {
   event.preventDefault();
-  if (!state.shots?.length) return set({ error: 'Choose a PNG picture first' });
+  if (!state.shots?.length) return set({ error: 'Add a picture or the address of one first' });
   if (state.deviceMode === 'chosen' && !chosenTargets().length) return set({ error: 'Choose at least one screen under Devices' });
   set({ busy: true, error: '' });
   try {
-    const pictures = await Promise.all(state.shots.map(async (s) => ({ name: s.file.name, width: Number(s.screen), data: await base64(s.file) })));
+    const pictures = await Promise.all(state.shots.map(async (s) => (s.file
+      ? { name: s.name, width: Number(s.screen), data: await base64(s.file) }
+      : { name: s.name, width: Number(s.screen), address: s.address })));
     const { level, hidePopups, showBrowser, hide } = checkSettings();
     const targets = state.deviceMode === 'chosen' ? chosenTargets().map((t) => ({ id: t.id, custom: t.custom && { ...t.custom, browser: t.browser } })) : undefined;
     const { suiteId } = await api('/api/picture/check', { method: 'POST', json: { url: state.shotUrl ?? '', pictures, targets, level, hidePopups, showBrowser, hide } });
@@ -2426,7 +2552,7 @@ async function checkShots(event) {
 
 /** What Devices and Check settings mean for the pictures chosen, said before anything runs. */
 function picturePlan() {
-  const widths = (state.shots ?? []).map((s) => Number(s.screen));
+  const widths = (state.shots ?? []).map((s) => Number(s.screen)).filter(Boolean);
   const fits = (t) => widths.some((w) => Math.abs(t.viewport.width - w) <= devices.sameWidth);
   const named = (list) => list.map((t) => `${t.device} · ${t.browser}`).join(', ');
   const chosen = state.deviceMode === 'chosen' ? chosenTargets() : [];
@@ -2466,24 +2592,34 @@ function pictureView() {
       'form',
       { class: 'card pad stack', 'aria-label': 'Picture check', onsubmit: checkShots },
       dropZone(
-        'Design pictures (PNG)', 'image/png',
-        shots.length ? 'Add more pictures' : 'Drop the PNG here, or click to choose',
-        'Frames exported from Figma, or screenshots of how the page should look. Add one for each screen width: desktop, tablet, mobile.',
+        'Design pictures (PNG)', 'image/*',
+        shots.length ? 'Add more pictures' : 'Drop the picture here, or click to choose',
+        'Frames exported from Figma, or screenshots of how the page should look: PNG, JPG or WebP. Add one for each screen width: desktop, tablet, mobile.',
         takeShots, true,
+      ),
+      h(
+        'div',
+        { class: 'address-row' },
+        h('label', { class: 'field' }, 'Or the address of a picture or page', h('input', {
+          type: 'text', value: state.shotAddress ?? '', placeholder: 'http://localhost:3000/design.png, or any page address',
+          oninput: (e) => (state.shotAddress = e.target.value),
+          onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); addShotAddress(); } },
+        }), h('small', {}, 'Local or on the web. An image is used as it is; a page is drawn at the screen width below and used as the reference.')),
+        h('button', { type: 'button', class: 'btn', onclick: addShotAddress }, 'Add address'),
       ),
       shots.map((shot, index) =>
         h(
           'div',
           { class: 'picture-setting' },
-          h('div', {}, h('strong', {}, shot.file.name), h('p', { class: 'muted small' }, `${shot.width} × ${shot.height}px`)),
+          h('div', {}, h('strong', {}, shot.name), h('p', { class: 'muted small' }, shot.file ? `${shot.width} × ${shot.height}px` : 'From an address: read when the check starts')),
           h('label', { class: 'field' }, 'Screen width in pixels', h('input', {
-            type: 'number', min: 240, max: 4000, value: shot.screen, 'aria-label': `Screen width for ${shot.file.name}`,
+            type: 'number', min: 240, max: 4000, value: shot.screen, placeholder: shot.file ? undefined : 'Automatic', 'aria-label': `Screen width for ${shot.name}`,
             onchange: (e) => ((shot.screen = e.target.value), set({ error: '' })),
           })),
-          h('button', { type: 'button', class: 'btn', 'aria-label': `Remove ${shot.file.name}`, onclick: () => set({ shots: shots.filter((_, i) => i !== index) }) }, 'Remove'),
+          h('button', { type: 'button', class: 'btn', 'aria-label': `Remove ${shot.name}`, onclick: () => set({ shots: shots.filter((_, i) => i !== index) }) }, 'Remove'),
         ),
       ),
-      shots.length > 0 && h('p', { class: 'muted small' }, 'The width each picture was designed for. For a 2x export, this is half the picture’s width.'),
+      shots.length > 0 && h('p', { class: 'muted small' }, 'The width each picture was designed for. For a 2x export, this is half the picture’s width. For a page address, it is the screen the page is drawn at.'),
       h('label', { class: 'field' }, 'Site address', h('input', { type: 'text', required: true, value: state.shotUrl ?? '', placeholder: 'https://stage.example.com/page', oninput: (e) => (state.shotUrl = e.target.value) })),
       picturePlan(),
       alert(state.error),
@@ -2510,10 +2646,30 @@ function movedCard({ shifts, bands }, scale, designName) {
   );
 }
 
+/** Removes finished reports for good: they are kept only in the app's memory, so nothing is saved afterwards. */
+async function clearReports(what, question, id) {
+  if (!confirm(question)) return;
+  try {
+    await api('/api/storage/clear', { method: 'POST', json: { what, id } });
+    set({ results: await api('/api/results'), error: '' });
+  } catch (error) {
+    set({ error: error.message });
+  }
+}
+
 function resultsView() {
   const list = state.results;
+  const finished = (list ?? []).filter((item) => item.done);
   return [
-    pageHeader('Results', 'Checks run since the app was started. Download a report to keep it.'),
+    pageHeader(
+      'Results',
+      'Checks run since the app was started. Download a report to keep it.',
+      h('button', {
+        type: 'button', class: 'btn', disabled: !finished.length,
+        title: 'Removes every finished report. Checks still running are kept.',
+        onclick: () => clearReports('results', `Clear ${plural(finished.length, 'report')}? They are removed for good and are not saved anywhere. Reports you downloaded are not affected.`),
+      }, 'Clear all reports'),
+    ),
     alert(state.error),
     !list
       ? waitingCard()
@@ -2540,6 +2696,10 @@ function resultsView() {
                   { type: 'button', class: 'btn', onclick: () => (item.type === 'suite' ? showSuite(item.id) : showRun(item.id)) },
                   'Open',
                 ),
+                h('button', {
+                  type: 'button', class: 'btn', disabled: !item.done, 'aria-label': `Remove the report for ${item.title}`,
+                  onclick: () => clearReports('result', `Remove the report for “${item.title}”? It is removed for good and is not saved anywhere.`, item.id),
+                }, 'Remove'),
               ),
             ),
           ),
@@ -3415,8 +3575,45 @@ function mismatchList(item) {
   );
 }
 
+/** Every value behind one line of the checks table. Clicking one marks its place on both pictures. */
+function valuesOf(rows, showPlace) {
+  let shown = rows.some((r) => !r.ok) ? 'differ' : 'all';
+  const list = h('div', { class: 'values' });
+  const filters = h('div', { class: 'values-filter' });
+  const draw = () => {
+    const wanted = rows.filter((r) => (shown === 'all' ? true : shown === 'differ' ? !r.ok : r.ok));
+    filters.replaceChildren(
+      ...[['differ', `Differ (${rows.filter((r) => !r.ok).length})`], ['match', `Matching (${rows.filter((r) => r.ok).length})`], ['all', `All (${rows.length})`]].map(([id, text]) =>
+        h('button', { type: 'button', class: 'chip', 'aria-pressed': String(shown === id), onclick: () => ((shown = id), draw()) }, text),
+      ),
+    );
+    list.replaceChildren(
+      ...wanted.map((r) => {
+        const place = r.design || r.site;
+        return h(
+          'div',
+          { class: `value ${r.ok ? 'ok' : 'bad'}` },
+          place
+            ? h('button', { type: 'button', class: 'link', onclick: (e) => {
+                for (const other of list.querySelectorAll('button.link')) other.removeAttribute('aria-current');
+                e.currentTarget.setAttribute('aria-current', 'true');
+                showPlace(r, e.currentTarget);
+              } }, r.element || 'Element')
+            : h('strong', {}, r.element || 'Element'),
+          h('span', { class: 'muted small' }, r.section ? ` · ${r.section}` : ''),
+          h('div', { class: 'small' }, 'Design: ', coloured(r.expected), '   Site: ', coloured(r.actual)),
+          r.reason && h('div', { class: 'muted small' }, r.reason),
+        );
+      }),
+      !wanted.length && h('p', { class: 'muted small' }, 'None.'),
+    );
+  };
+  draw();
+  return h('div', {}, filters, list);
+}
+
 /** Every check that ran, with its status: how many values matched, differed, or were not compared. */
-function coverageCard(coverage, url) {
+function coverageCard(coverage, url, rows = [], showPlace) {
   // What a full check needs: real design values (Figma JSON), a reference picture, and the live site.
   const fromPicture = coverage.some((c) => c.skipped?.startsWith('The design is a picture'));
   const needs = [
@@ -3452,17 +3649,31 @@ function coverageCard(coverage, url) {
         h(
           'tbody',
           {},
-          coverage.map((c) => {
+          coverage.flatMap((c) => {
             const [tone, label] = status(c);
-            return h(
+            const own = c.skipped ? [] : rows.filter((r) => r.area === c.area && r.property === c.property);
+            const detail = own.length && showPlace ? h('tr', { class: 'values-row', hidden: true }, h('td', { colspan: '5' }, valuesOf(own, showPlace))) : undefined;
+            const toggle = detail && h(
+              'button',
+              {
+                type: 'button', class: 'link', 'aria-expanded': 'false', title: 'List every value, and mark it on both pictures',
+                onclick: (e) => {
+                  detail.hidden = !detail.hidden;
+                  e.currentTarget.setAttribute('aria-expanded', String(!detail.hidden));
+                },
+              },
+              `${c.property} ▾`,
+            );
+            const row = h(
               'tr',
               {},
               h('td', {}, AREA_NAMES[c.area] ?? c.area),
-              h('td', {}, c.skipped ? c.property : c.property),
+              h('td', {}, toggle ?? c.property),
               h('td', {}, c.skipped ? '–' : String(c.matched)),
               h('td', {}, c.skipped ? '–' : String(c.differs)),
               h('td', {}, h('span', { class: `tag ${tone}` }, label), c.skipped && h('span', { class: 'muted small source' }, c.skipped)),
             );
+            return detail ? [row, detail] : [row];
           }),
         ),
       ),
@@ -3732,6 +3943,45 @@ function movementCard(motion, runId) {
   );
 }
 
+const REVIEW_TEXT = {
+  approved: 'Approved: these differences are accepted for this screen.',
+  rejected: 'Rejected: these differences must be fixed on the site.',
+  changed: 'Approved before, but there are new differences since. Review them again.',
+  pending: 'Figma is the baseline. Approve the differences that are fine, or reject them so they are fixed.',
+};
+
+/** Approve or reject what differs from Figma. The decision is saved in references/approvals.json, which is committed, so GitHub sees it. */
+function reviewCard(run) {
+  const review = run.review;
+  if (!review || review.state === 'clean') return null;
+  const decide = async (body) => {
+    try {
+      const saved = await api('/api/review', { method: 'POST', json: { id: run.id, ...body } });
+      set({ run: { ...state.run, review: saved } });
+    } catch (error) {
+      set({ error: error.message });
+    }
+  };
+  const note = h('input', { type: 'text', placeholder: 'Why (optional)', 'aria-label': 'Note for this decision', maxlength: 500, value: review.note ?? '' });
+  const decided = review.state === 'approved' || review.state === 'rejected';
+  return h(
+    'section',
+    { class: `card pad stack review ${review.state}`, 'aria-label': 'Review' },
+    h('h3', {}, 'Review against Figma'),
+    h('p', { class: review.state === 'rejected' ? 'alert' : 'muted', role: 'status' }, REVIEW_TEXT[review.state]),
+    review.at && decided && h('p', { class: 'muted small' }, `${review.by ? `${review.by}, ` : ''}${new Date(review.at).toLocaleString()}${review.note ? ` · ${review.note}` : ''}`),
+    h(
+      'div',
+      { class: 'actions' },
+      note,
+      h('button', { type: 'button', class: 'btn primary', disabled: review.state === 'approved', onclick: () => decide({ decision: 'approved', note: note.value }) }, 'Approve'),
+      h('button', { type: 'button', class: 'btn', disabled: review.state === 'rejected', onclick: () => decide({ decision: 'rejected', note: note.value }) }, 'Reject'),
+      decided && h('button', { type: 'button', class: 'btn', onclick: () => decide({ clear: true }) }, 'Undo'),
+    ),
+    h('p', { class: 'muted small' }, 'Saved with the design in references/. Commit it, and the GitHub check uses it. ', h('button', { type: 'button', class: 'link', onclick: () => go('github') }, 'Connect GitHub to approve or reject pull requests')),
+  );
+}
+
 function resultView(run) {
   const { result, scale, checks } = run;
   const { regions, designSize, stageSize } = result;
@@ -3791,7 +4041,11 @@ function resultView(run) {
   };
   // Never larger than real size, and both screenshots share one scale.
   const shot = (size, ...children) =>
-    h('div', { class: 'shot', style: { width: `${(size.width / union.width) * 100}%`, maxWidth: `${size.width / scale}px` } }, children);
+    h(
+      'div',
+      { class: 'shot', 'data-width': (size.width / union.width) * 100, 'data-max': size.width / scale, style: { width: `${(size.width / union.width) * 100}%`, maxWidth: `${size.width / scale}px` } },
+      children,
+    );
   const pane = (title, content) => h('section', { class: 'card pane' }, h('h3', {}, title), h('div', { class: 'scroller' }, content));
   const picture = (kind, id, alt, props = {}) => h('img', { src: image(kind, id), alt, draggable: 'false', ...props });
 
@@ -3808,8 +4062,143 @@ function resultView(run) {
     panes.querySelector('.divider').style.left = `${value}%`;
   }
 
+  // ---- the differences picture, with a comment for each marked area
+  const trim = (text, n = 70) => (text.length > n ? `${text.slice(0, n - 1)}…` : text);
+  const inside = (rect, area) => {
+    if (!rect || !area || !rect.width || !rect.height) return false;
+    const w = Math.min(rect.x + rect.width, area.x + area.width) - Math.max(rect.x, area.x);
+    const high = Math.min(rect.y + rect.height, area.y + area.height) - Math.max(rect.y, area.y);
+    return w > 0 && high > 0 && w * high >= 0.5 * rect.width * rect.height;
+  };
+  const inCss = (r) => ({ x: r.x / scale, y: r.y / scale, width: r.width / scale, height: r.height / scale });
+
+  /** What is said about one marked area: the checks that point at it, or that none does. */
+  function noteFor(r, i) {
+    const here = inCss(r);
+    const there = inCss(r.site ?? r);
+    const found = (checks?.findings ?? []).flatMap((finding) => {
+      const place = finding.places.find((p) => inside(p.design, here) || (!p.design && inside(p.site, there)));
+      return place ? [{ finding, place }] : [];
+    });
+    const photos = (checks?.rows ?? []).filter((row) => row.area === 'image' && inside(row.site, there));
+    const label = Object.fromEntries(PRIORITIES);
+    const said = found.slice(0, 2).map(({ finding, place }, n) =>
+      h(
+        'span',
+        { class: 'item' },
+        h('span', { class: `tag ${finding.priority}` }, label[finding.priority]),
+        h('strong', {}, trim(finding.title, 90)),
+        n === 0 && place.expected && place.actual && place.expected !== place.actual &&
+          h('span', { class: 'muted small' }, `Figma: ${trim(place.expected, 40)} · Site: ${trim(place.actual, 40)}`),
+      ),
+    );
+    const body = said.length
+      ? [said, found.length > 2 && h('span', { class: 'muted small' }, `and ${found.length - 2} more under “What to fix”`)]
+      : photos.length
+        ? h('span', { class: 'item' }, h('strong', {}, 'A picture is here, and it looks different'), h('span', { class: 'muted small' }, `It may be another photo, crop or version than in the design: ${trim(photos[0].element, 40)}.`))
+        : h('span', { class: 'item' }, h('strong', {}, 'These pixels differ'), h('span', { class: 'muted small' }, run.visualOnly ? 'A picture check shows where, and does not read fonts or colours.' : 'No wording, font, colour or size check points to this spot.'));
+    return h(
+      'button',
+      { type: 'button', class: 'note', 'data-area': i, onclick: () => showArea(i) },
+      h('span', { class: 'about' }, h('b', {}, String(i + 1)), h('span', { class: 'muted small' }, `${css(r.width)} × ${css(r.height)} px`)),
+      body,
+    );
+  }
+
+  /** The picture of differences with a column of comments beside it, each joined to its box by a line. */
+  function annotated(size) {
+    const picture_ = shot(size, picture('diff', run.id, 'Differences'), areaBoxes(size));
+    picture_.removeAttribute('data-width');
+    picture_.removeAttribute('data-max');
+    picture_.style.maxWidth = '';
+    const notes = h('div', { class: 'notes' }, regions.map(noteFor));
+    const leaders = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    leaders.setAttribute('class', 'leaders');
+    leaders.setAttribute('aria-hidden', 'true');
+    // Zoom sizes the whole board; the comment column and gap are 304px of it.
+    const board = h('div', { class: 'annot', 'data-width': 100, 'data-max': size.width / scale + 304, style: { maxWidth: `${size.width / scale + 304}px` } }, picture_, notes, leaders);
+
+    function layout() {
+      leaders.replaceChildren();
+      const items = [...notes.children];
+      if (matchMedia('(max-width: 900px)').matches) return items.forEach((el) => (el.style.top = ''));
+      // Screen positions are scaled by the page zoom, the lines and comments are not: bring them to the board's own pixels.
+      const at = board.getBoundingClientRect();
+      const k = (board.offsetWidth && at.width / board.offsetWidth) || 1;
+      const column = notes.getBoundingClientRect();
+      const columnTop = (column.top - at.top) / k;
+      const columnLeft = (column.left - at.left) / k;
+      const wanted = regions.map((_, i) => {
+        const box = picture_.querySelector(`.box[data-area="${i}"]`)?.getBoundingClientRect();
+        return box && { i, middle: (box.top + box.height / 2 - at.top) / k, edge: (box.right - at.left) / k };
+      }).filter(Boolean).sort((a, b) => a.middle - b.middle);
+      let bottom = 0;
+      for (const { i, middle, edge } of wanted) {
+        const el = items[i];
+        const top = Math.max(middle - columnTop - el.offsetHeight / 2, bottom, 0);
+        el.style.top = `${top}px`;
+        bottom = top + el.offsetHeight + 8;
+        const [x1, y1, x2, y2] = [edge, middle, columnLeft, columnTop + top + el.offsetHeight / 2];
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.dataset.area = i;
+        path.setAttribute('d', `M${x1} ${y1} C${(x1 + x2) / 2} ${y1} ${(x1 + x2) / 2} ${y2} ${x2} ${y2}`);
+        leaders.append(path);
+      }
+      notes.style.height = `${bottom}px`;
+    }
+    // The line of the area under the pointer stands out from the rest.
+    const light = (event, on) => {
+      const area = event.target.closest?.('[data-area]')?.dataset.area;
+      if (area !== undefined) leaders.querySelector(`path[data-area="${area}"]`)?.classList.toggle('hot', on);
+    };
+    board.addEventListener('pointerover', (e) => light(e, true));
+    board.addEventListener('pointerout', (e) => light(e, false));
+    // Zooming, loading the picture and resizing the window all change where the boxes are.
+    new ResizeObserver(layout).observe(board);
+    new ResizeObserver(layout).observe(picture_);
+    return board;
+  }
+
+  const ZOOMS = [0.5, 0.75, 1, 1.5, 2, 3, 4];
+  const zoomLabel = h('span', { class: 'level', 'aria-live': 'polite' });
+  const zoomOut = h('button', { type: 'button', 'aria-label': 'Zoom out', title: 'Zoom out', onclick: () => zoomTo(ZOOMS[ZOOMS.indexOf(state.zoom) - 1] ?? ZOOMS.filter((z) => z < state.zoom).pop()) }, '−');
+  const zoomIn = h('button', { type: 'button', 'aria-label': 'Zoom in', title: 'Zoom in', onclick: () => zoomTo(ZOOMS.find((z) => z > state.zoom)) }, '+');
+  const zoomFit = h('button', { type: 'button', title: 'Fit to the width of the pane', onclick: () => zoomTo(1) }, 'Fit');
+  const zoomBox = h('div', { class: 'views zoom', role: 'group', 'aria-label': 'Zoom' }, zoomOut, zoomLabel, zoomIn, zoomFit);
+
+  /** Sizes the pictures, keeping the middle of what is in view where it is. */
+  function applyZoom() {
+    const z = state.zoom;
+    const centres = [...panes.querySelectorAll('.scroller')].map((s) => [(s.scrollLeft + s.clientWidth / 2) / s.scrollWidth, (s.scrollTop + s.clientHeight / 2) / s.scrollHeight]);
+    for (const shot of panes.querySelectorAll('[data-width]')) {
+      shot.style.width = `${Number(shot.dataset.width) * z}%`;
+      shot.style.maxWidth = `${Number(shot.dataset.max) * z}px`;
+    }
+    panes.querySelectorAll('.scroller').forEach((s, i) => {
+      s.scrollLeft = centres[i][0] * s.scrollWidth - s.clientWidth / 2;
+      s.scrollTop = centres[i][1] * s.scrollHeight - s.clientHeight / 2;
+    });
+    zoomLabel.textContent = `${Math.round(z * 100)}%`;
+    zoomOut.disabled = z <= ZOOMS[0];
+    zoomIn.disabled = z >= ZOOMS[ZOOMS.length - 1];
+    zoomFit.disabled = z === 1;
+  }
+
+  function zoomTo(z) {
+    if (!z) return;
+    state.zoom = z;
+    applyZoom();
+  }
+
+  // Ctrl or ⌘ with the scroll wheel (or a pinch on a trackpad) zooms, as in a browser.
+  panes.addEventListener('wheel', (event) => {
+    if (!event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    zoomTo(event.deltaY < 0 ? ZOOMS.find((z) => z > state.zoom) : ZOOMS.filter((z) => z < state.zoom).pop());
+  }, { passive: false });
+
   function mark() {
-    for (const box of panes.querySelectorAll('.box[data-area]')) box.classList.toggle('selected', Number(box.dataset.area) === selected);
+    for (const box of panes.querySelectorAll('.box[data-area], .note[data-area], .leaders path[data-area]')) box.classList.toggle('selected', Number(box.dataset.area) === selected);
     areaButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === selected)));
   }
 
@@ -3825,13 +4214,14 @@ function resultView(run) {
       for (const [from, to] of [[a, b], [b, a]]) {
         from.addEventListener('scroll', () => {
           if (Math.abs(to.scrollTop - from.scrollTop) > 1) to.scrollTop = from.scrollTop;
+          if (Math.abs(to.scrollLeft - from.scrollLeft) > 1) to.scrollLeft = from.scrollLeft;
         });
       }
     } else if (state.view === 'diff') {
       const title = lined ? 'Differences in red, after lining up content that had moved' : 'Pixel differences in red';
       // A lined-up picture of differences is as tall as the design, so its boxes are placed on that height.
       const size = lined ? { width: union.width, height: designSize.height } : union;
-      panes.replaceChildren(pane(title, shot(size, picture('diff', run.id, 'Differences'), areaBoxes(size))));
+      panes.replaceChildren(pane(title, annotated(size)));
     } else {
       // Both images are placed on a canvas of the same size, so the divider lines up.
       const layer = (kind, id, alt, size) => picture(kind, id, alt, { style: { width: `${(size.width / union.width) * 100}%` } });
@@ -3853,6 +4243,7 @@ function resultView(run) {
       wipe(state.wipe);
     }
     rangeBox.hidden = state.view !== 'slider';
+    applyZoom();
     viewButtons.forEach(([id, button]) => button.setAttribute('aria-pressed', String(id === state.view)));
     mark();
   }
@@ -3923,6 +4314,8 @@ function resultView(run) {
         h('b', {}, String(i + 1)),
         h('span', {}, `${css(r.width)} × ${css(r.height)} px`),
         h('span', { class: 'muted small' }, `${css(r.x)} from left, ${css(r.y)} from top`),
+        r.content && h('span', { class: 'tag match', title: r.content }, 'Content-driven'),
+        r.content && h('span', { class: 'muted small' }, r.content),
       ),
       h('span', { class: 'pair' }, crop('design', run.visualOnly ? 'Your picture' : 'Figma', designSize, r, view), crop('stage', 'Site', stageSize, r.site ?? r, view)),
     );
@@ -4033,6 +4426,7 @@ function resultView(run) {
         h('p', { class: 'muted small' }, `${run.url} · ${scopeText(run.settings)}`),
       ),
     ),
+    reviewCard(run),
     state.suite?.id &&
       h('button', { type: 'button', class: 'btn back', onclick: backToSuite }, run.component ? '← All components' : '← All screens'),
     run.component &&
@@ -4054,6 +4448,7 @@ function resultView(run) {
       { class: 'metrics' },
       checks && scores(),
       compared('pixels') && metric('Matching pixels', matchText(result.diffRatio), 1 - result.diffRatio),
+      compared('pixels') && result.contentDriven?.areas > 0 && metric(`Matching pixels without ${result.contentDriven.areas} content-driven area${result.contentDriven.areas > 1 ? 's' : ''}`, matchText(result.contentDriven.ratio), 1 - result.contentDriven.ratio),
       checks?.extras && metric('Not in the design', String(checks.extras.length)),
       !checks && [metric('Different areas', String(result.regionCount)), metric('Design size', size(designSize)), metric('Site size', size(stageSize))],
     ),
@@ -4065,7 +4460,7 @@ function resultView(run) {
         `${plural(checks.unchecked.length, 'design text')} had no counterpart on the page, so ${checks.unchecked.length === 1 ? 'it was' : 'they were'} not compared: ${checks.unchecked.slice(0, 5).join(', ')}${checks.unchecked.length > 5 ? '…' : ''}`,
       ),
     run.warnings.map((w) => h('p', { class: 'warning' }, w)),
-    h('div', { class: 'toolbar' }, h('div', { class: 'views', role: 'group', 'aria-label': 'View' }, viewButtons.map(([, b]) => b)), rangeBox),
+    h('div', { class: 'toolbar' }, h('div', { class: 'views', role: 'group', 'aria-label': 'View' }, viewButtons.map(([, b]) => b)), rangeBox, zoomBox),
     panes,
     checks && [
       h('div', { class: 'toolbar' }, h('div', {}, h('h3', {}, 'What to fix'), h('p', { class: 'muted small' }, 'Click an item to jump to it on the Figma design and the site, where it is outlined.')), h('div', { class: 'views', role: 'group', 'aria-label': 'Priority' }, tabs.map(([, b]) => b))),
@@ -4073,7 +4468,7 @@ function resultView(run) {
       picturesCard(checks.rows.filter((r) => r.area === 'image'), image('stage', run.id), stageSize, scale, showPlace),
       checks.extras && extrasCard(checks.extras, showPlace),
       typographyCard(checks.typography, showPlace),
-      checks.coverage?.length > 0 && coverageCard(checks.coverage, run.url),
+      checks.coverage?.length > 0 && coverageCard(checks.coverage, run.url, checks.rows, showPlace),
       checks.inventory?.length > 0 && checklistCard(checks.inventory),
       checks.motion && movementCard(checks.motion, run.id),
     ],
@@ -4081,7 +4476,7 @@ function resultView(run) {
       h(
         'details',
         { class: 'help', open: !checks },
-        h('summary', {}, result.regionCount > regions.length ? `Largest ${regions.length} of ${result.regionCount} different pixel areas` : `Different pixel areas (${regions.length})`),
+        h('summary', {}, (result.regionCount > regions.length ? `Largest ${regions.length} of ${result.regionCount} different pixel areas` : `Different pixel areas (${regions.length})`) + (result.contentDriven?.areas ? `, ${result.contentDriven.areas} only because content changed a block's height` : '')),
         h('ol', { class: 'areas' }, areaButtons.map((b) => h('li', {}, b))),
       ),
     h('div', { class: 'actions end' }, run.visualOnly
@@ -4127,7 +4522,7 @@ async function watchSuite(id) {
     try {
       const suite = await api(`/api/suite?id=${encodeURIComponent(id)}`);
       // Redraw only on progress, so open details stay open.
-      const signature = JSON.stringify(suite.items.map((i) => [i.status, i.step]));
+      const signature = JSON.stringify([suite.items.map((i) => [i.status, i.step, i.verdict, i.review?.state]), suite.pull?.reviewed?.at, suite.pull?.recommended]);
       if (signature !== shown) {
         shown = signature;
         set({ screen: 'suite', suite });
@@ -4180,10 +4575,10 @@ function backToSuite() {
 }
 
 function screenCard(item, finished, components) {
-  const label = item.verdict
+  const label = item.review?.state === 'approved' ? 'Approved difference' : item.review?.state === 'rejected' ? 'Rejected' : item.verdict
     ? VERDICTS[item.verdict][1]
     : item.status === 'error' ? 'Could not be checked' : item.status === 'queued' ? 'Waiting' : `${item.step}…`;
-  const tone = item.verdict === 'passed' ? 'match' : item.verdict === 'failed' || item.status === 'error' ? 'must' : item.verdict ? 'should' : 'minor';
+  const tone = item.review?.state === 'rejected' ? 'must' : item.verdict === 'passed' ? 'match' : item.verdict === 'failed' || item.status === 'error' ? 'must' : item.verdict ? 'should' : 'minor';
   const name = `${item.target.device} · ${item.target.browser}`;
   return h(
     'li',
@@ -4271,6 +4666,113 @@ function typographyAcrossPages(suite) {
   );
 }
 
+// ---------------------------------------------------------------- GitHub pull requests
+
+async function loadGithub() {
+  await refresh('github', '/api/github');
+  if (state.github?.connected) {
+    await refresh('pulls', '/api/github/pulls');
+    await refresh('github', '/api/github');
+  }
+}
+
+async function connectGithub(event) {
+  event.preventDefault();
+  if (state.busy) return;
+  set({ busy: true, error: '' });
+  try {
+    const github = await api('/api/github/connect', { method: 'POST', json: { repo: state.ghRepo ?? '', token: state.ghToken ?? '', remember: state.ghRemember !== false } });
+    set({ github, busy: false, ghToken: '' });
+    await loadGithub();
+  } catch (error) {
+    set({ busy: false, error: error.message });
+  }
+}
+
+async function disconnectGithub() {
+  set({ github: await api('/api/github', { method: 'DELETE' }), pulls: undefined });
+}
+
+async function checkPull(pull) {
+  if (state.busy) return;
+  set({ busy: true, error: '' });
+  try {
+    const { suiteId } = await api('/api/github/check', { method: 'POST', json: { number: pull.number, address: state.prAddress?.[pull.number] ?? '' } });
+    showSuite(suiteId, false);
+  } catch (error) {
+    set({ busy: false, error: error.message });
+  }
+}
+
+function githubView() {
+  const info = state.github;
+  const pulls = state.pulls;
+  return [
+    pageHeader('GitHub pull requests', 'Check a pull request against Figma, then approve it or request changes on GitHub from the result.'),
+    alert(state.error),
+    h(
+      'section',
+      { class: 'card pad stack narrow', 'aria-label': 'Connect GitHub' },
+      h('h3', {}, '1. Connect'),
+      info?.connected
+        ? h('div', { class: 'connected' }, h('span', {}, `✓ ${info.user ? `${info.user} on ` : ''}${info.repo}${info.remembered ? ' · kept in your Mac’s Keychain' : ' · until the app stops'}`), h('button', { type: 'button', class: 'link', onclick: disconnectGithub }, 'Disconnect'))
+        : h(
+            'form',
+            { class: 'stack', onsubmit: connectGithub },
+            h('label', { class: 'field' }, 'Repository', h('input', { type: 'text', placeholder: 'owner/name', value: state.ghRepo ?? '', oninput: (e) => (state.ghRepo = e.target.value) })),
+            h('label', { class: 'field' }, 'GitHub token', h('input', { type: 'password', autocomplete: 'off', value: state.ghToken ?? '', oninput: (e) => (state.ghToken = e.target.value) })),
+            info?.canRemember && h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked: state.ghRemember !== false, onchange: (e) => (state.ghRemember = e.target.checked) }), 'Keep me connected on this Mac (Keychain)'),
+            h('p', { class: 'small muted' }, 'Use a token with Pull requests: read and write on that repository (fine-grained), or the repo scope (classic). GitHub does not let you approve your own pull request.'),
+            h('button', { type: 'submit', class: 'btn primary', disabled: state.busy }, 'Connect'),
+          ),
+    ),
+    info?.connected &&
+      h(
+        'section',
+        { class: 'card pad stack', 'aria-label': 'Open pull requests' },
+        h('h3', {}, '2. Check a pull request'),
+        h('p', { class: 'muted small' }, 'Give the address where the pull request is running. Every page that has a design and a saved address is checked at that address, keeping its path.'),
+        !pulls ? h('p', { class: 'muted' }, 'Loading…') : !pulls.length ? h('p', { class: 'muted' }, 'No open pull requests.') :
+          h('ul', { class: 'plain pulls' }, pulls.map((pull) =>
+            h('li', { class: 'pull' },
+              h('div', {}, h('strong', {}, `#${pull.number} ${pull.title}`), h('p', { class: 'muted small' }, `${pull.author} · ${pull.branch}${pull.draft ? ' · draft' : ''}`)),
+              h('input', { type: 'url', 'aria-label': `Address of pull request ${pull.number}`, placeholder: 'https://preview.example.com', value: state.prAddress?.[pull.number] ?? '', oninput: (e) => ((state.prAddress ??= {})[pull.number] = e.target.value) }),
+              h('button', { type: 'button', class: 'btn primary', disabled: state.busy, onclick: () => checkPull(pull) }, 'Check'),
+            ))),
+      ),
+  ];
+}
+
+/** On the result of a pull request check: what GitHub will be told, and the buttons that tell it. */
+function pullCard(suite) {
+  const pull = suite.pull;
+  if (!pull) return null;
+  const send = async (decision) => {
+    try {
+      await api('/api/github/review', { method: 'POST', json: { suiteId: suite.id, decision } });
+      watchSuite(suite.id);
+    } catch (error) {
+      set({ error: error.message });
+    }
+  };
+  const good = pull.recommended === 'APPROVE';
+  return h(
+    'section',
+    { class: `card pad stack review ${pull.reviewed ? (pull.reviewed.event === 'APPROVE' ? 'approved' : 'rejected') : good ? 'approved' : 'pending'}`, 'aria-label': 'Pull request' },
+    h('h3', {}, `Pull request #${pull.number}`),
+    !suite.done ? h('p', { class: 'muted' }, 'Waiting for the check to finish…') : [
+      h('p', { class: good ? 'muted' : 'alert', role: 'status' }, good ? 'Everything matches Figma or was approved: this pull request can be approved.' : 'Something does not match Figma: this pull request should be rejected until it is fixed.'),
+      h('pre', { class: 'json-view' }, pull.summary),
+      pull.reviewed
+        ? h('p', { role: 'status' }, `${pull.reviewed.event === 'APPROVE' ? 'Approved' : 'Changes requested'} on GitHub. `, h('a', { href: pull.reviewed.url, target: '_blank', rel: 'noreferrer' }, 'Open the review'))
+        : h('div', { class: 'actions' },
+            h('button', { type: 'button', class: good ? 'btn primary' : 'btn', onclick: () => send('approved') }, 'Approve pull request'),
+            h('button', { type: 'button', class: good ? 'btn' : 'btn primary', onclick: () => send('rejected') }, 'Request changes'),
+            h('span', { class: 'muted small' }, 'Posts a review on GitHub with this summary.')),
+    ],
+  );
+}
+
 function suiteStep() {
   const { suite } = state;
   if (suite?.gone) {
@@ -4308,6 +4810,7 @@ function suiteStep() {
       'div',
       { class: 'stack' },
       h('div', {}, heading(title), h('p', { class: 'muted' }, `${suite.pictures ? suite.url : many ? plural(sections.length, 'page') : suite.url} · ${scopeText(suite.settings)}`)),
+      pullCard(suite),
       suite.done &&
         h(
           'section',
@@ -4380,7 +4883,7 @@ function resultStep() {
 
 const SCREENS = {
   pages: pagesView, components: componentsView, results: resultsView, devices: devicesView, settings: settingsView, storage: storageView, figma: figmaView,
-  result: resultStep, suite: suiteStep, typography: typographyView, picture: pictureView,
+  result: resultStep, suite: suiteStep, typography: typographyView, picture: pictureView, github: githubView,
 };
 
 let shownScreen;
@@ -4481,4 +4984,4 @@ const openedSuite = location.hash.match(/^#suite=([\w-]+)$/)?.[1];
 const opened = location.hash.match(/^#result=([\w-]+)$/)?.[1];
 if (openedSuite) showSuite(openedSuite);
 else if (opened) showRun(opened);
-else go(['components', 'picture', 'results', 'devices', 'settings', 'storage', 'figma', 'typography'].find((view) => location.hash === `#${view}`) ?? 'pages');
+else go(['components', 'picture', 'results', 'devices', 'settings', 'storage', 'figma', 'typography', 'github'].find((view) => location.hash === `#${view}`) ?? 'pages');

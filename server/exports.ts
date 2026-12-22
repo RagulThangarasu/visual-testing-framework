@@ -851,7 +851,14 @@ export function createExportStore(root: string) {
       const index = open(id);
       const page = pageKey === undefined ? undefined : groupPages(index).find((p) => p.key === pageKey);
       if (pageKey !== undefined && !page) throw new InputError('That page is not in the export', 404);
-      type Entry = { name: string; variant: string; uses: number; hover: boolean; effects: boolean; gradient: boolean };
+      type Entry = {
+        name: string; variant: string; uses: number; hover: boolean; effects: boolean; gradient: boolean;
+        /** What was read for the first use of it: the values the site has to match. */
+        text?: string; section?: string;
+        /** Where it was read: the frame, its size, and the component's place in it. */
+        where?: { frame: string; frameName: string; frameWidth: number; frameHeight: number; x: number; y: number };
+        width?: number; height?: number; style?: ReturnType<typeof styleJson>; hoverStyle?: ReturnType<typeof styleJson>; transitionMs?: number;
+      };
       return Object.fromEntries(
         DEVICES.map((device) => {
           const found = new Map<string, Entry>();
@@ -861,6 +868,7 @@ export function createExportStore(root: string) {
             for (const item of readSpec({ id: frame.id, name: frame.name, document: layers.document }, { states: known }).components) {
               const key = `${item.name}\n${item.variant}`;
               const entry = found.get(key) ?? { name: item.name, variant: item.variant, uses: 0, hover: false, effects: false, gradient: false };
+              if (!entry.uses) Object.assign(entry, { section: item.section, where: { frame: frame.id, frameName: frame.name, frameWidth: Math.round(frame.width), frameHeight: Math.round(frame.height), x: Math.round(item.box.x), y: Math.round(item.box.y) }, text: item.text, width: item.box.width, height: item.box.height, style: styleJson(item.style), hoverStyle: item.hover && styleJson(item.hover), transitionMs: item.hoverLink?.duration });
               entry.uses++;
               entry.hover ||= Boolean(item.hover);
               entry.effects ||= item.style.shadows.length > 0;

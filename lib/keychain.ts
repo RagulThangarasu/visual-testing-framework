@@ -6,9 +6,9 @@ import { spawnSync } from 'node:child_process';
 
 export type Keychain = { read(): string | undefined; save(token: string): void; forget(): void };
 
-const ITEM = ['-a', 'figma', '-s', 'visual-compare'];
-
-export function macKeychain(): Keychain | undefined {
+/** `account` keeps each sign-in apart: the Figma one, and the GitHub one. */
+export function macKeychain(account = 'figma'): Keychain | undefined {
+  const ITEM = ['-a', account, '-s', 'visual-compare'];
   if (process.platform !== 'darwin') return undefined;
   const run = (args: string[], input?: string) => spawnSync('security', args, { input, encoding: 'utf8', timeout: 30_000 });
   return {
