@@ -60,9 +60,93 @@ base('in the browser: drop a PNG, give the site, see where they differ and open 
     await page.getByRole('button', { name: 'Compare with site' }).click();
     await expect(page.getByRole('heading', { name: 'Reports' })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('img', { name: 'Your picture' })).toBeVisible();
+    // Zoom: the pictures grow with + and come back with Fit.
+    const pictureBox = page.locator('.shot').first();
+    const before = (await pictureBox.boundingBox())!.width;
+    await page.getByRole('button', { name: 'Zoom in' }).click();
+    await expect(page.locator('.zoom .level')).toHaveText('150%');
+    await expect.poll(async () => (await pictureBox.boundingBox())!.width).toBeGreaterThan(before * 1.4);
+    await page.getByRole('button', { name: 'Fit' }).click();
+    await expect.poll(async () => Math.round((await pictureBox.boundingBox())!.width)).toBe(Math.round(before));
+    await page.getByRole('button', { name: 'Zoom out' }).click();
+    await expect(page.locator('.zoom .level')).toHaveText('75%');
+    // Each marked area has a comment beside the picture, with a line to its box.
+    await page.getByRole('button', { name: 'Differences', exact: true }).click();
+    await expect(page.locator('.note').first()).toContainText('These pixels differ');
+    await expect.poll(() => page.locator('.leaders path').count()).toBe(await page.locator('.note').count());
     const report = await page.getByRole('link', { name: 'View report' }).getAttribute('href');
     const body = await (await page.request.get(new URL(report!, address).href)).text();
     for (const text of ['Picture check: home.png', 'Where they differ', 'does not name fonts, colours or sizes']) expect(body).toContain(text);
+
+    // Reports can be removed from Results, and then are gone from the app: the link no longer opens them.
+    await page.getByRole('button', { name: 'Results', exact: true }).click();
+    await expect(page.getByRole('list', { name: 'Results' }).getByRole('listitem')).toHaveCount(1);
+    page.once('dialog', (dialog) => dialog.accept());
+    await page.getByRole('button', { name: /^Remove the report for/ }).click();
+    await expect(page.getByText('No checks yet')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Clear all reports' })).toBeDisabled();
+    expect((await page.request.get(new URL(report!, address).href)).status()).toBe(404);
+    expect(await (await page.request.get(`${address}/api/results`)).json()).toEqual([]);
+  } finally {
+    await app.close();
+    site.closeAllConnections();
+    site.close();
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+base('a picture can be given as the address of an image or of a page, local or not', async () => {
+  const png = await shot(html());
+  const server = createServer((req, res) => {
+    if (req.url === '/design.png') res.writeHead(200, { 'content-type': 'image/png' }).end(png);
+    else if (req.url === '/reference') res.writeHead(200, { 'content-type': 'text/html' }).end(html());
+    else res.writeHead(404).end();
+  });
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  const folder = mkdtempSync(path.join(tmpdir(), 'picture-'));
+  const app = createApp({ exportDir: folder, launch: headlessLauncher() });
+  const origin = `127.0.0.1:${(server.address() as AddressInfo).port}`;
+  try {
+    // Without "http://", as typed by hand; an image is used as it is, at its own width.
+    const { suiteId } = await app.service.checkPictures({ url: `${origin}/reference`, pictures: [{ address: `${origin}/design.png` }] });
+    await app.service.idle();
+    const suite = app.service.suite(suiteId);
+    expect(suite.items).toHaveLength(1);
+    expect(suite.items[0]).toMatchObject({ status: 'done', frameName: `http://${origin}/design.png` });
+    // A page is drawn at the given width and used as the reference.
+    const page = await app.service.checkPictures({ url: `${origin}/reference`, pictures: [{ address: `${origin}/reference`, width: 400, name: 'Reference page' }] });
+    await app.service.idle();
+    expect(app.service.suite(page.suiteId).items[0]).toMatchObject({ status: 'done', frameName: 'Reference page' });
+    // What cannot be reached or found is said plainly.
+    await expect(app.service.checkPictures({ url: `${origin}/reference`, pictures: [{ address: `${origin}/missing.png` }] })).rejects.toThrow('answered 404');
+    await expect(app.service.checkPictures({ url: `${origin}/reference`, pictures: [{ address: 'http://127.0.0.1:1/x.png' }] })).rejects.toThrow('could not be reached');
+  } finally {
+    await app.close();
+    server.closeAllConnections();
+    server.close();
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+base('in the browser: add the picture by its address instead of a file', async ({ page }) => {
+  const png = await shot(html());
+  const site = createServer((req, res) => {
+    if (req.url === '/design.png') res.writeHead(200, { 'content-type': 'image/png' }).end(png);
+    else res.writeHead(200, { 'content-type': 'text/html' }).end(html(0, '#cc2222'));
+  });
+  await new Promise<void>((done) => site.listen(0, '127.0.0.1', done));
+  const folder = mkdtempSync(path.join(tmpdir(), 'picture-'));
+  const app = createApp({ exportDir: folder, launch: headlessLauncher() });
+  const address = await app.listen(0);
+  const origin = `http://127.0.0.1:${(site.address() as AddressInfo).port}`;
+  try {
+    await page.goto(`${address}/#picture`);
+    await page.getByLabel('Or the address of a picture or page').fill(`${origin}/design.png`);
+    await page.getByRole('button', { name: 'Add address' }).click();
+    await expect(page.getByText('From an address: read when the check starts')).toBeVisible();
+    await page.getByLabel('Site address').fill(origin);
+    await page.getByRole('button', { name: 'Compare with site' }).click();
+    await expect(page.getByRole('heading', { name: 'Reports' })).toBeVisible({ timeout: 30_000 });
   } finally {
     await app.close();
     site.closeAllConnections();
@@ -86,8 +170,8 @@ base('uses the chosen screens and settings, comparing a picture only at its own 
   try {
     const url = `http://127.0.0.1:${(site.address() as AddressInfo).port}/`;
     const pictures = [{ name: 'phone.png', width: 400, data: (await shot(html())).toString('base64') }];
-    expect(() => app.service.checkPictures({ url, pictures, targets: [custom(900, 'Safari')] })).toThrow('None of the chosen screens is 400px wide');
-    const { suiteId } = app.service.checkPictures({ url, pictures, targets: [custom(400, 'Safari'), custom(900, 'Safari')], level: 'strict', hide: ['#chat'] });
+    await expect(app.service.checkPictures({ url, pictures, targets: [custom(900, 'Safari')] })).rejects.toThrow('None of the chosen screens is 400px wide');
+    const { suiteId } = await app.service.checkPictures({ url, pictures, targets: [custom(400, 'Safari'), custom(900, 'Safari')], level: 'strict', hide: ['#chat'] });
     await app.service.idle();
     const suite = app.service.suite(suiteId);
     expect(suite.items.map((i) => i.target.viewport.width)).toEqual([400]);

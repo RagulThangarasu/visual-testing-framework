@@ -73,6 +73,10 @@ export type FigmaNode = {
   layoutMode?: string;
   layoutWrap?: string;
   layoutPositioning?: string;
+  /** Whether a layer's height follows its content (HUG), is fixed, or fills its parent. */
+  layoutSizingVertical?: string;
+  primaryAxisSizingMode?: string;
+  counterAxisSizingMode?: string;
   itemSpacing?: number;
   paddingTop?: number;
   paddingRight?: number;
@@ -148,6 +152,16 @@ export type TextItem = {
     align?: string;
   };
 };
+/**
+ * Whether a layer's height is set by something else than its own number: its content (HUG) or the
+ * row or column it fills (FILL). Only a FIXED height is a value to hold the site to.
+ */
+export function hugsHeight(node: FigmaNode): boolean | undefined {
+  if (node.layoutSizingVertical) return node.layoutSizingVertical !== 'FIXED';
+  const mode = node.layoutMode === 'VERTICAL' ? node.primaryAxisSizingMode : node.layoutMode === 'HORIZONTAL' ? node.counterAxisSizingMode : undefined;
+  return mode ? mode === 'AUTO' : undefined;
+}
+
 export type BoxItem = {
   id: string;
   node: string;
@@ -189,6 +203,8 @@ export type ComponentItem = {
   style: Style;
   /** Designs of other states, when the export has them. */
   hover?: Style;
+  /** The font weight a state is drawn with when it is otherwise like the resting look, so it is not a design of its own. */
+  stateWeight?: Partial<Record<'hover' | 'pressed' | 'focus', number>>;
   pressed?: Style;
   focus?: Style;
   /** The resting style compared with the pressed or focus design. */
@@ -209,6 +225,8 @@ export type LayoutItem = {
   wraps: boolean;
   gap: number;
   padding: { top: number; right: number; bottom: number; left: number };
+  /** True when the height follows the content, false when fixed; absent when the export does not say. */
+  hugsHeight?: boolean;
   /** The visible children that take part in the layout, with the first text in each. */
   children: { id: string; name: string; text?: string; isText?: boolean; box: Rect }[];
 };
@@ -412,6 +430,7 @@ export function readSpec(frame: Frame, { includeFrame = false, states }: { inclu
             id: node.id, node: name, section, box, children, wraps: node.layoutWrap === 'WRAP', gap: node.itemSpacing ?? 0,
             direction: node.layoutMode === 'HORIZONTAL' ? 'row' : 'column',
             padding: { top: node.paddingTop ?? 0, right: node.paddingRight ?? 0, bottom: node.paddingBottom ?? 0, left: node.paddingLeft ?? 0 },
+            hugsHeight: hugsHeight(node),
           });
         }
       }
@@ -438,6 +457,7 @@ export function readSpec(frame: Frame, { includeFrame = false, states }: { inclu
         const restFor: Partial<Record<StateName, Style>> = {};
         const sources: Partial<Record<StateName, string>> = {};
         const sourceFiles: Partial<Record<StateName, string>> = {};
+        const stateWeight: Partial<Record<StateName, number>> = {};
         const own = STATE_NAMES.some((state) => known[state].get(key) === node);
         for (const state of STATE_NAMES) {
           const link = state === 'hover' ? hoverLink : state === 'pressed' ? pressLink : undefined;
@@ -453,14 +473,18 @@ export function readSpec(frame: Frame, { includeFrame = false, states }: { inclu
           const [was, becomes] = [pair?.[0].fontWeight, pair?.[1].fontWeight];
           const rest = was && becomes && was !== becomes && placed.fontWeight === becomes ? { ...placed, fontWeight: was } : placed;
           const applies = pair ? stateFor(rest, wanted, pair) : wanted;
-          if (!applies) continue;
+          // A state drawn like the resting look adds nothing to compare, except the weight it shows, which the site must still have.
+          if (!applies) {
+            if (wanted.fontWeight) stateWeight[state] = wanted.fontWeight;
+            continue;
+          }
           [restFor[state], designs[state]] = [rest, applies];
           sources[state] = `${target.name.slice(0, 120)} (${target.id})`;
           sourceFiles[state] = known.files?.get(target.id);
         }
         const style = restFor.hover ?? styleOf(node, opacity);
         spec.components.push({
-          id: node.id, node: name, section, box, name, key, style, ...designs, restFor, sources, sourceFiles,
+          id: node.id, node: name, section, box, name, key, style, ...designs, restFor, sources, sourceFiles, stateWeight,
           variant: Object.entries(variants).map(([k, v]) => `${k}: ${v}`).join(', '),
           text: firstText(node),
           hoverLink, pressLink,

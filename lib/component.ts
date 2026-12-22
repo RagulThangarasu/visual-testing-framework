@@ -9,6 +9,7 @@ import { InputError } from './errors.ts';
 import { findLoadProblems } from './capture.ts';
 import { inspectPage, type PageSnapshot } from './inspect.ts';
 import { probeMotion, type Motion } from './motion.ts';
+import { blockKnownBanners, hideOverlays } from './popups.ts';
 import { browserSettings, profileSettings } from './settings.ts';
 
 export type ComponentOptions = {
@@ -25,6 +26,10 @@ export type ComponentOptions = {
   onStep?: (step: string) => void;
   /** Also hover over the component and list its animations. */
   motion?: boolean;
+  /** Hide cookie banners and pop-ups (on unless set to false). */
+  hidePopups?: boolean;
+  /** Further elements to hide, as CSS selectors. */
+  hide?: string[];
 };
 
 export const COMPONENT_AREAS: Area[] = ALL_AREAS.filter((a) => a !== 'health');
@@ -32,7 +37,7 @@ export const COMPONENT_AREAS: Area[] = ALL_AREAS.filter((a) => a !== 'health');
 export const COMPONENT_LIMIT: Record<Level, number> = { standard: 0.01, strict: 0.001 };
 
 export async function captureComponent(browser: Browser, options: ComponentOptions) {
-  const { url, selector, size, scale, state, storybook, profile, watch, onStep } = options;
+  const { url, selector, size, scale, state, storybook, profile, watch, onStep, hidePopups = true, hide = [] } = options;
   const device = profile ? profileSettings(profile) : browserSettings;
   // A normal desktop window, so a narrow frame does not switch on phone styles.
   const context = await browser.newContext({
@@ -43,6 +48,7 @@ export async function captureComponent(browser: Browser, options: ComponentOptio
     reducedMotion: 'reduce',
   });
   try {
+    if (hidePopups) await blockKnownBanners(context);
     const page = await context.newPage();
     page.setDefaultTimeout(15_000);
     onStep?.('Opening the component');
@@ -58,6 +64,9 @@ export async function captureComponent(browser: Browser, options: ComponentOptio
     if (storybook && (await failed.count()) && (await failed.first().isVisible())) {
       throw new InputError('Storybook could not show this story. Open it in Storybook to see why');
     }
+    // Banners and pop-ups never reach the picture, whenever they appear.
+    const overlays = { popups: hidePopups, selectors: hide };
+    await hideOverlays(page, overlays);
     // The component gets the frame's width, and room around it to be framed.
     const room = Math.ceil(Math.max(size.width, size.height));
     if (storybook) {
@@ -103,6 +112,9 @@ export async function captureComponent(browser: Browser, options: ComponentOptio
         };
     clip.x = Math.max(0, clip.x);
     clip.y = Math.max(0, clip.y);
+    // One more look: a banner often arrives a moment after the page.
+    if (hidePopups) await page.waitForTimeout(400);
+    await hideOverlays(page, overlays);
     onStep?.('Taking the screenshot');
     const png = await page.screenshot({ animations: 'disabled', caret: 'hide', scale: 'device', fullPage: true, clip });
 

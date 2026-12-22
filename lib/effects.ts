@@ -113,7 +113,7 @@ export function expectationOf(component: ComponentItem, state: StateName): Expec
 }
 
 /** What the design changes in a state: property, wanted value, found value, and whether they agree. */
-function stateValues(state: StateName, rest: Style, wanted: Style, found: Style) {
+export function stateValues(state: StateName, rest: Style, wanted: Style, found: Style) {
   const prefix = STATE_LABELS[state];
   const values: [property: string, expected: string, actual: string, ok: boolean][] = [];
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -146,7 +146,11 @@ function stateValues(state: StateName, rest: Style, wanted: Style, found: Style)
     values.push([`${prefix} font weight`, String(wanted.fontWeight), String(found.fontWeight ?? 'unknown'), found.fontWeight === wanted.fontWeight]);
   }
   if (wanted.icon && !same(rest.icon, wanted.icon) && found.iconExact && found.icon) {
-    values.push([`${prefix} icon colour`, wanted.icon.map(hex).join(' → '), found.icon.map(hex).join(' → '), sameGradient(wanted.icon, found.icon)]);
+    // A state design often draws only some of the icon's layers (the arrow, not the ring round it). The colours
+    // it does draw must be on the site; the ones it leaves out say nothing.
+    const part = wanted.icon.length < (rest.icon?.length ?? 0) && wanted.icon.every((c) => rest.icon!.some((r) => sameColor(r, c)));
+    const ok = part ? wanted.icon.every((c) => found.icon!.some((f) => sameColor(c, f))) : sameGradient(wanted.icon, found.icon);
+    values.push([`${prefix} icon colour`, wanted.icon.map(hex).join(' → '), found.icon.map(hex).join(' → '), ok]);
   } else if (wanted.icon && !same(rest.icon, wanted.icon)) {
     // What the site draws is read from its picture, so allow for the soft edges of lines.
     const [seen] = found.icon ?? [];
@@ -202,13 +206,25 @@ export function checkStates(
   };
 
   for (const component of spec.components) {
-    const tried = STATE_NAMES.some((state) => component[state]) ? hoveredFor(component, motion, positional, moved) : undefined;
+    const tried = STATE_NAMES.some((state) => component[state] || component.stateWeight?.[state]) ? hoveredFor(component, motion, positional, moved) : undefined;
     if (!tried) continue; // listed as not tested in the checklist
     const seen = observed(tried);
     const where = { element: component.text?.slice(0, 60) ?? component.name, section: component.section, design: component.box, site: tried.box };
     for (const state of STATE_NAMES) {
       const wanted = component[state];
       const found = seen.styles[state];
+      // A state drawn like the resting look still says which weight the text has in it.
+      const drawnWeight = component.stateWeight?.[state];
+      if (!wanted && drawnWeight && state !== 'pressed' && found?.fontWeight && found.fontWeight !== drawnWeight && !verified.get(tried)?.[state]) {
+        note(tried, state, 'Figma', false);
+        verified.get(tried)![state]!.design = { values: [], same: [] };
+        record({
+          ...where, area: 'interaction' as Area, property: `${STATE_LABELS[state]} font weight`, expected: `${drawnWeight} (the design shows it in this state)`,
+          actual: `${found.fontWeight}${found.fontWeight === seen.rest.fontWeight ? `${state === 'hover' ? ' on hover' : ''}, the same as at rest` : ''}`,
+          ok: false, file: component.sourceFiles?.[state], layer: { id: component.id, name: component.name },
+        });
+        continue;
+      }
       if (!wanted || !found || verified.get(tried)?.[state]) continue; // no design, or not testable here
       const label = STATE_LABELS[state];
       const changes = seen.changes[state]!;
@@ -222,7 +238,7 @@ export function checkStates(
         const kept = !ok && value && worded(found, property) === value.rest;
         if (kept) {
           const when = state === 'hover' ? 'on hover' : state === 'pressed' ? 'when pressed' : 'on focus';
-          value.note = `The site keeps the resting ${value.property} ${when}. In Figma, ${value.rest} is the resting state only; the ${label.toLowerCase()} design${design.from ? ` “${design.from}”` : ''} sets ${value.wanted}. If the resting value should stay, the designer has to change that design.`;
+          value.note = `The site keeps the resting ${value.property} ${when}. In Figma, ${value.rest} is the resting state only; the ${label.toLowerCase()} design${design.from ? ` “${design.from}”` : ''} sets ${value.wanted}. If the resting value should stay, the designer has to change that design.${state === 'hover' ? (tried.hoverForced ? ' The mouse could not stay on it, so the browser switched the hover on instead.' : ' Measured with the mouse resting on the element until it settled.') : ''}`;
         }
         const [, name, id] = design.from?.match(/^(.*) \(([^()]+)\)$/) ?? [];
         record({
@@ -236,6 +252,14 @@ export function checkStates(
       // only in the picture, say) leaves nothing to judge. Nor does a large component's
       // unreadable hover say that each link inside it must stay still.
       const part = tried.box.width * tried.box.height < component.box.width * component.box.height * 0.4;
+      // The design's weight for this state is the same as at rest (so nothing "changes"), yet the site does not show it
+      // when hovered. Checked on its own, so a design that keeps its weight is still held to it.
+      const wantedWeight = wanted.fontWeight;
+      const siteRest = state === 'pressed' ? seen.styles.hover?.fontWeight : seen.rest.fontWeight;
+      if (state !== 'pressed' && wantedWeight && found.fontWeight && !values.some(([name]) => name.endsWith('font weight')) && found.fontWeight === siteRest && found.fontWeight !== wantedWeight) {
+        row(`${label} font weight`, `${wantedWeight} (the design shows it in this state)`, `${found.fontWeight}${state === 'hover' ? ' on hover' : ''}, the same as at rest`, false);
+        if (!values.length) continue;
+      }
       if (!values.length && (state !== 'hover' || part)) continue;
       // Pressing may add nothing to hovering and still show the pressed design.
       const reacts = changes.length > 0 || (state === 'pressed' && Boolean(seen.changes.hover?.length));
@@ -244,6 +268,11 @@ export function checkStates(
         row(`${label} effect`, values.map(([name, expected]) => `${name.replace(`${label} `, '')} ${expected}`).join('; '),
           `Nothing changes ${state === 'hover' ? 'on hover' : state === 'pressed' ? 'when pressed' : 'on focus'}`, false);
         continue;
+      }
+      // The design keeps the weight (or has none to say), yet the site changes it: the text shifts when the state starts.
+      const restWeight = state === 'pressed' ? seen.styles.hover?.fontWeight : seen.rest.fontWeight;
+      if (values.length && state !== 'pressed' && !values.some(([name]) => name.endsWith('font weight')) && restWeight && found.fontWeight && found.fontWeight !== restWeight) {
+        row(`${label} font weight`, `${wanted.fontWeight ?? rest.fontWeight ?? restWeight} (the design does not change it)`, `${restWeight} → ${found.fontWeight}`, false);
       }
       if (!values.length) row(`${label} effect`, 'Same as at rest', changes.length ? changes.join('; ') : 'Same as at rest', !changes.length);
       for (const value of values) row(...value);

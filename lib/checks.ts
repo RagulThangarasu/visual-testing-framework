@@ -212,6 +212,8 @@ function paintedAs(stage: PNG, box: Rect, radius: number, color: Rgba): boolean 
   return matching.length >= 3;
 }
 
+/** How far two boxes are from the same size, as a ratio on each side. */
+const sizeGap = (a: Rect, b: Rect) => Math.abs(Math.log((b.width || 1) / (a.width || 1))) + Math.abs(Math.log((b.height || 1) / (a.height || 1)));
 const size = (r: Rect) => `${Math.round(r.width)} × ${Math.round(r.height)}`;
 /**
  * Whether the page itself says a picture shows this text: in its alt text, label, title or the text of an
@@ -453,6 +455,33 @@ export function runChecks(
   const moved = (box: Rect) => follower(landmarks)(box);
   const closeness = (box: Rect, found: Rect) => Math.max(overlap(box, found), overlap(moved(box), found));
 
+  /**
+   * For a box whose height can follow its content: the space between the box and its texts, top and bottom,
+   * in the design and on the page. Undefined when the height is fixed, did not differ, or no text could be paired.
+   */
+  const flexibleHeight = (wanted: (typeof spec.boxes)[number], site: Rect, wrong: string[]) => {
+    if (!wrong.includes('height') || wrong.includes('width')) return undefined;
+    if (spec.layouts.find((l) => l.id === wanted.id)?.hugsHeight === false) return undefined;
+    const inner = spec.texts.flatMap((t, d) => {
+      const m = matches.get(d);
+      const inside = t.box.x >= wanted.box.x - 1 && t.box.x + t.box.width <= wanted.box.x + wanted.box.width + 1 &&
+        t.box.y >= wanted.box.y - 1 && t.box.y + t.box.height <= wanted.box.y + wanted.box.height + 1;
+      return inside && m && m.kind === 'exact' && t.positioned ? [{ design: t.box, site: textAnchor(t, page.texts[m.page]).site }] : [];
+    });
+    if (!inner.length) return undefined;
+    const extent = (boxes: Rect[], outer: Rect) => ({
+      top: Math.round(Math.min(...boxes.map((b) => b.y)) - outer.y),
+      bottom: Math.round(outer.y + outer.height - Math.max(...boxes.map((b) => b.y + b.height))),
+    });
+    const design = extent(inner.map((i) => i.design), wanted.box);
+    const found = extent(inner.map((i) => i.site), site);
+    // Cards in one row are often stretched to the tallest; the extra room then collects at the bottom.
+    const stretched = found.bottom > design.bottom + tolerance.size &&
+      page.boxes.some((b) => b.box !== site && Math.abs(b.box.y - site.y) <= 2 && Math.abs(b.box.height - site.height) <= 1 && b.box.x !== site.x);
+    const ok = Math.abs(design.top - found.top) <= tolerance.size && (stretched || Math.abs(design.bottom - found.bottom) <= tolerance.size);
+    return { ok, design, site: found, stretched };
+  };
+
   // ---- backgrounds, corners, borders and sizes
   for (const wanted of positional ? spec.boxes : []) {
     const where = { element: wanted.node, section: wanted.section, design: wanted.box, layer: layerOf(wanted) };
@@ -461,7 +490,8 @@ export function runChecks(
     const near = page.boxes
       .map((candidate) => ({ candidate, score: closeness(wanted.box, candidate.box) }))
       .filter((c) => c.score >= 0.5)
-      .sort((a, b) => (b.score - a.score > 0.1 ? 1 : a.score - b.score > 0.1 ? -1 : colorGap(a.candidate) - colorGap(b.candidate)))[0]?.candidate;
+      // Close in overlap: the better colour wins, then the one nearer in size (a card, not the section around it).
+      .sort((a, b) => (b.score - a.score > 0.1 ? 1 : a.score - b.score > 0.1 ? -1 : colorGap(a.candidate) - colorGap(b.candidate) || sizeGap(wanted.box, a.candidate.box) - sizeGap(wanted.box, b.candidate.box)))[0]?.candidate;
 
     if (!near) {
       // It may still look right, for example a section painted by its parent.
@@ -498,12 +528,22 @@ export function runChecks(
     }
     // A layer reaching past the edge of the frame is only seen as far as the frame.
     const seen = withinFrame(wanted.box, spec.size);
-    const wrong = (['width', 'height'] as const).filter((side) => Math.abs(seen[side] - near.box[side]) > tolerance.size);
+    let wrong = (['width', 'height'] as const).filter((side) => Math.abs(seen[side] - near.box[side]) > tolerance.size);
+    // A card that grows with its text is right when its padding is right, whatever its height.
+    const flexible = flexibleHeight(wanted, near.box, wrong);
+    if (flexible) wrong = wrong.filter((side) => side !== 'height' || !flexible.ok);
+    if (flexible) {
+      record({
+        ...at, area: 'size', property: 'Padding (height follows content)', ok: flexible.ok,
+        expected: `top ${px(flexible.design.top)}, bottom ${px(flexible.design.bottom)}`, actual: `top ${px(flexible.site.top)}, bottom ${px(flexible.site.bottom)}${flexible.stretched ? ' (row stretched to the tallest card)' : ''}`,
+        reason: flexible.ok ? `The height is ${px(Math.round(near.box.height))} on the site and ${px(Math.round(seen.height))} in Figma because the content takes ${near.box.height > seen.height ? 'more' : 'less'} room (for example text wrapping onto another line). The padding matches, so this is not counted as a size difference.` : undefined,
+      });
+    }
     record({
       ...at, area: 'size', property: 'Size', expected: size(seen), actual: size(near.box), ok: !wrong.length,
       reason: wrong.length
         ? `${wrong.map((side) => `The ${side} is ${px(Math.round(seen[side]))} in Figma and ${px(Math.round(near.box[side]))} on the site: ${px(Math.abs(Math.round(near.box[side] - seen[side])))} ${near.box[side] > seen[side] ? (side === 'width' ? 'wider' : 'taller') : (side === 'width' ? 'narrower' : 'shorter')}`).join('. ')}.${seen.width < wanted.box.width ? ` (The layer is ${px(Math.round(wanted.box.width))} wide and reaches past the frame, so ${px(Math.round(seen.width))} of it is seen.)` : ''}`
-        : undefined,
+        : flexible?.ok ? 'The height follows the content; the padding matches Figma.' : undefined,
     });
   }
 
@@ -604,16 +644,24 @@ export function runChecks(
     const off = Math.round(Math.abs(p.dx));
     // Carried with the place, so that a finding can say both positions.
     Object.assign(p, { property: 'Horizontal position', expected: stands(p.design, edge), actual: `${stands(p.site, edge)}${off > tolerance.position ? ` (${off}px further ${p.dx > 0 ? 'right' : 'left'})` : ''}` });
+    const ok = Math.abs(p.dx) <= tolerance.position;
+    // Text in the same row that the design does not have pushes the others sideways: that is the cause, not a second mistake.
+    const middle = p.site.y + p.site.height / 2;
+    const inRow = ok || p.image ? [] : [...new Set(
+      page.texts
+        .filter((t, i) => !used.has(i) && Math.abs(t.box.y + t.box.height / 2 - middle) <= Math.max(10, p.site.height / 2) && !designKeys.some((k) => k === key(t.text)))
+        .map((t) => t.text.slice(0, 30)),
+    )].slice(0, 3);
     record({
       element: p.element, section: p.section, design: p.design, site: p.site, area: 'alignment', property: 'Horizontal position',
-      expected: p.expected!, actual: p.actual!,
-      ok: Math.abs(p.dx) <= tolerance.position,
+      expected: p.expected!, actual: p.actual!, ok,
+      reason: inRow.length ? `The site has ${inRow.map((t) => `“${t}”`).join(', ')} in this row, which the design does not. It moves the items beside it, so this is likely a result of that, not a separate mistake.` : undefined,
     });
   }
   // Distances between texts are worked out here; Figma does not write them down.
   const spacing = figmaOnly ? { rows: [], findings: [] } : checkSpacing(placements, tolerance.spacing);
   spacing.rows.forEach(record);
-  if (positional) checkLayouts(spec.layouts, anchors, [...spec.texts, ...spec.images].map((c) => c.box), tolerance).forEach(record);
+  if (positional) checkLayouts(spec.layouts, anchors, [...spec.texts, ...spec.images].map((c) => c.box), tolerance, page.spaces).forEach(record);
 
   // ---- faults on the page itself
   if (health && !figmaOnly) {

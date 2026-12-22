@@ -142,6 +142,24 @@ test('says when a designed hover does nothing', async ({ browser, site }) => {
   expect(result.checks.rows.find((r) => r.area === 'interaction')).toMatchObject({ property: 'Hover effect', actual: 'Nothing changes on hover', ok: false });
 });
 
+test('flags a font weight that changes on hover when the design does not change it', async ({ browser, site }) => {
+  site.body = html({ hover: 'background:#0b1f66;font-weight:700' });
+  const result = await check(browser, site.url);
+  const row = result.checks.rows.find((r) => r.property === 'Hover font weight')!;
+  expect(row).toMatchObject({ ok: false, actual: '400 → 700' });
+  expect(result.rows('interaction')).toContainEqual(['Hover background', true]);
+});
+
+test('sees a hover weight that a script applies a moment after the mouse arrives', async ({ browser, site }) => {
+  site.body = html({ hover: 'cursor:pointer' }, `<script>
+    const a = document.querySelector('a');
+    a.addEventListener('mouseenter', () => setTimeout(() => (a.style.fontWeight = '700'), 350));
+    a.addEventListener('mouseleave', () => (a.style.fontWeight = ''));
+  </script>`);
+  const result = await check(browser, site.url);
+  expect(result.checks.rows.find((r) => r.property === 'Hover font weight')).toMatchObject({ ok: false, actual: '400 → 700' });
+});
+
 test('says when the site keeps the resting look instead of the designed hover', async ({ browser, site }) => {
   site.body = html({ hover: 'opacity:.9' });
   const result = await check(browser, site.url);
@@ -181,7 +199,8 @@ test('does not test hover on a touch screen', async ({ browser, site }) => {
 test('leaves hover alone when it is not selected', async ({ browser, site }) => {
   const { checks } = await check(browser, site.url, { areas: ['color', 'effect'] });
   expect(checks.motion).toBeUndefined();
-  expect(checks.inventory.find((i) => i.group === 'Components')!.note).toContain('Hover not selected');
+  expect(checks.inventory.find((i) => i.group === 'Components')!.note).not.toContain('Hover');
+  expect(checks.inventory.some((i) => i.group === 'Hover and animation')).toBe(false);
 });
 
 test('never clicks the page', async ({ browser, site }) => {
@@ -222,6 +241,20 @@ test('in the browser: check components on the page, with hover designs from anot
     await expect(listed.getByRole('listitem')).toHaveCount(1);
     await expect(listed.getByRole('listitem')).toContainText('Hover design');
     await expect(listed.getByRole('listitem')).not.toContainText('No hover design');
+
+    // A component opens its extracted values and what has to be changed on the site.
+    await listed.getByRole('button', { name: /^Details of / }).click();
+    const details = page.getByRole('dialog');
+    await expect(details.getByRole('heading', { name: 'Values read from the Figma JSON' })).toBeVisible();
+    await expect(details.getByRole('heading', { name: 'Changes to be done on the site' })).toBeVisible();
+    await expect(details.getByRole('heading', { name: 'Where it was read' })).toBeVisible();
+    await expect(details.locator('.crop img')).toBeVisible();
+    await expect.poll(() => details.locator('.crop img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    await expect(details.locator('.whole .outline')).toBeVisible();
+    await expect(details.locator('ol.todo li').first()).toContainText(/^Make the /);
+    await expect(details.locator('ol.todo')).toContainText('On hover, change the');
+    await details.getByRole('button', { name: 'Done' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
 
     await page.getByLabel('Page address').fill(site.url);
     await page.getByLabel('Open browser windows while testing').uncheck();
@@ -499,3 +532,25 @@ test('a copy drawn bold on the page still has its component’s hover weight che
   expect(ribbon.hover?.fontWeight).toBe(700);
 });
 
+
+test('holds the site to the designed hover weight even when the design keeps it from rest', async ({ browser, site }) => {
+  // Figma draws the hover at 600, like its resting state; the page stays at 400 on hover and at rest.
+  const heavy = (id: string, name: string, weight: number): FigmaNode => ({
+    ...button(id, 'COMPONENT', name, fill('#0b1f66')),
+    children: [text(`${id}t`, 'Contact us', box(20, 114, 160, 20), fill('#ffffff'), 16, weight)],
+  });
+  const states: FigmaNode = {
+    id: '8:0', name: 'Library', type: 'FRAME', absoluteBoundingBox: box(0, 0, 400, 400),
+    children: [{ id: '8:1', name: 'Buttons', type: 'COMPONENT_SET', absoluteBoundingBox: box(0, 0, 400, 200), children: [heavy('8:2', 'Color=Blue, State=Default', 600), heavy('8:3', 'Color=Blue, State=Hover', 600)] }],
+  };
+  const page: FigmaNode = { ...PAGE, children: PAGE.children!.map((c) => (c.id === '2:1' ? { ...heavy('2:1', 'Buttons', 600), type: 'INSTANCE', componentProperties: { Color: { type: 'VARIANT', value: 'Blue' }, State: { type: 'VARIANT', value: 'Default' } } } : c)) };
+  const spec = readSpec({ id: page.id, name: page.name, document: page }, { states: collectStates([page, states]) });
+  site.body = html({ hover: 'cursor:pointer' });
+  const context = await browser.newContext({ ...browserSettings, viewport: { width: 400, height: 500 } });
+  const shot = await context.newPage();
+  await shot.setContent(html({}));
+  const design = await shot.screenshot();
+  await context.close();
+  const result = await validateSite(browser, design, spec, { url: site.url, scale: 1, ...capturePlan(spec.size, 1), level: 'standard', areas: ALL_AREAS, hidePopups: true, hide: [] });
+  expect(result.checks!.rows.find((r) => r.property === 'Hover font weight')).toMatchObject({ ok: false, actual: '400 on hover, the same as at rest' });
+});

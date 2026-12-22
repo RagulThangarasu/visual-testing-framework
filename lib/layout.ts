@@ -4,6 +4,8 @@
  */
 import type { LayoutItem, Rect } from './baseline.ts';
 import type { Row } from './checks.ts';
+import type { PageSpace } from './inspect.ts';
+import { describeSplit, splitSpace } from './spacing.ts';
 
 /** A design layer whose place on the page is known. */
 export type Anchor = {
@@ -51,7 +53,7 @@ function partOf(child: LayoutItem['children'][number], anchors: Anchor[], conten
 }
 
 /** `contents` are all the texts and pictures of the design. */
-export function checkLayouts(layouts: LayoutItem[], anchors: Anchor[], contents: Rect[], tolerance: { spacing: number }): Row[] {
+export function checkLayouts(layouts: LayoutItem[], anchors: Anchor[], contents: Rect[], tolerance: { spacing: number }, spaces: PageSpace[] = []): Row[] {
   const rows = new Map<string, Row>();
   for (const layout of layouts) {
     const across = layout.direction === 'row';
@@ -93,20 +95,23 @@ export function checkLayouts(layouts: LayoutItem[], anchors: Anchor[], contents:
       // Sideways, text does not say where its layer ends; up and down its lines do.
       if (across && !(a.exact && b.exact)) continue;
       const gap = (r: 'design' | 'site') => (across ? b[r].x - a[r].x - a[r].width : b[r].y - a[r].y - a[r].height);
-      // Only when what was measured in the design is the spacing the JSON gives: a
-      // part whose content stops short of its layer's edge would give another number.
-      if (Math.abs(gap('design') - layout.gap) > 1) continue;
-      const difference = Math.round(gap('site') - layout.gap);
+      // A measured space smaller than the JSON gives means the parts overlap or were matched elsewhere.
+      if (gap('design') < layout.gap - 1) continue;
+      // Larger: part of the space is inside the items (their padding, or room around their content).
+      // Sites build the same space from other margins and paddings, so the whole is what is compared.
+      const inner = Math.round(gap('design') - layout.gap);
+      const total = inner > 1 ? gap('design') : layout.gap;
+      const difference = Math.round(gap('site') - total);
       const from = across ? 'from the left' : 'from the top';
       const edges = (r: 'design' | 'site') =>
         [across ? a[r].x + a[r].width : a[r].y + a[r].height, across ? b[r].x : b[r].y].map(px) as [string, string];
       const [ends, starts] = edges('design');
       const [siteEnds, siteStarts] = edges('site');
       add({
-        ...where, element, design, site, area: 'spacing', property: 'Gap between items', expected: px(layout.gap), actual: px(gap('site')),
+        ...where, element, design, site, area: 'spacing', property: 'Gap between items', expected: px(total), actual: px(gap('site')),
         ok: Math.abs(difference) <= tolerance.spacing, layer,
         gap: { axis: across ? 'x' : 'y', design: [a.design, b.design], site: [a.site, b.site] },
-        reason: `Figma puts ${px(layout.gap)} between these two (layer “${layout.node}” spaces its items that far apart). In Figma ${a.name} ends at ${ends} and ${b.name} starts at ${starts} ${from}. On the site they end at ${siteEnds} and start at ${siteStarts}, leaving ${px(gap('site'))}${difference ? `: ${px(Math.abs(difference))} ${difference > 0 ? 'more' : 'less'}` : ''}.`,
+        reason: `Figma puts ${px(total)} between these two${inner > 1 ? `: ${px(layout.gap)} is the spacing of layer “${layout.node}” and ${px(inner)} is space inside the items themselves (their padding or the room around their content). The site may split it differently, so the total is what is compared` : ` (layer “${layout.node}” spaces its items that far apart)`}. In Figma ${a.name} ends at ${ends} and ${b.name} starts at ${starts} ${from}. On the site they end at ${siteEnds} and start at ${siteStarts}, leaving ${px(gap('site'))}${difference ? `: ${px(Math.abs(difference))} ${difference > 0 ? 'more' : 'less'}` : ''}.${across ? '' : ` ${describeSplit(splitSpace(a.site, b.site, spaces), gap('site'))}`}`.trim(),
       });
     }
 

@@ -5,7 +5,7 @@
 import { chromium, firefox, webkit, type Browser } from '@playwright/test';
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseBaseline, type FigmaNode, type Spec } from '../lib/baseline.ts';
 import { ALL_AREAS, LEVELS, type Area, type Level } from '../lib/areas.ts';
@@ -23,9 +23,12 @@ import { InputError } from '../lib/errors.ts';
 import { addPictures, listFigmaPages, fetchLayers, layersFromReply, parseFigmaLink, WHOLE_FILE, type Layers } from '../lib/figma.ts';
 import { validateSite } from '../lib/validate-site.ts';
 import { createExportStore, MAX_ADDED } from './exports.ts';
+import { createGithub, type ReviewEvent } from './github.ts';
+import { kindsOf, readReviews, screenKey, stateOf, writeReviews, type Decision } from '../lib/review.ts';
 import { approvedAnimation, clickText, elementText, type Approved } from '../lib/approved.ts';
 import { businessReport, crossBrowserReport, pictureReport, renderReport, valuesCsv } from './report.ts';
 import { comparePicture, type PictureComparison } from '../lib/align.ts';
+import { contentDriven } from '../lib/content.ts';
 import { zip } from './zip.ts';
 
 const FILE_MANAGER: Partial<Record<NodeJS.Platform, string>> = { darwin: 'open', win32: 'explorer' };
@@ -40,6 +43,12 @@ export type Options = {
   keychain?: Keychain;
   fetch?: typeof fetch;
   exportDir?: string;
+  /** Where decisions on differences and the designs CI needs are kept. Committed. */
+  referencesDir?: string;
+  /** The GitHub sign-in: kept apart from Figma's. */
+  githubKeychain?: Keychain;
+  githubToken?: string;
+  githubRepo?: string;
   /** Shows a folder in the computer's file manager. Replaced in tests. */
   reveal?: (folder: string) => void;
   /** Starts a test browser. Replaced in tests, which must not open windows. */
@@ -60,7 +69,10 @@ type Job = {
 } & Placed;
 /** Where an import went, when it joined a page that was already there. */
 type Placed = { joined?: string; added?: string };
-type Comparison = Awaited<ReturnType<typeof validateSite>>['result'];
+type Comparison = Awaited<ReturnType<typeof validateSite>>['result'] & {
+  /** Areas explained by content changing a block's height, and the pixel match without them. */
+  contentDriven?: { areas: number; pixels: number; ratio: number };
+};
 /** What the person asked for when starting a check. */
 type Settings = {
   level: Level;
@@ -122,6 +134,8 @@ type Suite = {
   components?: boolean;
   /** Pictures compared with one site, with no Figma data. */
   pictures?: boolean;
+  /** Set when the check is of a GitHub pull request, which the result then approves or rejects. */
+  pull?: { number: number; address: string; reviewed?: { event: ReviewEvent; url: string; at: string } };
 };
 /** Checks in one run of many pages. */
 const MAX_PAGE_CHECKS = 90;
@@ -145,6 +159,9 @@ export function siteAddress(value: unknown): string {
   }
   return new URL(url).href;
 }
+
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const MAX_PICTURE_BYTES = 40_000_000;
 
 function explain(error: unknown): string {
   const text = (error instanceof Error ? error.message : String(error)).replace(/\u001b\[[0-9;]*m/g, '');
@@ -188,7 +205,12 @@ export function createService({
   reveal = openFolder,
   beyondFigma = false,
   keychain,
+  referencesDir = path.join(path.dirname(exportDir), 'references'),
+  githubKeychain,
+  githubToken,
+  githubRepo,
 }: Options = {}) {
+  const github = createGithub({ fetch: http, keychain: githubKeychain, token: githubToken, repo: githubRepo });
   let token = figmaToken ?? keychain?.read();
   let remembered = !figmaToken && Boolean(token);
   const exports_ = createExportStore(exportDir);
@@ -349,6 +371,8 @@ export function createService({
             areas: run.settings.areas,
             profile: run.target?.profile,
             watch: run.settings.showBrowser,
+            hidePopups: run.settings.hidePopups,
+            hide: run.settings.hide,
             onStep,
           })
         : validateSite(browser, run.design.png, run.design.spec, {
@@ -374,7 +398,8 @@ export function createService({
         }),
       ]);
       const { checks, warnings, stage } = outcome;
-      let { result, diff } = outcome;
+      let result: Comparison = outcome.result;
+      let diff = outcome.diff;
       // Content pushed down (a banner, say) would make everything under it look
       // different, so the two are lined up wherever they are of the same width.
       if (run.visualOnly || (run.positional && !run.component)) {
@@ -382,6 +407,17 @@ export function createService({
         const { diffImage, ...lined } = comparePicture(run.design.png, stage, run.settings.level);
         // With layer data, the verdict comes from the checks by name.
         [result, diff] = [checks ? { ...lined, verdict: result.verdict } : lined, diffImage];
+      }
+      // Areas that differ only because content changed a block's height are named, and counted apart.
+      if (checks && 'regions' in result && result.regions.length) {
+        const found = contentDriven(result.regions, checks.rows, run.scale);
+        const pixels = result.regions.reduce((n, r, i) => n + (found[i] ? r.pixels : 0), 0);
+        const whole = result.diffRatio > 0 ? result.diffPixels / result.diffRatio : 0;
+        result = {
+          ...result,
+          regions: result.regions.map((r, i) => (found[i] ? { ...r, content: found[i]!.note } : r)),
+          contentDriven: { areas: found.filter(Boolean).length, pixels, ratio: whole ? Math.max(0, result.diffRatio - pixels / whole) : result.diffRatio },
+        };
       }
       Object.assign(run, { result, checks, stage, diff, warnings, status: 'done', evidence: 'motion' in outcome ? outcome.motion : undefined });
     } catch (error) {
@@ -500,6 +536,40 @@ export function createService({
     };
   }
 
+  /**
+   * The picture an address gives: a PNG as it is, any other image or a web page drawn in a browser.
+   * Local addresses work too. `width` is the screen a page is drawn at.
+   */
+  async function pictureFromAddress(address: string, width: number): Promise<Buffer> {
+    const unreachable = () => new InputError(`${address} could not be reached. Check that it is running and open to this computer`);
+    const response = await (http ?? fetch)(address, { signal: AbortSignal.timeout(20_000) }).catch(() => {
+      throw unreachable();
+    });
+    if (!response.ok) throw new InputError(`${address} answered ${response.status}`);
+    if (Number(response.headers.get('content-length')) > MAX_PICTURE_BYTES) throw new InputError(`${address} is larger than 40 MB`);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    if (bytes.length > MAX_PICTURE_BYTES) throw new InputError(`${address} is larger than 40 MB`);
+    if (bytes.subarray(0, 8).equals(PNG_SIGNATURE)) return bytes;
+    const image = (response.headers.get('content-type') ?? '').startsWith('image/');
+    if (width < 240 || width > 4000) throw new InputError('Give a screen width from 240 to 4000 pixels for a page address');
+    // Another kind of image, or a page: the browser draws it, and that drawing is the picture.
+    const browser = await launch('chromium', true);
+    browsers.add(browser);
+    try {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      await page.goto(address, { waitUntil: 'load', timeout: 30_000 }).catch(() => {
+        throw unreachable();
+      });
+      if (!image) await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => {});
+      const png = image ? await page.locator('img, svg').first().screenshot({ type: 'png' }) : await page.screenshot({ type: 'png', fullPage: true });
+      if (png.length > MAX_PICTURE_BYTES) throw new InputError(`${address} makes a picture larger than 40 MB`);
+      return png;
+    } finally {
+      browsers.delete(browser);
+      await browser.close();
+    }
+  }
+
   function startQueue(suite: Suite, queue: Run[]) {
     for (const run of queue) {
       remember(runs, run);
@@ -616,9 +686,9 @@ export function createService({
     const tally = (own: Run[]) => ({
       done: own.every((r) => r.status === 'done' || r.status === 'error'),
       total: own.length,
-      ready: own.filter((r) => r.result?.verdict === 'passed').length,
-      review: own.filter((r) => r.result?.verdict === 'review').length,
-      failed: own.filter((r) => r.result?.verdict === 'failed' || r.status === 'error').length,
+      ready: own.filter((r) => verdictOf(r) === 'passed').length,
+      review: own.filter((r) => verdictOf(r) === 'review').length,
+      failed: own.filter((r) => verdictOf(r) === 'failed' || r.status === 'error').length,
     });
     const grouped = [...suites.values()].flatMap((suite) => {
       const own = suite.runIds.map((id) => runs.get(id)).filter((r) => r !== undefined);
@@ -808,6 +878,25 @@ export function createService({
       .map((f) => f.title);
   }
 
+  /** A pull request is approved only when every screen matches Figma or has its differences approved. */
+  const pullEvent = (own: Run[]): ReviewEvent => (own.length > 0 && own.every((r) => r.status === 'done' && verdictOf(r) === 'passed') ? 'APPROVE' : 'REQUEST_CHANGES');
+  /** What the author of the pull request reads. */
+  function pullSummary(suite: Suite, own: Run[]) {
+    const event = pullEvent(own);
+    const lines = own.map((run) => {
+      const name = `${run.page ?? run.design.frameName} · ${run.target?.device ?? deviceOf(run.plan.viewport.width)}`;
+      const state = run.status === 'error' ? `could not be checked: ${run.error ?? 'error'}` : reviewOf(run)?.state === 'approved' ? 'differences approved' : verdictOf(run) === 'passed' ? 'matches Figma' : verdictOf(run) === 'review' ? 'needs review' : 'differs from Figma';
+      const must = run.checks?.counts.must ?? 0;
+      return `| ${verdictOf(run) === 'passed' ? '✅' : '❌'} | ${name} | ${state}${must ? `, ${must} must fix` : ''} |`;
+    });
+    const fix = own.flatMap((run) => (verdictOf(run) === 'passed' ? [] : (run.checks?.findings ?? []).filter((f) => f.priority === 'must').slice(0, 3).map((f) => `- ${f.title}`))).slice(0, 12);
+    return [
+      `### Visual Compare: ${event === 'APPROVE' ? 'matches the Figma design' : 'changes needed to match the Figma design'}`,
+      `Checked ${suite.pull?.address ?? suite.url}`, '', '| | Screen | Status |', '|---|---|---|', ...lines,
+      ...(fix.length ? ['', 'Fix first:', ...fix] : []),
+    ].join('\n');
+  }
+
   function suiteView(id: string) {
     const suite = suites.get(id);
     if (!suite) throw new InputError('That result is no longer available. Start a new comparison', 404);
@@ -815,6 +904,7 @@ export function createService({
     return {
       id, kind: suite.kind, components: suite.components, pictures: suite.pictures, url: suite.url, settings: suite.settings, checkedAt: suite.checkedAt,
       exportId: own[0].design.exportId,
+      pull: suite.pull && { ...suite.pull, recommended: pullEvent(own), summary: pullSummary(suite, own) },
       done: own.every((r) => r.status === 'done' || r.status === 'error'),
       items: own.map((run) => ({
         runId: run.id,
@@ -829,7 +919,8 @@ export function createService({
         pictureOnly: run.pictureOnly,
         /** Share of pixels that differ. */
         difference: run.result?.diffRatio,
-        verdict: run.result?.verdict,
+        verdict: verdictOf(run),
+        review: reviewOf(run),
         counts: run.checks?.counts,
         /** How the page's text compares with the typography guide, to total over every page. */
         typography: run.checks?.typography
@@ -839,6 +930,19 @@ export function createService({
       })),
     };
   }
+
+  const reviewFile = path.join(referencesDir, 'approvals.json');
+  const reviewKey = (run: Run) => screenKey(run.page ?? run.design.frameName, run.target?.device ?? deviceOf(run.plan.viewport.width));
+  /** Where a finished screen stands with the people who review differences from Figma. */
+  function reviewOf(run: Run) {
+    if (run.status !== 'done' || !run.result || run.component) return undefined;
+    const kinds = kindsOf(run.checks?.findings ?? [], run.result.verdict);
+    const entry = readReviews(reviewFile).screens[reviewKey(run)];
+    const state = stateOf(entry, kinds);
+    return { key: reviewKey(run), state, by: entry?.by, at: entry?.at, note: entry?.note };
+  }
+  /** What the screen counts as: an approved difference is accepted. */
+  const verdictOf = (run: Run) => (reviewOf(run)?.state === 'approved' ? ('passed' as const) : run.result?.verdict);
 
   const findRun = (id: string) => {
     const run = runs.get(id);
@@ -856,6 +960,7 @@ export function createService({
     return businessReport({
       url, checkedAt, design, source, screen: target, verdict: result!.verdict, checks, warnings, designPng: design.png, stagePng: stage!, scale,
       evidence: findRun(id).evidence,
+      pixels: result?.contentDriven?.areas ? { ratio: result.diffRatio, withoutContent: result.contentDriven.ratio, areas: result.contentDriven.areas } : undefined,
     });
   }
 
@@ -1082,10 +1187,28 @@ export function createService({
     clear(input: unknown) {
       const body = (input ?? {}) as { what?: unknown; id?: unknown };
       const what = String(body.what ?? '');
+      if (!['export', 'exports', 'lists', 'typography', 'results', 'result', 'copies', 'everything'].includes(what)) throw new InputError('Say what to clear');
+      // Finished reports can be cleared while other checks run; they are kept only in memory, so nothing remains.
+      if (what === 'result' || what === 'results') {
+        const finished = (r: Run) => r.status === 'done' || r.status === 'error';
+        const forget = (id: string) => {
+          const suite = suites.get(id);
+          const own = suite ? suite.runIds : [id];
+          if (!own.every((runId) => !runs.has(runId) || finished(runs.get(runId)!))) return false;
+          own.forEach((runId) => runs.delete(runId));
+          suites.delete(id);
+          return true;
+        };
+        if (what === 'result') {
+          if (!forget(String(body.id ?? ''))) throw new InputError('That check is still running. Wait for it to finish', 409);
+        } else {
+          for (const id of [...suites.keys(), ...[...runs.values()].filter((r) => !r.suiteId).map((r) => r.id)]) forget(id);
+        }
+        return { ...this.storage(), removed: [] };
+      }
       if ([...jobs.values()].some((j) => j.status === 'running') || [...runs.values()].some((r) => r.status !== 'done' && r.status !== 'error')) {
         throw new InputError('Something is still running. Wait for it to finish, then clear', 409);
       }
-      if (!['export', 'exports', 'lists', 'typography', 'results', 'copies', 'everything'].includes(what)) throw new InputError('Say what to clear');
       const removed: string[] = [];
       if (what === 'export') removed.push(exports_.removeExport(String(body.id ?? '')));
       if (what === 'exports' || what === 'everything') for (const id of exports_.stored()) removed.push(exports_.removeExport(id));
@@ -1194,12 +1317,24 @@ export function createService({
      * Screens come from the same Devices choice as other checks, and so do the
      * settings that concern how a page is opened and judged.
      */
-    checkPictures(input: unknown) {
+    async checkPictures(input: unknown) {
       const body = (input ?? {}) as Record<string, unknown>;
       const url = siteAddress(body.url);
-      const wanted = body.pictures;
-      if (!Array.isArray(wanted) || !wanted.length) throw new InputError('Choose a PNG picture first');
-      if (wanted.length > MAX_PICTURES) throw new InputError(`Choose at most ${MAX_PICTURES} pictures at a time`);
+      const given = body.pictures;
+      if (!Array.isArray(given) || !given.length) throw new InputError('Add a picture or the address of one first');
+      if (given.length > MAX_PICTURES) throw new InputError(`Choose at most ${MAX_PICTURES} pictures at a time`);
+      if (busy()) throw new InputError('Wait for the running checks to finish', 429);
+      // A picture is a file, or the address of an image or page, local or on the web.
+      const wanted = [];
+      for (const item of given as { name?: unknown; width?: unknown; data?: unknown; address?: unknown }[]) {
+        if (item?.address === undefined || item?.address === '') {
+          wanted.push(item);
+          continue;
+        }
+        const address = siteAddress(item.address);
+        const png = await pictureFromAddress(address, Math.round(Number(item.width)) || 1440);
+        wanted.push({ ...item, name: item.name || address, data: png.toString('base64') });
+      }
       // Only the look can be compared with a picture, and nothing is clicked.
       const settings: Settings = { ...readSettings({ ...body, areas: undefined, clicks: false }), areas: ['pixels'] };
       const screens = body.targets === undefined ? undefined : readTargets(body.targets);
@@ -1339,11 +1474,83 @@ export function createService({
       }
     },
 
+    github,
+
+    /** Checks the saved pages on the preview of a pull request, so the result can approve or reject it. */
+    async githubCheck(input: unknown) {
+      const body = (input ?? {}) as Record<string, unknown>;
+      if (!Number.isInteger(body.number) || (body.number as number) < 1) throw new InputError('Choose a pull request');
+      if (!github.status().connected) throw new InputError('Connect GitHub first', 401);
+      const base = new URL(siteAddress(String(body.address ?? '')));
+      const pages = listPages().filter((p) => p.designs.some((d) => d.ready) && p.url).map((p) => {
+        const saved = new URL(siteAddress(p.url));
+        return { exportId: p.exportId, page: p.key, url: new URL(`${saved.pathname}${saved.search}`, base).href };
+      });
+      if (!pages.length) throw new InputError('No page has a design and an address saved yet. Add them under Pages first');
+      const started = startPages({ pages });
+      suites.get(started.suiteId)!.pull = { number: body.number as number, address: base.href };
+      return started;
+    },
+
+    /** Sends the result to the pull request: approve when everything matches, request changes otherwise (or as chosen). */
+    async githubReview(input: unknown) {
+      const body = (input ?? {}) as { suiteId?: unknown; decision?: unknown };
+      const suite = suites.get(String(body.suiteId));
+      if (!suite?.pull) throw new InputError('That check was not of a pull request', 404);
+      const own = suite.runIds.map(findRun);
+      if (!own.every((r) => r.status === 'done' || r.status === 'error')) throw new InputError('Wait for the check to finish', 409);
+      const event: ReviewEvent = body.decision === 'approved' ? 'APPROVE' : body.decision === 'rejected' ? 'REQUEST_CHANGES' : pullEvent(own);
+      const made = await github.review(suite.pull.number, event, pullSummary(suite, own));
+      suite.pull.reviewed = { event, url: made.url, at: new Date().toISOString() };
+      return suite.pull.reviewed;
+    },
+
     run(id: string) {
       const { design, stage: _stage, diff: _diff, evidence: _evidence, ...found } = findRun(id);
       // A screen waiting its turn in a cross-browser check is still in progress.
       const run = { ...found, status: found.status === 'queued' ? ('running' as const) : found.status };
-      return { ...run, design: describeDesign(design) };
+      return { ...run, design: describeDesign(design), review: reviewOf(findRun(id)) };
+    },
+
+    /**
+     * Approves or rejects the differences on a finished screen. Figma stays the baseline: approving says these
+     * differences are accepted, rejecting says they must be fixed. Saved in references/approvals.json with what CI
+     * needs to check the screen again, and the design is copied beside it.
+     */
+    review(input: unknown) {
+      const body = (input ?? {}) as { id?: unknown; decision?: unknown; note?: unknown; by?: unknown; clear?: unknown };
+      const run = findRun(String(body.id));
+      if (run.status !== 'done' || !run.result) throw new InputError('Wait for the check to finish', 409);
+      if (run.component) throw new InputError('Components are not reviewed here');
+      const reviews = readReviews(reviewFile);
+      const key = reviewKey(run);
+      if (body.clear === true) {
+        delete reviews.screens[key];
+        writeReviews(reviewFile, reviews);
+        return reviewOf(run);
+      }
+      if (body.decision !== 'approved' && body.decision !== 'rejected') throw new InputError('Choose approve or reject');
+      if (!run.design.exportId || !run.design.frameId) throw new InputError('This check has no Figma design to keep for review');
+      if (run.result.verdict === 'passed') throw new InputError('Nothing differs on this screen, so there is nothing to review');
+      const clean = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined);
+      reviews.screens[key] = {
+        decision: body.decision as Decision,
+        findings: kindsOf(run.checks?.findings ?? [], run.result.verdict),
+        at: new Date().toISOString(),
+        by: clean(body.by, 80),
+        note: clean(body.note, 500),
+        page: run.page ?? run.design.frameName,
+        device: run.target?.device ?? deviceOf(run.plan.viewport.width),
+        export: run.design.exportId,
+        frame: run.design.frameId,
+        url: run.url,
+        width: run.plan.viewport.width,
+      };
+      const from = path.join(exportDir, run.design.exportId);
+      const to = path.join(referencesDir, 'designs', run.design.exportId);
+      if (existsSync(from)) cpSync(from, to, { recursive: true });
+      writeReviews(reviewFile, reviews);
+      return reviewOf(run);
     },
 
     /** The whole result, for sharing or for other tools. */

@@ -3,7 +3,7 @@ import { createApp } from './app.ts';
 import { macKeychain } from '../lib/keychain.ts';
 
 const port = Number(process.env.PORT ?? 4400);
-const app = createApp({ figmaToken: process.env.FIGMA_TOKEN || undefined, keychain: macKeychain() });
+const app = createApp({ figmaToken: process.env.FIGMA_TOKEN || undefined, keychain: macKeychain(), githubKeychain: macKeychain('github'), githubToken: process.env.GITHUB_TOKEN || undefined, githubRepo: process.env.GITHUB_REPOSITORY || undefined });
 
 try {
   console.log(`Visual Compare is running at ${await app.listen(port)}`);
