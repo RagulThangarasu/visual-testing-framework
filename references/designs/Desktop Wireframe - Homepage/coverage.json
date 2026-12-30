@@ -1,0 +1,16 @@
+{
+  "format": "visual-compare/coverage",
+  "exportedAt": "2026-12-07T15:30:46.371Z",
+  "source": "api",
+  "frames": 1,
+  "framesNotExported": 0,
+  "images": {
+    "used": 2,
+    "saved": 2
+  },
+  "sharedLibraryComponentSets": {
+    "needed": 0,
+    "read": 0
+  },
+  "warnings": []
+}

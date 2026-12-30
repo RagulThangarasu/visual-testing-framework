@@ -1,0 +1,502 @@
+{
+  "format": "visual-compare/library",
+  "about": "Every named style, component and component set Figma lists for this file.",
+  "summary": {
+    "styles": 20,
+    "components": 24,
+    "componentSets": 13
+  },
+  "styles": [
+    {
+      "id": "85:5761",
+      "key": "0f40b4fe73021df88a67484ad2e45ef5d3b7bfa9",
+      "name": "Neutrals/White",
+      "styleType": "FILL",
+      "remote": false,
+      "description": "",
+      "kind": "colour"
+    },
+    {
+      "id": "188:2506",
+      "key": "d032cbf8970609c9cf46c446c4575d6593d49ffd",
+      "name": "Desktop/Body copy",
+      "styleType": "TEXT",
+      "remote": false,
+      "description": "",
+      "kind": "text"
+    },
+    {
+      "id": "863:32894",
+      "key": "d1e5cbfed04b74edf8f2f4f7686516537634fa83",
+      "name": "Gradients/Primary Button",
+      "styleType": "FILL",
+      "remote": false,
+      "description": "",
+      "kind": "colour"
+    },
+    {
+      "id": "85:5792",
+      "key": "07f16c6593369a0deac8fcf91c835859e56af3f0",
+      "name": "Gradients/Titles light mode",
+      "styleType": "FILL",
+      "remote": false,
+      "description": "",
+      "kind": "colour"
+    },
+    {
+      "id": "188:2500",
+      "key": "75c332614056d62829711bbc15562a747b2fac06",
+      "name": "Desktop/H1",
+      "styleType": "TEXT",
+      "remote": false,
+      "description": "",
+      "kind": "text"
+    },
+    {
+      "id": "85:5762",
+      "key": "a5d3bdbcb48e82017af4fbe73914d48f2047254d",
+      "name": "Primary/Text Dark Blue",
+      "styleType": "FILL",
+      "remote": false,
+      "description": "",
+      "kind": "colour"
+    },
+    {
+      "id": "188:2504",
+      "key": "1c534fbef6664f9b0921001a116cb6b47b1db9fe",
+      "name": "Desktop/H4",
+      "styleType": "TEXT",
+      "remote": false,
+      "description": "Sub-headers and card titles",
+      "kind": "text"
+    },
+    {
+      "id": "188:2505",
+      "key": "d64d451df4e2432a5a03d70bd28afca8430e876d",
+      "name": "Desktop/Intro",
+      "styleType": "TEXT",
+      "remote": false,
+      "description": "",
+      "kind": "text"
+    },
+    {
+      "id": "82:79",
+      "key": "c8929fb92409f1ca30f1cdd46e933b272c26ffaf",
+      "name": "Primary/Cloud Blue",
+      "styleType": "FILL",
+      "remote": false,
+      "description": "",
+      "kind": "colour"
+    },
+    {
+      "id": "82:85",
+      "key": "d0934eec3cefc38dfb78925c73c6244fe8a22b31",
+      "name": "Neutrals/Neutral Light Blue Grey",
+      "styleType": "FILL",
+      "remote": false,
+      "description": "",
+      "kind": "colour"
+    },
+    {
+      "id": "668:5876",
+      "key": "473d2701d601f92365fb458844182f50c749baf6",
+      "name": "Expanded Blue Shadow",
+      "styleType": "EFFECT",
+      "remote": false,
+      "description": "",
+      "kind": "effect"
+    },
+    {
+      "id": "192:2584",
+      "key": "774547e848e2435571365c4d2adb98facc61854b",
+      "name": "Gradients/Titles dark mode",
+      "styleType": "FILL",
+      "remote": false,
+      "description": "",
+      "kind": "colour"
+    },
+    {
+      "id": "188:2502",
+      "key": "6d42236cd5521379ea1e1952e24fd6d48963950b",
+      "name": "Desktop/H2",
+      "styleType": "TEXT",
+      "remote": false,
+      "description": "",
+      "kind": "text"
+    },
+    {
+      "id": "665:5814",
+      "key": "93779029a1823a53a4fd449c0f500e8fa932450d",
+      "name": "Under - XL Blue Light Shadow",
+      "styleType": "EFFECT",
+      "remote": false,
+      "description": "",
+      "kind": "effect"
+    },
+    {
+      "id": "327:5924",
+      "key": "85500106e36cbe322ed69eacf1b28f55ee5f98ac",
+      "name": "Desktop/H3",
+      "styleType": "TEXT",
+      "remote": false,
+      "description": "Footer Headline",
+      "kind": "text"
+    },
+    {
+      "id": "859:30792",
+      "key": "e7ed459e2db850dcb364c5e3058a97b70f3671fd",
+      "name": "Link/Blue Link",
+      "styleType": "FILL",
+      "remote": false,
+      "description": "",
+      "kind": "colour"
+    },
+    {
+      "id": "82:81",
+      "key": "ae59abbb15ba5e78735f8d3a7f054a1e4e97f3c5",
+      "name": "Primary/Light Blue",
+      "styleType": "FILL",
+      "remote": false,
+      "description": "",
+      "kind": "colour"
+    },
+    {
+      "id": "901:21994",
+      "key": "c3a43f90509e93b4463a1f63596d34a7e6741afe",
+      "name": "Gradients/Icon bg gradient",
+      "styleType": "FILL",
+      "remote": false,
+      "description": "",
+      "kind": "colour"
+    },
+    {
+      "id": "188:2144",
+      "key": "0229c281ebaec461a7263cee217ac937e23cacaa",
+      "name": "Neutrals/Neutral Light grey 1",
+      "styleType": "FILL",
+      "remote": false,
+      "description": "",
+      "kind": "colour"
+    },
+    {
+      "id": "444:3502",
+      "key": "64d8cea005a2087f41054a4206c21a40e1305c58",
+      "name": "Blue Light Shadow",
+      "styleType": "EFFECT",
+      "remote": false,
+      "description": "",
+      "kind": "effect"
+    }
+  ],
+  "components": [
+    {
+      "id": "131:5569",
+      "key": "708d8c935de615e8deb63a293e5e22af60cf1ea3",
+      "name": "Break point=Desktop, State=Default, Selected Link=Default",
+      "description": "",
+      "remote": false,
+      "componentSetId": "443:1299",
+      "documentationLinks": []
+    },
+    {
+      "id": "100:3489",
+      "key": "0b8da5e599ce98e29c80dd371ee871cd28cb41b3",
+      "name": "Direction=Horizontal, Colour=Blue and Black",
+      "description": "",
+      "remote": false,
+      "componentSetId": "1206:11395",
+      "documentationLinks": []
+    },
+    {
+      "id": "863:31648",
+      "key": "8e0b0a39ec25086bf6dce433e5d0a4f65f6fd618",
+      "name": "Color=Gradient, Icon=NoIcon, State=Default",
+      "description": "",
+      "remote": false,
+      "componentSetId": "868:21556",
+      "documentationLinks": []
+    },
+    {
+      "id": "518:7749",
+      "key": "0e81da3d450304020e290ad46448fe0fef96e7a5",
+      "name": "Break point=Desktop, Headers=H1 + P, Color=Dark Blue Gradient",
+      "description": "",
+      "remote": false,
+      "componentSetId": "518:7753",
+      "documentationLinks": []
+    },
+    {
+      "id": "1341:8109",
+      "key": "8c40e376dbcc2646ca7e07225d91db04cb280d57",
+      "name": "Icon=Calendar, Color=Blue",
+      "description": "",
+      "remote": false,
+      "componentSetId": "906:22204",
+      "documentationLinks": []
+    },
+    {
+      "id": "872:21967",
+      "key": "a0c33dc7098927ce4b486e3882bbaa9f1fd2accf",
+      "name": "Direction=Horizontal, Style=Grad + Light",
+      "description": "",
+      "remote": false,
+      "componentSetId": "872:21968",
+      "documentationLinks": []
+    },
+    {
+      "id": "868:21557",
+      "key": "215930bb3ed33e9963e6c9c9ab6889fa7ff0670a",
+      "name": "Color=Gradient, Icon=Icon, State=Default",
+      "description": "",
+      "remote": false,
+      "componentSetId": "868:21556",
+      "documentationLinks": []
+    },
+    {
+      "id": "868:21568",
+      "key": "a796b23598b32a7a19249a25ef668e1fdd80b50c",
+      "name": "Color=Light, Icon=Icon, State=Default",
+      "description": "",
+      "remote": false,
+      "componentSetId": "868:21556",
+      "documentationLinks": []
+    },
+    {
+      "id": "477:1246",
+      "key": "a8a84cbe2cc2181b92510e83d1d0446b2560374c",
+      "name": "Break point=Desktop, Style=Blue, State=Default",
+      "description": "",
+      "remote": false,
+      "componentSetId": "477:1247",
+      "documentationLinks": []
+    },
+    {
+      "id": "901:18634",
+      "key": "ba40b2408ebe84a3a78222ddfce694d166f1ceab",
+      "name": "Break point=Desktop, Style=White, State=Default",
+      "description": "",
+      "remote": false,
+      "componentSetId": "477:1247",
+      "documentationLinks": []
+    },
+    {
+      "id": "1342:7348",
+      "key": "9376e89fb9ad98025f471e43bcf6652506573416",
+      "name": "Breakpoint=Desktop",
+      "description": "",
+      "remote": false,
+      "componentSetId": "1342:7349",
+      "documentationLinks": []
+    },
+    {
+      "id": "543:11543",
+      "key": "5710c6886985b16eed8285362df597a4c336cfa1",
+      "name": "Break point=Desktop, Colour=Blue, Cards=3",
+      "description": "",
+      "remote": false,
+      "componentSetId": "543:11275",
+      "documentationLinks": []
+    },
+    {
+      "id": "868:21600",
+      "key": "efe1a33d17c466393779304cc5be54dfe5e476ca",
+      "name": "Color=No Frame, Icon=NoIcon, State=Default",
+      "description": "",
+      "remote": false,
+      "componentSetId": "868:21556",
+      "documentationLinks": []
+    },
+    {
+      "id": "959:13202",
+      "key": "3ca27c4ddf8b41d80467b78b77300a7fcfeafd4d",
+      "name": "Icon=Left arrow, Color=Light Blue, State=Default",
+      "description": "",
+      "remote": false,
+      "componentSetId": "959:13193",
+      "documentationLinks": []
+    },
+    {
+      "id": "959:13200",
+      "key": "f2b39f902e87772379515dbdc1673f7bc6906e67",
+      "name": "Icon=Right arrow, Color=Light Blue, State=Default",
+      "description": "",
+      "remote": false,
+      "componentSetId": "959:13193",
+      "documentationLinks": []
+    },
+    {
+      "id": "518:7752",
+      "key": "891f97a4033f23bb57e3ee354e989171931ec75f",
+      "name": "Break point=Desktop, Headers=H2 + P, Color=Dark Blue Gradient",
+      "description": "",
+      "remote": false,
+      "componentSetId": "518:7753",
+      "documentationLinks": []
+    },
+    {
+      "id": "444:3035",
+      "key": "ab7dd35ad8d4287ed7048025a240a0b9d7902837",
+      "name": "Desktop=Desktop, Style=White",
+      "description": "",
+      "remote": false,
+      "componentSetId": "444:3036",
+      "documentationLinks": []
+    },
+    {
+      "id": "444:3015",
+      "key": "a9574e9cce33515239fcbc82a463144034c8006c",
+      "name": "Icons=Ray",
+      "description": "",
+      "remote": false,
+      "componentSetId": "444:3018",
+      "documentationLinks": []
+    },
+    {
+      "id": "444:3012",
+      "key": "81b9c71d711e7b62e88b91cabfb4329f249ea14e",
+      "name": "Icons=Shield",
+      "description": "",
+      "remote": false,
+      "componentSetId": "444:3018",
+      "documentationLinks": []
+    },
+    {
+      "id": "444:3014",
+      "key": "b53d05e0dc2e34126b47e6970fb36b9f1e9ac4e2",
+      "name": "Icons=Planet",
+      "description": "",
+      "remote": false,
+      "componentSetId": "444:3018",
+      "documentationLinks": []
+    },
+    {
+      "id": "444:3017",
+      "key": "507a4dfc37f42d5403631d67640b369823daa781",
+      "name": "Icons=Data",
+      "description": "",
+      "remote": false,
+      "componentSetId": "444:3018",
+      "documentationLinks": []
+    },
+    {
+      "id": "188:2354",
+      "key": "d9484ba3c73b6fd5094062ec0323a3e90c06dcd9",
+      "name": "Break point=Desktop, Selected Links=Default",
+      "description": "",
+      "remote": false,
+      "componentSetId": "444:4377",
+      "documentationLinks": []
+    },
+    {
+      "id": "1206:11423",
+      "key": "1dcccc87f7718521885cdcae589685e284774ca8",
+      "name": "Direction=Horizontal, Colour=White",
+      "description": "",
+      "remote": false,
+      "componentSetId": "1206:11395",
+      "documentationLinks": []
+    },
+    {
+      "id": "1404:20540",
+      "key": "eb2fa95c256cb4c11982b0b1d8a880d18a768a37",
+      "name": "Color=Dark mode, Icon=Icon, State=Default",
+      "description": "",
+      "remote": false,
+      "componentSetId": "868:21556",
+      "documentationLinks": []
+    }
+  ],
+  "componentSets": [
+    {
+      "id": "443:1299",
+      "key": "8da10af49c2c141de06e49c7537d92697a487222",
+      "name": "Navigation light",
+      "description": "",
+      "remote": false
+    },
+    {
+      "id": "1206:11395",
+      "key": "c071eee15979e608eaed4fa386fcc40d8d671260",
+      "name": "Cloud logos RGB",
+      "description": "",
+      "remote": false
+    },
+    {
+      "id": "868:21556",
+      "key": "e3f5489f090b351055f56095bb6d67de5f65dd21",
+      "name": "Buttons",
+      "description": "",
+      "remote": false
+    },
+    {
+      "id": "518:7753",
+      "key": "062204823fa4e5d0b3abd71161462b6bd46bd7d1",
+      "name": "Hero Header Titles",
+      "description": "",
+      "remote": false
+    },
+    {
+      "id": "906:22204",
+      "key": "9f2ec89e0c7a03bf023f278026c7188740a657bb",
+      "name": "Comunication icons set",
+      "description": "",
+      "remote": false
+    },
+    {
+      "id": "872:21968",
+      "key": "89377bafadf85f8acbe07be0c0c39eb643d5f0d9",
+      "name": "Button Set",
+      "description": "",
+      "remote": false
+    },
+    {
+      "id": "477:1247",
+      "key": "4f6dc6cffacb4342a0660a10ce78b25f7549bf30",
+      "name": "Button Ribbon",
+      "description": "",
+      "remote": false
+    },
+    {
+      "id": "1342:7349",
+      "key": "6da26c8f6adab0900a0c407777cdbfa7b26cb125",
+      "name": "Banner Image",
+      "description": "",
+      "remote": false
+    },
+    {
+      "id": "543:11275",
+      "key": "7b01828cda628be87ae7e6566103b1c353eb6cc1",
+      "name": "Rich Content Blocks",
+      "description": "",
+      "remote": false
+    },
+    {
+      "id": "959:13193",
+      "key": "8f153beede79e02090ef38aa517e5f2fd1c65b90",
+      "name": "Directional icons",
+      "description": "",
+      "remote": false
+    },
+    {
+      "id": "444:3036",
+      "key": "2d31916975d342e5d2924df24df13d4cab51c231",
+      "name": "Content Cards",
+      "description": "",
+      "remote": false
+    },
+    {
+      "id": "444:3018",
+      "key": "c11d0182576b81c397c0f198a4f5be0888236712",
+      "name": "System icons",
+      "description": "",
+      "remote": false
+    },
+    {
+      "id": "444:4377",
+      "key": "5f8aedc4c1f514972160136932ba290fbb3cc91b",
+      "name": "Footer",
+      "description": "",
+      "remote": false
+    }
+  ]
+}

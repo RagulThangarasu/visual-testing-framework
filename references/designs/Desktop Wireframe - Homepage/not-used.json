@@ -1,0 +1,770 @@
+{
+  "format": "visual-compare/not-used",
+  "about": "In the Figma data but not part of the design as seen. None of it is checked.",
+  "viewport": {
+    "device": "desktop",
+    "width": 1440,
+    "height": 5103
+  },
+  "frame": "Desktop Wireframe - Homepage",
+  "summary": {
+    "layers": 221,
+    "paints": 6,
+    "effects": 0,
+    "namedStyles": 3
+  },
+  "layers": [
+    {
+      "id": "I766:21903;131:5495",
+      "name": "Button",
+      "type": "FRAME",
+      "parent": "I766:21903;131:5486",
+      "reason": "hidden",
+      "layersInside": 1
+    },
+    {
+      "id": "I766:21903;2348:11351;863:31644",
+      "name": "Icon",
+      "type": "FRAME",
+      "parent": "I766:21903;2348:11351",
+      "reason": "hidden",
+      "layersInside": 3
+    },
+    {
+      "id": "I766:21903;2348:11351;863:31631",
+      "name": "Icon",
+      "type": "FRAME",
+      "parent": "I766:21903;2348:11351",
+      "reason": "hidden",
+      "layersInside": 4
+    },
+    {
+      "id": "I766:21903;2348:11351;1531:18776",
+      "name": "Drop down arrow",
+      "type": "VECTOR",
+      "parent": "I766:21903;2348:11351",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I766:21903;2348:11351;1533:26191",
+      "name": "Collapse arrow",
+      "type": "VECTOR",
+      "parent": "I766:21903;2348:11351",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I766:21909;518:7283",
+      "name": "Build, deploy, and scale applications with unprece",
+      "type": "TEXT",
+      "parent": "I766:21909;518:7250",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I766:21909;518:7247",
+      "name": "Date Icon",
+      "type": "FRAME",
+      "parent": "I766:21909;518:7246",
+      "reason": "hidden",
+      "layersInside": 4
+    },
+    {
+      "id": "I766:21909;1165:2447",
+      "name": "Button Set",
+      "type": "INSTANCE",
+      "parent": "I766:21909;518:7245",
+      "reason": "hidden",
+      "layersInside": 26
+    },
+    {
+      "id": "766:21910",
+      "name": "Button Ribbon",
+      "type": "INSTANCE",
+      "parent": "766:21908",
+      "reason": "hidden",
+      "layersInside": 10
+    },
+    {
+      "id": "766:21912",
+      "name": "Container",
+      "type": "FRAME",
+      "parent": "766:21911",
+      "reason": "hidden",
+      "layersInside": 4
+    },
+    {
+      "id": "766:21917",
+      "name": "Frame 552",
+      "type": "FRAME",
+      "parent": "766:21902",
+      "reason": "hidden",
+      "layersInside": 39
+    },
+    {
+      "id": "I872:23225;868:21563",
+      "name": "Icon",
+      "type": "FRAME",
+      "parent": "872:23225",
+      "reason": "hidden",
+      "layersInside": 4
+    },
+    {
+      "id": "I872:23225;1531:25340",
+      "name": "Drop down arrow",
+      "type": "VECTOR",
+      "parent": "872:23225",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I872:23225;1533:26500",
+      "name": "Collapse arrow",
+      "type": "VECTOR",
+      "parent": "872:23225",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I872:23241;868:21563",
+      "name": "Icon",
+      "type": "FRAME",
+      "parent": "872:23241",
+      "reason": "hidden",
+      "layersInside": 4
+    },
+    {
+      "id": "I872:23241;1531:25340",
+      "name": "Drop down arrow",
+      "type": "VECTOR",
+      "parent": "872:23241",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I872:23241;1533:26500",
+      "name": "Collapse arrow",
+      "type": "VECTOR",
+      "parent": "872:23241",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I1398:17201;1398:14258",
+      "name": "Subheader",
+      "type": "TEXT",
+      "parent": "I1398:17201;1398:14257",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I1398:17201;1398:14260;868:21602",
+      "name": "Icon",
+      "type": "FRAME",
+      "parent": "I1398:17201;1398:14260",
+      "reason": "hidden",
+      "layersInside": 3
+    },
+    {
+      "id": "I1398:17201;1398:14260;1531:25045",
+      "name": "Drop down arrow",
+      "type": "VECTOR",
+      "parent": "I1398:17201;1398:14260",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I1398:17201;1398:14260;1533:26205",
+      "name": "Collapse arrow",
+      "type": "VECTOR",
+      "parent": "I1398:17201;1398:14260",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I1398:17201;1398:14397",
+      "name": "Join the world's most innovative companies already",
+      "type": "TEXT",
+      "parent": "I1398:17201;1398:14396",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I1398:17201;1398:14399;868:21602",
+      "name": "Icon",
+      "type": "FRAME",
+      "parent": "I1398:17201;1398:14399",
+      "reason": "hidden",
+      "layersInside": 3
+    },
+    {
+      "id": "I1398:17201;1398:14399;1531:25045",
+      "name": "Drop down arrow",
+      "type": "VECTOR",
+      "parent": "I1398:17201;1398:14399",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I1398:17201;1398:14399;1533:26205",
+      "name": "Collapse arrow",
+      "type": "VECTOR",
+      "parent": "I1398:17201;1398:14399",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I1398:17201;1398:14522",
+      "name": "Join the world's most innovative companies already",
+      "type": "TEXT",
+      "parent": "I1398:17201;1398:14521",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I1398:17201;1398:14524;868:21602",
+      "name": "Icon",
+      "type": "FRAME",
+      "parent": "I1398:17201;1398:14524",
+      "reason": "hidden",
+      "layersInside": 3
+    },
+    {
+      "id": "I1398:17201;1398:14524;1531:25045",
+      "name": "Drop down arrow",
+      "type": "VECTOR",
+      "parent": "I1398:17201;1398:14524",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I1398:17201;1398:14524;1533:26205",
+      "name": "Collapse arrow",
+      "type": "VECTOR",
+      "parent": "I1398:17201;1398:14524",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I1398:17201;543:11546",
+      "name": "Subheader",
+      "type": "TEXT",
+      "parent": "I1398:17201;959:13449",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I1398:17201;1398:16114",
+      "name": "Ellipse 3",
+      "type": "ELLIPSE",
+      "parent": "I1398:17201;543:11685",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I1398:17201;1398:16121",
+      "name": "Ellipse 4",
+      "type": "ELLIPSE",
+      "parent": "I1398:17201;543:11685",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I1398:17201;1398:16191",
+      "name": "CTA",
+      "type": "FRAME",
+      "parent": "1398:17201",
+      "reason": "hidden",
+      "layersInside": 14
+    },
+    {
+      "id": "I893:14577;477:1242",
+      "name": "Icon",
+      "type": "FRAME",
+      "parent": "893:14577",
+      "reason": "hidden",
+      "layersInside": 2
+    },
+    {
+      "id": "I766:21961;518:7736",
+      "name": "Build, deploy, and scale applications with unprece",
+      "type": "TEXT",
+      "parent": "766:21961",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I766:21963;444:2954",
+      "name": "Link",
+      "type": "FRAME",
+      "parent": "766:21963",
+      "reason": "hidden",
+      "layersInside": 2
+    },
+    {
+      "id": "I766:21964;444:2954",
+      "name": "Link",
+      "type": "FRAME",
+      "parent": "766:21964",
+      "reason": "hidden",
+      "layersInside": 2
+    },
+    {
+      "id": "I766:21965;444:2954",
+      "name": "Link",
+      "type": "FRAME",
+      "parent": "766:21965",
+      "reason": "hidden",
+      "layersInside": 2
+    },
+    {
+      "id": "I766:21966;444:2954",
+      "name": "Link",
+      "type": "FRAME",
+      "parent": "766:21966",
+      "reason": "hidden",
+      "layersInside": 2
+    },
+    {
+      "id": "I766:21967;1404:21257;1404:20542",
+      "name": "Icon",
+      "type": "FRAME",
+      "parent": "I766:21967;1404:21257",
+      "reason": "hidden",
+      "layersInside": 3
+    },
+    {
+      "id": "I766:21967;1404:21257;1404:20546",
+      "name": "Icon",
+      "type": "FRAME",
+      "parent": "I766:21967;1404:21257",
+      "reason": "hidden",
+      "layersInside": 4
+    },
+    {
+      "id": "I766:21967;1404:21257;1531:25559",
+      "name": "Drop down arrow",
+      "type": "VECTOR",
+      "parent": "I766:21967;1404:21257",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I766:21967;1404:21257;1533:26721",
+      "name": "Collapse arrow",
+      "type": "VECTOR",
+      "parent": "I766:21967;1404:21257",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I766:21967;1404:21519;1404:20542",
+      "name": "Icon",
+      "type": "FRAME",
+      "parent": "I766:21967;1404:21519",
+      "reason": "hidden",
+      "layersInside": 3
+    },
+    {
+      "id": "I766:21967;1404:21519;1404:20546",
+      "name": "Icon",
+      "type": "FRAME",
+      "parent": "I766:21967;1404:21519",
+      "reason": "hidden",
+      "layersInside": 4
+    },
+    {
+      "id": "I766:21967;1404:21519;1531:25559",
+      "name": "Drop down arrow",
+      "type": "VECTOR",
+      "parent": "I766:21967;1404:21519",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I766:21967;1404:21519;1533:26721",
+      "name": "Collapse arrow",
+      "type": "VECTOR",
+      "parent": "I766:21967;1404:21519",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I766:21967;1404:21776;1404:20542",
+      "name": "Icon",
+      "type": "FRAME",
+      "parent": "I766:21967;1404:21776",
+      "reason": "hidden",
+      "layersInside": 3
+    },
+    {
+      "id": "I766:21967;1404:21776;1404:20546",
+      "name": "Icon",
+      "type": "FRAME",
+      "parent": "I766:21967;1404:21776",
+      "reason": "hidden",
+      "layersInside": 4
+    },
+    {
+      "id": "I766:21967;1404:21776;1531:25559",
+      "name": "Drop down arrow",
+      "type": "VECTOR",
+      "parent": "I766:21967;1404:21776",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I766:21967;1404:21776;1533:26721",
+      "name": "Collapse arrow",
+      "type": "VECTOR",
+      "parent": "I766:21967;1404:21776",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I766:21967;1404:22033;1404:20542",
+      "name": "Icon",
+      "type": "FRAME",
+      "parent": "I766:21967;1404:22033",
+      "reason": "hidden",
+      "layersInside": 3
+    },
+    {
+      "id": "I766:21967;1404:22033;1404:20546",
+      "name": "Icon",
+      "type": "FRAME",
+      "parent": "I766:21967;1404:22033",
+      "reason": "hidden",
+      "layersInside": 4
+    },
+    {
+      "id": "I766:21967;1404:22033;1531:25559",
+      "name": "Drop down arrow",
+      "type": "VECTOR",
+      "parent": "I766:21967;1404:22033",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I766:21967;1404:22033;1533:26721",
+      "name": "Collapse arrow",
+      "type": "VECTOR",
+      "parent": "I766:21967;1404:22033",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I766:21967;1404:22290;1404:20542",
+      "name": "Icon",
+      "type": "FRAME",
+      "parent": "I766:21967;1404:22290",
+      "reason": "hidden",
+      "layersInside": 3
+    },
+    {
+      "id": "I766:21967;1404:22290;1531:25559",
+      "name": "Drop down arrow",
+      "type": "VECTOR",
+      "parent": "I766:21967;1404:22290",
+      "reason": "hidden",
+      "layersInside": 0
+    },
+    {
+      "id": "I766:21967;1404:22290;1533:26721",
+      "name": "Collapse arrow",
+      "type": "VECTOR",
+      "parent": "I766:21967;1404:22290",
+      "reason": "hidden",
+      "layersInside": 0
+    }
+  ],
+  "paints": [
+    {
+      "layer": "Cloud logos RGB",
+      "kind": "fill",
+      "value": "#ffffff",
+      "reason": "switched off"
+    },
+    {
+      "layer": "Container",
+      "kind": "stroke",
+      "value": "#e5e7eb",
+      "reason": "switched off"
+    },
+    {
+      "layer": "Rich Content Blocks",
+      "kind": "stroke",
+      "value": "#e5e7eb",
+      "reason": "switched off"
+    },
+    {
+      "layer": "Directional icons",
+      "kind": "fill",
+      "value": "#ffffff",
+      "reason": "switched off"
+    },
+    {
+      "layer": "Directional icons",
+      "kind": "fill",
+      "value": "#ffffff",
+      "reason": "switched off"
+    },
+    {
+      "layer": "Cloud logos RGB",
+      "kind": "fill",
+      "value": "#ffffff",
+      "reason": "switched off"
+    }
+  ],
+  "effects": [],
+  "namedStyles": [
+    {
+      "name": "Neutrals/Neutral Light Blue Grey",
+      "kind": "FILL"
+    },
+    {
+      "name": "Desktop/H3",
+      "kind": "TEXT"
+    },
+    {
+      "name": "Link/Blue Link",
+      "kind": "FILL"
+    }
+  ],
+  "componentStates": [
+    {
+      "component": "Navigation light",
+      "placed": [
+        "Break point=Desktop, State=Default, Selected Link=Default"
+      ],
+      "notPlaced": [
+        "Break point=Desktop, State=Default, Selected Link=About Us",
+        "Break point=Desktop, State=Default, Selected Link=Our Businesses",
+        "Break point=Desktop, State=Default, Selected Link=News",
+        "Break point=Desktop, State=Default, Selected Link=Careers",
+        "Break point=Desktop, State=Default, Selected Link=Contact Us",
+        "Break point=Mobile, State=Default Closed, Selected Link=Default",
+        "Break point=Mobile, State=Open Menu, Selected Link=About Us",
+        "Break point=Mobile, State=Open Menu, Selected Link=Careers",
+        "Break point=Mobile, State=Open Menu, Selected Link=Our Businesses",
+        "Break point=Mobile, State=Open Menu, Selected Link=News",
+        "Break point=Mobile, State=Open Menu, Selected Link=Contact Us"
+      ]
+    },
+    {
+      "component": "Cloud logos RGB",
+      "placed": [
+        "Direction=Horizontal, Colour=Blue and Black",
+        "Direction=Horizontal, Colour=White"
+      ],
+      "notPlaced": [
+        "Direction=Horizontal, Colour=Dark",
+        "Direction=Vertical, Colour=White",
+        "Direction=Vertical, Colour=Dark",
+        "Direction=Vertical, Colour=Blue and Black"
+      ]
+    },
+    {
+      "component": "Buttons",
+      "placed": [
+        "Color=Gradient, Icon=NoIcon, State=Default",
+        "Color=No Frame, Icon=NoIcon, State=Default",
+        "Color=Gradient, Icon=Icon, State=Default",
+        "Color=Dark mode, Icon=Icon, State=Default"
+      ],
+      "notPlaced": [
+        "Color=Gradient, Icon=NoIcon, State=Hover",
+        "Color=Gradient, Icon=NoIcon, State=Disabled",
+        "Color=Light, Icon=NoIcon, State=Default",
+        "Color=Light, Icon=NoIcon, State=Hover",
+        "Color=Light, Icon=NoIcon, State=Disabled",
+        "Color=Dark mode, Icon=NoIcon, State=Default",
+        "Color=Dark mode, Icon=NoIcon, State=Hover",
+        "Color=Dark mode, Icon=NoIcon, State=Disabled",
+        "Color=No Frame, Icon=NoIcon, State=Hover",
+        "Color=No Frame, Icon=NoIcon, State=Disabled",
+        "Color=Gradient, Icon=Icon, State=Hover",
+        "Color=Gradient, Icon=Icon, State=Disabled",
+        "Color=Light, Icon=Icon, State=Default",
+        "Color=Light, Icon=Icon, State=Hover",
+        "Color=Light, Icon=Icon, State=Disabled",
+        "Color=No Frame, Icon=Icon, State=Default",
+        "Color=Dark mode, Icon=Icon, State=Hover",
+        "Color=Dark mode, Icon=Icon, State=Hover",
+        "Color=No Frame, Icon=Icon, State=Hover",
+        "Color=No Frame, Icon=Icon, State=Disabled"
+      ]
+    },
+    {
+      "component": "Hero Header Titles",
+      "placed": [
+        "Break point=Desktop, Headers=H1 + P, Color=Dark Blue Gradient",
+        "Break point=Desktop, Headers=H2 + P, Color=Dark Blue Gradient"
+      ],
+      "notPlaced": [
+        "Break point=Desktop, Headers=H1 + P, Color=Light Blue Gradient",
+        "Break point=Mobile, Headers=H2 + P, Color=Dark Blue Gradient",
+        "Break point=Desktop, Headers=H2 + P, Color=Light Blue Gradient",
+        "Break point=Mobile, Headers=H2 + P, Color=Light Blue Gradient",
+        "Break point=Mobile, Headers=H1 + P, Color=Dark Blue Gradient",
+        "Break point=Mobile, Headers=H1 + P, Color=Light Blue Gradient"
+      ]
+    },
+    {
+      "component": "Comunication icons set",
+      "placed": [],
+      "notPlaced": [
+        "Icon=Email, Color=Grey",
+        "Icon=Email, Color=Blue",
+        "Icon=Email, Color=White",
+        "Icon=Press, Color=Grey",
+        "Icon=Press, Color=Blue",
+        "Icon=Press, Color=White",
+        "Icon=Calendar, Color=Grey",
+        "Icon=Building, Color=Grey",
+        "Icon=Calendar, Color=Blue",
+        "Icon=Calendar, Color=White",
+        "Icon=Building, Color=Blue",
+        "Icon=Building, Color=White",
+        "Icon=Phone, Color=Grey",
+        "Icon=Phone, Color=Blue",
+        "Icon=Phone, Color=White",
+        "Icon=Globe, Color=Grey",
+        "Icon=Globe, Color=Blue",
+        "Icon=Globe, Color=White",
+        "Icon=Location, Color=Grey",
+        "Icon=Location, Color=Blue",
+        "Icon=Location, Color=White"
+      ]
+    },
+    {
+      "component": "Button Set",
+      "placed": [],
+      "notPlaced": [
+        "Direction=Horizontal, Style=Grad + Light",
+        "Direction=Horizontal, Style=Grad + IconLink",
+        "Direction=Horizontal, Style=Light + IconLink",
+        "Direction=Horizontal, Style=Grad + NoIconLink",
+        "Direction=Horizontal, Style=Light + NoIconLink",
+        "Direction=Vertical, Style=Grad + Light",
+        "Direction=Vertical, Style=Grad + IconLink",
+        "Direction=Vertical, Style=Light + IconLink",
+        "Direction=Vertical, Style=Grad + NoIconLink",
+        "Direction=Vertical, Style=Light + NoIconLink"
+      ]
+    },
+    {
+      "component": "Button Ribbon",
+      "placed": [
+        "Break point=Desktop, Style=Blue, State=Default"
+      ],
+      "notPlaced": [
+        "Break point=Desktop, Style=White, State=Default",
+        "Break point=Desktop, Style=Blue, State=Hover",
+        "Break point=Desktop, Style=White, State=Hover",
+        "Break point=Mobile, Style=Blue, State=Default",
+        "Break point=Mobile, Style=Blue, State=Hover",
+        "Break point=Mobile, Style=Blue, State=Selected/Open",
+        "Break point=Mobile, Style=White, State=Hover",
+        "Break point=Mobile, Style=White, State=Default"
+      ]
+    },
+    {
+      "component": "Banner Image",
+      "placed": [
+        "Breakpoint=Desktop"
+      ],
+      "notPlaced": [
+        "Breakpoint=Mobile"
+      ]
+    },
+    {
+      "component": "Rich Content Blocks",
+      "placed": [
+        "Break point=Desktop, Colour=Blue, Cards=3"
+      ],
+      "notPlaced": [
+        "Break point=Desktop, Colour=Blue, Cards=4",
+        "Break point=Desktop, Colour=Light Blue, Cards=3",
+        "Break point=Desktop, Colour=Light Blue, Cards=4",
+        "Break point=Desktop, Colour=Blue, Cards=5",
+        "Break point=Desktop, Colour=Light Blue, Cards=5",
+        "Break point=Desktop, Colour=Blue, Cards=2",
+        "Break point=Desktop, Colour=Light Blue, Cards=2",
+        "Break point=Mobile, Colour=Blue, Cards=3",
+        "Break point=Mobile, Colour=Blue, Cards=4",
+        "Break point=Mobile, Colour=Light Blue, Cards=3",
+        "Break point=Mobile, Colour=Light Blue, Cards=4",
+        "Break point=Mobile, Colour=Blue, Cards=2",
+        "Break point=Mobile, Colour=Light Blue, Cards=2",
+        "Break point=Mobile, Colour=Blue, Cards=1",
+        "Break point=Mobile, Colour=Light Blue, Cards=1"
+      ]
+    },
+    {
+      "component": "Directional icons",
+      "placed": [
+        "Icon=Left arrow, Color=Light Blue, State=Default",
+        "Icon=Right arrow, Color=Light Blue, State=Default"
+      ],
+      "notPlaced": [
+        "Icon=Left arrow, Color=Dark Blue, State=Default",
+        "Icon=Left arrow, Color=Dark Blue, State=Hover",
+        "Icon=Left arrow, Color=Med Grey, State=Disable",
+        "Icon=Left arrow, Color=Light Blue, State=Hover",
+        "Icon=Left arrow, Color=Light Grey, State=Disable",
+        "Icon=Right arrow, Color=Dark Blue, State=Default",
+        "Icon=Right arrow, Color=Dark Blue, State=Hover",
+        "Icon=Right arrow, Color=Med Grey, State=Disable",
+        "Icon=Right arrow, Color=Light Blue, State=Hover",
+        "Icon=Right arrow, Color=Light Grey, State=Disable"
+      ]
+    },
+    {
+      "component": "Content Cards",
+      "placed": [
+        "Desktop=Desktop, Style=White"
+      ],
+      "notPlaced": [
+        "Desktop=Desktop, Style=Frame Card",
+        "Desktop=Mobile, Style=White",
+        "Desktop=Mobile, Style=Frame Card"
+      ]
+    },
+    {
+      "component": "System icons",
+      "placed": [
+        "Icons=Data",
+        "Icons=Planet",
+        "Icons=Shield",
+        "Icons=Ray"
+      ],
+      "notPlaced": [
+        "Icons=Cubes",
+        "Icons=Chip",
+        "Icons=Wheelchair",
+        "Icons=Check list",
+        "Icons=AI",
+        "Icons=Governance team",
+        "Icons=Guidelines",
+        "Icons=Money",
+        "Icons=Employee check"
+      ]
+    },
+    {
+      "component": "Footer",
+      "placed": [
+        "Break point=Desktop, Selected Links=Default"
+      ],
+      "notPlaced": [
+        "Break point=Mobile, Selected Links=Default",
+        "Break point=Mobile, Selected Links=Trust Center",
+        "Break point=Mobile, Selected Links=Privacy",
+        "Break point=Mobile, Selected Links=Legal",
+        "Break point=Mobile, Selected Links=Privacy Choices",
+        "Break point=Mobile, Selected Links=Cookie Preferences"
+      ]
+    }
+  ]
+}
