@@ -522,6 +522,17 @@ The check can also decide the pull request:
 - **In GitHub Actions**, `visual-review.yml` does the same on every pull request: success approves it, a failed check requests changes. Turn on *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests*, or the review cannot be posted.
 - GitHub does not let anyone approve their own pull request, so the account behind the token must be someone else. The token is held until the app stops, or kept in the macOS Keychain if you ask; it is only sent to api.github.com. You can also start the app with `GITHUB_TOKEN` and `GITHUB_REPOSITORY` set.
 
+## Running in Docker
+
+```sh
+docker compose up --build        # then open http://127.0.0.1:4400
+# or
+docker build -t visual-compare .
+docker run --rm --init --ipc=host -p 127.0.0.1:4400:4400 -v "$PWD/exports:/app/exports" -v "$PWD/references:/app/references" visual-compare
+```
+
+The image holds the app and the test browsers. Your Figma exports (`exports/`) and decisions (`references/`) are mounted from this folder, so they stay on your computer and are not in the image. The app has no sign-in, so publish it on `127.0.0.1` only, as above, and keep the port at 4400 (the app refuses a different host or port). `FIGMA_TOKEN`, `GITHUB_TOKEN` and `GITHUB_REPOSITORY` can be passed with `-e`. The macOS Keychain is not available inside a container, so tokens last until it stops. A site on your computer is `http://host.docker.internal:<port>` from inside the container (add `--add-host=host.docker.internal:host-gateway` on Linux).
+
 ## Figma targets
 
 References live in `references/figma/<name>.png`. Add a PNG there by hand (exported at 1x), or download them:
@@ -600,9 +611,9 @@ Component states from shared libraries need API access to the library file; when
 
 In the plugin window, "Export every page of this file" makes one download per page (pages with more than 25 frames are split). Each file has its page name, the file's named styles and components, and what that page left out (hidden frames, other layers). Add every file in Visual Compare; each page becomes its own export with `library.json`, `coverage.json` and per-frame JSON.
 
-## Picture check (PNG against a site)
+## Stage vs Prod
 
-For a quick look without a Figma token or JSON: open **Picture check**, drop one PNG for each screen width you want (desktop, tablet, mobile), give the site address, then **Compare with site**. **Devices** and **Check settings** apply here too: a chosen screen is compared with the picture of its width, **Strict** lists smaller movements, and banners and hidden elements are handled as in other checks. What to check and clicking need Figma data, so they do not apply. Rows are lined up first, so content that only moved is listed as movement instead of turning everything below it red. It shows where the two look different, with a report (view, PDF, PNG, HTML). It never reads colours, fonts or sizes out of the picture; for those, import the page from Figma.
+For two live pages, without a Figma token or JSON: open **Picture check**, give the **Stage URL** (localhost works) and the **Prod URL**, choose what to check and the devices and browsers, then **Compare**. Both pages are first loaded completely (lazy images, content that arrives on scroll, fonts and requests), with banners and hidden areas handled the same way. Prod is then the reference: its wording, images, fonts, colours, spacing, alignment, hover, focus and animations, page health and look are checked on Stage. A site that refuses a browser without a window is opened in one.
 
 ## Design values come from Figma only
 

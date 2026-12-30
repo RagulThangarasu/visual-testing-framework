@@ -86,8 +86,8 @@ export type FigmaNode = {
   componentProperties?: Record<string, { type?: string; value?: unknown }>;
   componentId?: string;
   interactions?: {
-    trigger?: { type?: string } | null;
-    actions?: ({ destinationId?: string | null; transition?: { duration?: number; easing?: { type?: string } } | null } | null)[];
+    trigger?: { type?: string; /** Seconds a timed step waits. */ timeout?: number; /** Seconds a hover waits. */ delay?: number } | null;
+    actions?: ({ destinationId?: string | null; transition?: { type?: string; duration?: number; easing?: { type?: string } } | null } | null)[];
   }[];
   transitionNodeID?: string | null;
   transitionDuration?: number;
@@ -209,6 +209,10 @@ export type ComponentItem = {
   focus?: Style;
   /** The resting style compared with the pressed or focus design. */
   restFor?: Partial<Record<StateName, Style>>;
+  /** What this copy is drawn with from its component's hover look, though the component rests otherwise. */
+  /** The other texts of this instance drawn like its first one, such as the further links of a row. */
+  alike?: string[];
+  drawnHovered?: { property: 'fontWeight' | 'textColor' | 'underline'; rest: Style; hover: Style }[];
   hoverLink?: Interaction;
   pressLink?: Interaction;
   /** The Figma layer each state's design was read from, such as “State=Hover (1:23)”, and its file. */
@@ -252,6 +256,10 @@ export type Spec = {
   layouts: LayoutItem[];
   /** The design was read from a picture, so its sizes are estimates and are compared loosely. */
   approximate?: boolean;
+  /** The parts the page is made of, top to bottom, by the names their items carry. */
+  sections?: { name: string; box: Rect }[];
+  /** Read from a live page: every section is a real component, however few words it has. */
+  live?: boolean;
 };
 
 export const emptySpec = (size: Size): Spec => ({
@@ -335,6 +343,19 @@ const edgeWidth = (node: FigmaNode) =>
 /** The text styles that some character of a layer really uses. */
 const usedOverrides = (node: FigmaNode): TypeStyle[] =>
   [...new Set(node.characterStyleOverrides ?? [])].flatMap((id) => (id && node.styleOverrideTable?.[id] ? [node.styleOverrideTable[id]] : []));
+
+/** The texts that look like the first one by their base style, which a hover drawn on the first speaks for too. */
+function textsAlike(node: FigmaNode): string[] {
+  const found: { text: string; look: string }[] = [];
+  const walk = (part: FigmaNode) => {
+    if (part.visible === false) return;
+    const text = part.type === 'TEXT' ? part.characters?.split(/[\n\u2028\u2029]+/)[0].trim() : undefined;
+    if (text) found.push({ text, look: JSON.stringify([part.style?.fontSize, part.style?.fontFamily, part.fills?.map((p) => p.color)]) });
+    for (const child of part.children ?? []) walk(child);
+  };
+  walk(node);
+  return [...new Set(found.slice(1).filter((t) => t.look === found[0].look && t.text !== found[0].text).map((t) => t.text))];
+}
 
 function firstText(node: FigmaNode): string | undefined {
   if (node.visible === false) return;
@@ -445,8 +466,8 @@ export function readSpec(frame: Frame, { includeFrame = false, states }: { inclu
       }
       const links = interactionsOf(node);
       spec.interactions.push(...links.map((link) => ({ ...link, node: name, section })));
-      const hoverLink = links.find((l) => HOVER_TRIGGERS.includes(l.trigger));
-      const pressLink = links.find((l) => PRESS_TRIGGERS.includes(l.trigger));
+      const hoverLink = links.find((l) => HOVER_TRIGGERS.includes(l.trigger) && !l.unreadable);
+      const pressLink = links.find((l) => PRESS_TRIGGERS.includes(l.trigger) && !l.unreadable);
       const component = node.type === 'INSTANCE' || (root && (node.type === 'COMPONENT' || node.name.includes('/')));
       if (component || hoverLink || pressLink) {
         const variants = variantsOf(node);
@@ -458,6 +479,7 @@ export function readSpec(frame: Frame, { includeFrame = false, states }: { inclu
         const sources: Partial<Record<StateName, string>> = {};
         const sourceFiles: Partial<Record<StateName, string>> = {};
         const stateWeight: Partial<Record<StateName, number>> = {};
+        let drawnHovered: NonNullable<(typeof spec.components)[number]['drawnHovered']> = [];
         const own = STATE_NAMES.some((state) => known[state].get(key) === node);
         for (const state of STATE_NAMES) {
           const link = state === 'hover' ? hoverLink : state === 'pressed' ? pressLink : undefined;
@@ -468,10 +490,15 @@ export function readSpec(frame: Frame, { includeFrame = false, states }: { inclu
           const [placed, wanted] = stateStyles(node, target, opacity);
           const original = known.rest.get(key);
           const pair = original && original !== node && !linked ? stateStyles(original, target) : undefined;
-          // A copy on the page can be drawn with the weight its component only has in this state.
-          // The state is then still expected to change from the component's own resting weight.
-          const [was, becomes] = [pair?.[0].fontWeight, pair?.[1].fontWeight];
-          const rest = was && becomes && was !== becomes && placed.fontWeight === becomes ? { ...placed, fontWeight: was } : placed;
+          // A copy on the page can be drawn with the weight or colour its component only has in this state.
+          // The state is then still expected to change from the component's own resting look.
+          const drawn = (['fontWeight', 'textColor', 'underline'] as const).filter((property) => {
+            if (!pair) return false;
+            const [was, becomes, here] = [pair[0][property], pair[1][property], placed[property]].map((v) => JSON.stringify(v));
+            return was !== undefined && becomes !== undefined && was !== becomes && here === becomes;
+          });
+          const rest = drawn.length ? { ...placed, ...Object.fromEntries(drawn.map((property) => [property, pair![0][property]])) } : placed;
+          if (state === 'hover') drawnHovered = drawn.map((property) => ({ property, rest, hover: pair![1] }));
           const applies = pair ? stateFor(rest, wanted, pair) : wanted;
           // A state drawn like the resting look adds nothing to compare, except the weight it shows, which the site must still have.
           if (!applies) {
@@ -484,9 +511,10 @@ export function readSpec(frame: Frame, { includeFrame = false, states }: { inclu
         }
         const style = restFor.hover ?? styleOf(node, opacity);
         spec.components.push({
-          id: node.id, node: name, section, box, name, key, style, ...designs, restFor, sources, sourceFiles, stateWeight,
+          id: node.id, node: name, section, box, name, key, style, ...designs, restFor, drawnHovered, sources, sourceFiles, stateWeight,
           variant: Object.entries(variants).map(([k, v]) => `${k}: ${v}`).join(', '),
           text: firstText(node),
+          alike: textsAlike(node),
           hoverLink, pressLink,
         });
       }
@@ -556,6 +584,13 @@ export function readSpec(frame: Frame, { includeFrame = false, states }: { inclu
   const labels = new Map(placed.map((i) => [i.section, label(i.section)]));
   // Items of one layer share nothing but their section name, so each is renamed once.
   for (const item of placed) item.section = labels.get(item.section)!;
+  spec.sections = sections
+    .filter((s) => labels.has(s.id) && s.absoluteBoundingBox && s.visible !== false)
+    .map((s) => {
+      const b = s.absoluteBoundingBox!;
+      return { name: labels.get(s.id)!, box: { x: b.x - origin.x, y: b.y - origin.y, width: b.width, height: b.height } };
+    })
+    .sort((a, b) => a.box.y - b.box.y);
   spec.palette = [...palette.values()].sort((a, b) => b.uses - a.uses);
   spec.texts.sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
   spec.fonts = [...fonts].sort();

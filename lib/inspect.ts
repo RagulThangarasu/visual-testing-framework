@@ -10,6 +10,12 @@ export type PageText = {
   text: string;
   box: Rect;
   positioned: boolean;
+  /** Which of the page's `blocks` it is in. */
+  block?: number;
+  /** Lines of one sentence, broken by hand, share a number. */
+  sentence?: number;
+  /** On the page, but out of sight: another slide of a carousel, or a panel beside the screen. */
+  unseen?: boolean;
   style: {
     fontFamily?: string;
     fontSize?: number;
@@ -25,7 +31,7 @@ export type PageText = {
 /** The vertical space an element adds around and between its content, from its computed style. */
 export type PageSpace = { box: Rect; label: string; paddingTop: number; paddingBottom: number; marginTop: number; marginBottom: number; gap: number };
 export type PageBox = { box: Rect; background?: Rgba; radius: number; border?: { width: number; color: Rgba } };
-export type PageImage = { box: Rect; broken: boolean; label: string; /** What the page itself says the picture shows: its alt text, label, title and any text inside an SVG. */ words?: string };
+export type PageImage = { box: Rect; /** Which of the page's `blocks` it is in. */ block?: number; broken: boolean; label: string; /** What the page itself says the picture shows: its alt text, label, title and any text inside an SVG. */ words?: string };
 /** An element with a gradient, shadow or blur. */
 export type PageLook = {
   box: Rect;
@@ -41,6 +47,8 @@ export type PageSnapshot = {
   texts: PageText[]; boxes: PageBox[]; images: PageImage[]; looks: PageLook[]; colors: PageColor[];
   /** Elements that add space above, below or between their content. */
   spaces?: PageSpace[];
+  /** The components the page is stacked from, top to bottom. */
+  blocks?: { name: string; box: Rect }[];
   /** The picture files, with their own sizes. */
   pictures?: Picture[];
   /** Colours written inside the SVG pictures shown. */
@@ -81,9 +89,31 @@ export async function inspectPage(page: Page): Promise<PageSnapshot> {
     };
 
     const texts: { element: Element; key: string; item: unknown }[] = [];
+    /** Counters that roll to their number hold every digit; only the one standing in the opening is read. */
+    const reels = new Set(Array.from(document.querySelectorAll('body *')).filter((el) =>
+      el.children.length >= 10 && el.parentElement && getComputedStyle(el.parentElement).overflowY !== 'visible' &&
+      Array.from(el.children).every((child) => /^\d$/.test(child.textContent!.trim()))));
+    const inReel = (element: Element) => [...reels].find((reel) => reel.contains(element));
+    const holdsReel = (element: Element) => [...reels].some((reel) => element.contains(reel));
+    const rolled = (element: Element) => {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      let said = '';
+      while (walker.nextNode()) {
+        const holder = walker.currentNode.parentElement!;
+        const reel = inReel(holder);
+        if (reel) {
+          const opening = reel.parentElement!.getBoundingClientRect();
+          const digit = holder.getBoundingClientRect();
+          const at = digit.top + digit.height / 2;
+          if (at < opening.top || at > opening.bottom) continue;
+        }
+        said += walker.currentNode.textContent;
+      }
+      return said.replace(/\s+/g, ' ').trim();
+    };
     const boxes: unknown[] = [];
     const spaces: unknown[] = [];
-    const images: unknown[] = [];
+    const images: { element: Element; item: object }[] = [];
     const looks: unknown[] = [];
     type Used = { color: [number, number, number, number]; count: number; places: { element: string; box: unknown }[] };
     const colors = new Map<string, Used>();
@@ -191,7 +221,7 @@ export async function inspectPage(page: Page): Promise<PageSnapshot> {
           // A link around the picture often carries the name.
           element.closest('a')?.getAttribute('aria-label'), element.closest('a')?.getAttribute('title'),
         ].filter((v): v is string => Boolean(v && v.trim())).map((v) => v.replace(/\s+/g, ' ').trim());
-        images.push({ box: rect(area), broken, label: label(element), words: said.length ? [...new Set(said)].join(' ') : undefined });
+        images.push({ element, item: { box: rect(area), broken, label: label(element), words: said.length ? [...new Set(said)].join(' ') : undefined } });
       }
 
       const textStyle = {
@@ -219,15 +249,22 @@ export async function inspectPage(page: Page): Promise<PageSnapshot> {
         element.children.length > 0 && element.children.length < 40 &&
         Array.from(element.children).every((child) => getComputedStyle(child).display.startsWith('inline'));
       if (hasOwnText && onScreen) use(textStyle.color, element, area);
-      if (!hasOwnText && !onlyInline) continue;
-      const text = ((element as HTMLElement).innerText ?? element.textContent ?? '').trim();
+      if (reels.size && inReel(element)) continue;
+      const reel = reels.size > 0 && holdsReel(element);
+      // A counter with nothing written beside it is read once, from its outermost element.
+      const counter = reel && !hasOwnText && /^\d+$/.test(rolled(element)) && !/^\d+$/.test(rolled(element.parentElement!)) &&
+        !Array.from(element.parentElement!.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim());
+      if (reel ? !hasOwnText && !counter : !hasOwnText && !onlyInline) continue;
+      const text = reel ? rolled(element) : ((element as HTMLElement).innerText ?? element.textContent ?? '').trim();
       if (!text || text.length > 3000) continue;
       const range = document.createRange();
       range.selectNodeContents(element);
-      const box = rect(range.getBoundingClientRect());
+      // A reel is far taller than the number that shows.
+      const box = rect(reel ? bounds : range.getBoundingClientRect());
       const lines = text.split('\n').map((line) => line.trim()).filter(Boolean);
+      const sentence = lines.length > 1 && Array.from(element.children).every((c) => c.tagName === 'BR' || getComputedStyle(c).display === 'inline') ? texts.length : undefined;
       for (const line of lines) {
-        texts.push({ element, key: line, item: { text: line, box, positioned: lines.length === 1, style: textStyle } });
+        texts.push({ element, key: line, item: { text: line, box, positioned: lines.length === 1, style: textStyle, sentence, unseen: !onScreen || bounds.left >= innerWidth || undefined } });
       }
     }
 
@@ -235,6 +272,45 @@ export async function inspectPage(page: Page): Promise<PageSnapshot> {
     const innermost = texts.filter(
       (outer) => !texts.some((inner) => inner !== outer && inner.element !== outer.element && inner.key === outer.key && outer.element.contains(inner.element)),
     );
-    return { texts: innermost.map((t) => t.item), boxes, spaces, images, looks, colors: [...colors.values()] };
+    /**
+     * The components the page is stacked from: wrappers around most of the page, and tall
+     * stacks of several parts, are opened until what is left is one component each.
+     */
+    const parts = (element: Element): Element[] =>
+      Array.from(element.children).flatMap((child) => {
+        const s = getComputedStyle(child);
+        if (s.position === 'fixed' || s.display === 'none') return [];
+        if (s.display === 'contents') return parts(child);
+        const r = child.getBoundingClientRect();
+        return visible(child, r) && r.height >= 40 && r.width >= innerWidth * 0.4 ? [child] : [];
+      });
+    const stacked = (list: Element[]) => {
+      const boxes = list.map((el) => el.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+      // A part may be pulled up over the one before it; layers and slides share a top edge.
+      return boxes.every((r, i) => i === 0 || (r.top >= boxes[i - 1].top + 30 && r.bottom >= boxes[i - 1].bottom - 20));
+    };
+    const pageHeight = document.documentElement.scrollHeight;
+    const open = (element: Element, depth: number): Element[] => {
+      const height = element.getBoundingClientRect().height;
+      const inner = parts(element);
+      if (depth > 25 || !inner.length) return [element];
+      if (inner.length === 1) return height > pageHeight * 0.5 || inner[0].getBoundingClientRect().height > 1200 ? open(inner[0], depth + 1) : [element];
+      if ((height > pageHeight * 0.5 || height > 1200) && (element === document.body || stacked(inner))) return inner.flatMap((el) => open(el, depth + 1));
+      return [element];
+    };
+    const nameOf = (element: Element) => {
+      if (element.matches('header, [role="banner"]')) return 'Header';
+      if (element.matches('footer, [role="contentinfo"]')) return 'Footer';
+      const said = (el: Element | null | undefined) => ((el as HTMLElement | null)?.innerText ?? '').replace(/\s+/g, ' ').trim().slice(0, 60);
+      const heading = Array.from(element.querySelectorAll('h1, h2, h3, h4, h5, h6')).find((el) => said(el) && visible(el, el.getBoundingClientRect()));
+      return said(heading) || element.getAttribute('aria-label') || said(element) || label(element);
+    };
+    const components = open(document.body, 0).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+    const blocks = components.map((el) => ({ name: nameOf(el), box: rect(el.getBoundingClientRect()) }));
+    const placed = ({ element, item }: { element: Element; item: unknown }) => {
+      const block = components.findIndex((el) => el.contains(element));
+      return block < 0 ? item : { ...(item as object), block };
+    };
+    return { texts: innermost.map(placed), boxes, spaces, blocks, images: images.map(placed), looks, colors: [...colors.values()] };
   }, tools) as Promise<PageSnapshot>;
 }

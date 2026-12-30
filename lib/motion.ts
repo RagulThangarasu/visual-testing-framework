@@ -70,10 +70,10 @@ export type Wanted = { text?: string; box?: Rect; key?: string; /** With a key: 
 /** The design's own words and layer places: only controls found among them are clicked. */
 export type Known = { texts: string[]; boxes: Rect[] };
 
-const MAX_HOVERS = 60;
+const MAX_HOVERS = 200;
 const MAX_SETTLE = 1500;
 /** Hovering stops after this long, so a slow page still gets its result. */
-const HOVER_TIME = 90_000;
+const HOVER_TIME = 240_000;
 
 /** Something seen to move, noted as it happened. */
 type Moved = { element: Element; name: string; duration: number; repeats: number; properties: string[] };
@@ -204,7 +204,7 @@ async function readAnimations(page: Page): Promise<Animation[]> {
   }, tools) as Promise<Animation[]>;
 }
 
-/** The elements to try: those the design has components for, then one of each other kind. */
+/** The elements to try: those the design has components for first, then one of each other kind of control. */
 async function candidates(page: Page, wanted: Wanted[], onlyWanted: boolean) {
   const picked = await page.evaluateHandle(({ wanted, onlyWanted }) => {
     const INTERACTIVE = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role="button"], [role="link"], [role="tab"], [role="menuitem"], [tabindex]:not([tabindex="-1"]), [onclick]';
@@ -260,10 +260,14 @@ async function candidates(page: Page, wanted: Wanted[], onlyWanted: boolean) {
       if (best && best !== document.body) first.add(best);
     }
     const groups = new Map<string, { element: Element; similar: number }>();
-    for (const el of onlyWanted ? [] : all) {
+    // Every control is hovered, not only those the design has a hover for: one of each kind of look, with
+    // how many are like it. What Figma does not describe is shown as seen, and never counted as wrong.
+    for (const el of all) {
       if (!el.matches(INTERACTIVE) || first.has(el)) continue;
       const s = getComputedStyle(el);
-      const key = [el.tagName, el.getAttribute('class'), s.color, s.backgroundColor, s.fontSize, s.fontWeight].join('|');
+      // Links with words are each hovered: one can miss the hover its neighbours have.
+      const words = ((el as HTMLElement).innerText ?? '').trim();
+      const key = [el.tagName, el.getAttribute('class'), s.color, s.backgroundColor, s.fontSize, s.fontWeight, words].join('|');
       const group = groups.get(key);
       if (group) group.similar++;
       else groups.set(key, { element: el, similar: 1 });

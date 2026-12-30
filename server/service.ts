@@ -2,6 +2,10 @@
  * One flow: export a Figma link to a folder, add the design picture, then check a
  * stage site against both. Results and the Figma token are only held in memory.
  */
+import { PNG } from 'pngjs';
+import { observed, pairByWords } from '../lib/approved.ts';
+import { sayProd, specFromPage, unseenTexts } from '../lib/from-page.ts';
+import { captureSite } from '../lib/site.ts';
 import { chromium, firefox, webkit, type Browser } from '@playwright/test';
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -87,6 +91,8 @@ type Settings = {
 /** How to show one component. */
 type Component = { url: string; selector: string; state?: State; storybook: boolean };
 type Run = {
+  /** The Prod page the Stage page is compared with; read in the same browser just before. */
+  reference?: string;
   /** A picture and a site address, with no Figma data: only the pictures are compared. */
   visualOnly?: boolean;
   /** The design is a screenshot without layer data. */
@@ -140,6 +146,8 @@ type Suite = {
 /** Checks in one run of many pages. */
 const MAX_PAGE_CHECKS = 90;
 const TIMEOUT_MS = 300_000;
+/** What can be compared between two live pages. */
+const VERSUS_AREAS: Area[] = ['content', 'image', 'typography', 'color', 'spacing', 'alignment', 'size', 'interaction', 'health', 'pixels'];
 
 function remember<T extends { id: string }>(map: Map<string, T>, item: T) {
   map.set(item.id, item);
@@ -353,6 +361,24 @@ export function createService({
     frameName,
   });
 
+  /** Reads the Prod page: its picture, what it says about itself, and how it reacts to the mouse. */
+  async function readReference(run: Run, browser: Browser) {
+    const options = {
+      url: run.reference!, viewport: run.plan.viewport, fullPage: true, scale: 1, cssPixels: true, inspect: true, thorough: true,
+      profile: run.target?.profile, hidePopups: run.settings.hidePopups, hide: run.settings.hide,
+      watch: run.settings.showBrowser, animations: run.settings.areas.includes('interaction'),
+      motion: run.settings.areas.includes('interaction') ? [] : undefined,
+    };
+    try {
+      return await captureSite(browser, options);
+    } catch (error) {
+      if (error instanceof InputError || run.settings.showBrowser) throw error;
+      // A window is never opened unasked, though some sites refuse a browser without one.
+      const why = error instanceof Error ? error.message.split('\n')[0].slice(0, 160) : 'no reason given';
+      throw new InputError(`The Prod page could not be loaded without a browser window (${why}). Some sites refuse Chrome without one: choose Safari or Firefox for this device, or turn on “Open browser windows while testing”`);
+    }
+  }
+
   async function execute(run: Run) {
     let timer: NodeJS.Timeout | undefined;
     let browser: Browser | undefined;
@@ -362,6 +388,18 @@ export function createService({
       browsers.add(browser);
       const onStep = (step: string) => (run.step = step);
       const { component } = run;
+      const aboutProd: string[] = [];
+      if (run.reference) {
+        onStep('Reading the Prod page');
+        const prod = await readReference(run, browser);
+        const size = { width: run.plan.viewport.width, height: PNG.sync.read(prod.png).height };
+        run.design = { ...run.design, png: prod.png, spec: specFromPage(prod.snapshot!, size) };
+        run.approved = prod.motion && { live: true, elements: prod.motion.hovered.map(observed), animations: prod.motion.animations.map(approvedAnimation) };
+        aboutProd.push(...prod.warnings.map((w) => `Prod page: ${w}`));
+        const unseen = unseenTexts(prod.snapshot!);
+        if (unseen) aboutProd.push(`${unseen} text${unseen > 1 ? 's' : ''} on the Prod page ${unseen > 1 ? 'are' : 'is'} out of sight (other slides of a carousel, panels that slide in) and ${unseen > 1 ? 'were' : 'was'} not compared`);
+        onStep('Reading the Stage page');
+      }
       const check = component
         ? validateComponent(browser, run.design.png, (includeFrame) => frameSpec(run.design, includeFrame), {
             ...component,
@@ -386,18 +424,27 @@ export function createService({
             profile: run.target?.profile,
             positional: run.positional,
             pictureOnly: run.pictureOnly,
-            figmaOnly: !beyondFigma,
+            figmaOnly: !run.reference && !beyondFigma,
             typography: readTypography(),
-            cssPixels: !run.positional,
+            cssPixels: !run.positional || Boolean(run.reference),
+            thorough: Boolean(run.reference),
             onStep,
           });
       const outcome = await Promise.race([
         check,
         new Promise<never>((_, reject) => {
-          timer = setTimeout(() => reject(new InputError('The check took longer than five minutes')), TIMEOUT_MS);
+          timer = setTimeout(() => reject(new InputError(`The check took longer than ${run.reference ? 'fifteen' : 'five'} minutes`)), TIMEOUT_MS * (run.reference ? 3 : 1));
         }),
       ]);
-      const { checks, warnings, stage } = outcome;
+      const { stage } = outcome;
+      const warnings = [...aboutProd, ...outcome.warnings];
+      if (run.reference && run.settings.areas.includes('interaction')) {
+        const tried = run.approved?.elements ?? [];
+        const alone = tried.length - pairByWords(tried, outcome.checks?.motion?.elements ?? []).size;
+        if (!tried.length) warnings.push('Hover was not compared: no link or button could be tried on the Prod page');
+        else if (alone) warnings.push(`Hover: ${tried.length - alone} of the ${tried.length} links and buttons tried on the Prod page were found on Stage by their words and compared; ${alone} were not`);
+      }
+      const checks = run.reference ? sayProd(outcome.checks) : outcome.checks;
       let result: Comparison = outcome.result;
       let diff = outcome.diff;
       // Content pushed down (a banner, say) would make everything under it look
@@ -540,7 +587,7 @@ export function createService({
    * The picture an address gives: a PNG as it is, any other image or a web page drawn in a browser.
    * Local addresses work too. `width` is the screen a page is drawn at.
    */
-  async function pictureFromAddress(address: string, width: number): Promise<Buffer> {
+  async function pictureFromAddress(address: string, width: number, overlays: Pick<Settings, 'hidePopups' | 'hide' | 'showBrowser'>): Promise<Buffer> {
     const unreachable = () => new InputError(`${address} could not be reached. Check that it is running and open to this computer`);
     const response = await (http ?? fetch)(address, { signal: AbortSignal.timeout(20_000) }).catch(() => {
       throw unreachable();
@@ -553,21 +600,30 @@ export function createService({
     const image = (response.headers.get('content-type') ?? '').startsWith('image/');
     if (width < 240 || width > 4000) throw new InputError('Give a screen width from 240 to 4000 pixels for a page address');
     // Another kind of image, or a page: the browser draws it, and that drawing is the picture.
-    const browser = await launch('chromium', true);
-    browsers.add(browser);
-    try {
-      const page = await browser.newPage({ viewport: { width, height: 900 } });
-      await page.goto(address, { waitUntil: 'load', timeout: 30_000 }).catch(() => {
-        throw unreachable();
-      });
-      if (!image) await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => {});
-      const png = image ? await page.locator('img, svg').first().screenshot({ type: 'png' }) : await page.screenshot({ type: 'png', fullPage: true });
-      if (png.length > MAX_PICTURE_BYTES) throw new InputError(`${address} makes a picture larger than 40 MB`);
-      return png;
-    } finally {
-      browsers.delete(browser);
-      await browser.close();
+    // A window is opened only when the person asked for browser windows.
+    {
+      const browser = await launch('chromium', !overlays.showBrowser);
+      browsers.add(browser);
+      try {
+        let png: Buffer;
+        if (image) {
+          const page = await browser.newPage({ viewport: { width, height: 900 } });
+          await page.goto(address, { waitUntil: 'load', timeout: 30_000 });
+          png = await page.locator('img, svg').first().screenshot({ type: 'png' });
+        } else {
+          // Taken as the site being checked is, so a banner or an unloaded picture is not a difference.
+          png = (await captureSite(browser, { url: address, viewport: { width, height: 900 }, fullPage: true, scale: 1, animations: false, hidePopups: overlays.hidePopups, hide: overlays.hide })).png;
+        }
+        if (png.length > MAX_PICTURE_BYTES) throw new InputError(`${address} makes a picture larger than 40 MB`);
+        return png;
+      } catch (error) {
+        if (error instanceof InputError) throw error;
+      } finally {
+        browsers.delete(browser);
+        await browser.close();
+      }
     }
+    throw unreachable();
   }
 
   function startQueue(suite: Suite, queue: Run[]) {
@@ -917,6 +973,7 @@ export function createService({
         positional: run.positional,
         frameName: run.design.frameName,
         pictureOnly: run.pictureOnly,
+        versus: Boolean(run.reference),
         /** Share of pixels that differ. */
         difference: run.result?.diffRatio,
         verdict: verdictOf(run),
@@ -957,11 +1014,17 @@ export function createService({
     }
     if (status !== 'done' || !checks) throw new InputError('The check has not finished', 409);
     const source = exports_.list().find((e) => e.id === design.exportId);
-    return businessReport({
+    const html = businessReport({
       url, checkedAt, design, source, screen: target, verdict: result!.verdict, checks, warnings, designPng: design.png, stagePng: stage!, scale,
       evidence: findRun(id).evidence,
       pixels: result?.contentDriven?.areas ? { ratio: result.diffRatio, withoutContent: result.contentDriven.ratio, areas: result.contentDriven.areas } : undefined,
     });
+    if (!findRun(id).reference) return html;
+    return html
+      .replaceAll('or ask the designer to update Figma', 'or update Prod').replaceAll('or ask the designer to remove it from Figma', 'or confirm that it should go')
+      .replaceAll('as Figma shows it, or ask the designer to take it out of Figma', 'as Prod shows it, or confirm that it should go')
+      .replaceAll('Ask the designer to add this part to Figma, or take it off the site', 'Confirm that this part is new, or take it off the Stage site')
+      .replace(/\bFigma design\b/g, 'Prod page').replace(/\bin Figma\b/gi, (m) => (m[0] === 'I' ? 'On Prod' : 'on Prod')).replace(/\bFigma\b/g, 'Prod');
   }
 
   /** Pages joined when the app started, to be told to the person. */
@@ -1324,6 +1387,8 @@ export function createService({
       if (!Array.isArray(given) || !given.length) throw new InputError('Add a picture or the address of one first');
       if (given.length > MAX_PICTURES) throw new InputError(`Choose at most ${MAX_PICTURES} pictures at a time`);
       if (busy()) throw new InputError('Wait for the running checks to finish', 429);
+      // Only the look can be compared with a picture, and nothing is clicked.
+      const settings: Settings = { ...readSettings({ ...body, areas: undefined, clicks: false }), areas: ['pixels'] };
       // A picture is a file, or the address of an image or page, local or on the web.
       const wanted = [];
       for (const item of given as { name?: unknown; width?: unknown; data?: unknown; address?: unknown }[]) {
@@ -1332,11 +1397,9 @@ export function createService({
           continue;
         }
         const address = siteAddress(item.address);
-        const png = await pictureFromAddress(address, Math.round(Number(item.width)) || 1440);
+        const png = await pictureFromAddress(address, Math.round(Number(item.width)) || 1440, settings);
         wanted.push({ ...item, name: item.name || address, data: png.toString('base64') });
       }
-      // Only the look can be compared with a picture, and nothing is clicked.
-      const settings: Settings = { ...readSettings({ ...body, areas: undefined, clicks: false }), areas: ['pixels'] };
       const screens = body.targets === undefined ? undefined : readTargets(body.targets);
       if (busy()) throw new InputError('Wait for the running checks to finish', 429);
       const suite: Suite = { id: randomUUID(), kind: 'pages', pictures: true, url, settings, runIds: [], checkedAt: new Date().toISOString() };
@@ -1374,6 +1437,27 @@ export function createService({
         throw new InputError(`None of the chosen screens is ${widths.join(' or ')}px wide, like your picture. Choose such a screen under Devices, or add a picture for a chosen screen`);
       }
       return startQueue(suite, queue);
+    },
+
+    /** The Stage page against the Prod page, on each chosen screen, for the things chosen. */
+    versus(input: unknown) {
+      const body = (input ?? {}) as Record<string, unknown>;
+      const url = siteAddress(body.url);
+      const reference = siteAddress(body.reference);
+      const read = readSettings({ ...body, clicks: false });
+      const areas = read.areas.filter((a) => VERSUS_AREAS.includes(a));
+      if (!areas.length) throw new InputError('Choose at least one thing to check');
+      const settings: Settings = { ...read, areas };
+      const targets = body.targets === undefined ? [autoTarget(1440)] : readTargets(body.targets);
+      if (busy()) throw new InputError('Wait for the running checks to finish', 429);
+      const suite: Suite = { id: randomUUID(), kind: 'pages', pictures: true, url, settings, runIds: [], checkedAt: new Date().toISOString() };
+      const name = reference.replace(/^[a-z]+:\/\//i, '').replace(/\/$/, '').slice(0, 80);
+      return startQueue(suite, targets.map((target): Run => ({
+        id: randomUUID(), url, reference, scale: 1, target, page: name, suiteId: suite.id, positional: true,
+        plan: { viewport: target.viewport, fullPage: true },
+        design: { id: randomUUID(), png: Buffer.alloc(0), exportId: '', frameId: '', exportName: 'Stage vs Prod', frameName: name },
+        settings, checkedAt: suite.checkedAt, status: 'queued', step: 'Waiting to start', warnings: [],
+      })));
     },
 
     /** Step 3: check a stage site against one exported frame. */
@@ -1509,7 +1593,7 @@ export function createService({
       const { design, stage: _stage, diff: _diff, evidence: _evidence, ...found } = findRun(id);
       // A screen waiting its turn in a cross-browser check is still in progress.
       const run = { ...found, status: found.status === 'queued' ? ('running' as const) : found.status };
-      return { ...run, design: describeDesign(design), review: reviewOf(findRun(id)) };
+      return { ...run, versus: Boolean(run.reference), design: describeDesign(design), review: reviewOf(findRun(id)) };
     },
 
     /**

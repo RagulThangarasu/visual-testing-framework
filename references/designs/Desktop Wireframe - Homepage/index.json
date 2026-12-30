@@ -1,0 +1,55 @@
+{
+  "format": "visual-compare/export",
+  "derived": 2,
+  "name": "Desktop Wireframe - Homepage",
+  "fileName": "Cloud Site Final V3 - Approved",
+  "fileKey": "LeWUwGj1sm3wAX1TEw4U90",
+  "nodeId": "766:21901",
+  "source": "api",
+  "exportedAt": "2026-12-07T15:30:46.371Z",
+  "warnings": [],
+  "frames": [
+    {
+      "id": "766:21901",
+      "name": "Desktop Wireframe - Homepage",
+      "width": 1440,
+      "height": 5103,
+      "counts": {
+        "texts": 66,
+        "boxes": 11,
+        "images": 2,
+        "layers": 232
+      },
+      "fonts": [
+        "Public Sans 400",
+        "Public Sans 500",
+        "Public Sans 600",
+        "Public Sans 700"
+      ],
+      "colors": [
+        "#0042d7",
+        "#0345d9",
+        "#0346da",
+        "#101828",
+        "#333333",
+        "#4a5565",
+        "#78d9e8",
+        "#cccccc",
+        "#e5e7eb",
+        "#ffffff",
+        "#ffffff 30%"
+      ],
+      "folder": "",
+      "design": {
+        "width": 1440,
+        "height": 5103,
+        "scale": 1,
+        "uploadedAt": "2026-12-07T15:30:46.369Z"
+      },
+      "device": "desktop"
+    }
+  ],
+  "urls": {
+    "": "https://www.cloud.com/"
+  }
+}

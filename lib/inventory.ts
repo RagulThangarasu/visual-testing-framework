@@ -352,18 +352,30 @@ export function takeInventory({ spec, page, rows, areas, positional, motion, mov
   }
 
   const links = new Map<string, number>();
+  const described = new Map<string, string>();
+  const unreadable = new Set<string>();
   const words: Record<string, string> = { ON_CLICK: 'On click', ON_HOVER: 'On hover', MOUSE_ENTER: 'On mouse enter', WHILE_HOVERING: 'While hovering', AFTER_TIMEOUT: 'After a delay', ON_PRESS: 'While pressed', ON_DRAG: 'On drag', MOUSE_LEAVE: 'On mouse leave' };
   for (const i of spec.interactions) {
     const value = `${words[i.trigger] ?? i.trigger} · ${i.node}${i.duration === undefined ? '' : ` · ${i.duration}ms`}`;
     links.set(value, (links.get(value) ?? 0) + 1);
+    // What the design says about a step that moves by itself, for a person to hold the site's movement against.
+    const detail = [i.kind && i.kind.toLowerCase().replaceAll('_', ' '), i.delay !== undefined && `after ${i.delay}ms`, i.easing && i.easing.toLowerCase().replaceAll('_', ' ')].filter(Boolean).join(', ');
+    if (detail) described.set(value, detail);
+    if (i.unreadable) unreadable.add(value);
   }
   for (const [value, uses] of selected('interaction') ? links : []) {
     const click = value.startsWith('On click');
+    const says = described.get(value);
+    if (unreadable.has(value)) {
+      // The file lists the trigger and no action: nothing can be checked, and the designer should know.
+      items.push({ group: 'Prototype links', value, uses, status: 'unchecked', note: 'Figma did not export what this does (its action is empty in the file), so it cannot be checked. Open it in Figma to see.' });
+      continue;
+    }
     if (value.startsWith('After a delay') && motion && wants('interaction')) {
       const count = motion.animations.length;
       items.push({
         group: 'Prototype links', value, uses, status: count ? 'unchecked' : 'missing',
-        note: count ? `The site has ${plural(count, 'animation')}: compare them in the animation list` : 'Nothing was seen to animate on the site',
+        note: count ? `The design moves ${says ?? 'on its own'}. The site has ${plural(count, 'animation')}: compare them in the animation list` : `The design moves ${says ?? 'on its own'}. Nothing was seen to animate on the site`,
       });
       continue;
     }

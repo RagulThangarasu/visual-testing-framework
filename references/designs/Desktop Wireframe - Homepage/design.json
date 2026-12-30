@@ -1,0 +1,6240 @@
+{
+  "format": "visual-compare/design",
+  "about": "Everything this frame uses. Only what is listed here is checked against the site.",
+  "viewport": {
+    "device": "desktop",
+    "width": 1440,
+    "height": 5103
+  },
+  "frame": "Desktop Wireframe - Homepage",
+  "summary": {
+    "layersUsed": 232,
+    "layersNotUsed": 221,
+    "texts": 46,
+    "colors": 15,
+    "gradients": 10,
+    "textStyles": 13,
+    "effects": 6,
+    "components": 20,
+    "images": 2
+  },
+  "colors": [
+    {
+      "value": "#ffffff",
+      "usedFor": "fill",
+      "uses": 23,
+      "layers": [
+        "Navigation light",
+        "Frame 547",
+        "Frame 549",
+        "Vector"
+      ]
+    },
+    {
+      "value": "#ffffff",
+      "usedFor": "border",
+      "figmaStyle": "Neutrals/White",
+      "uses": 23,
+      "layers": [
+        "Vector",
+        "Vector 286"
+      ]
+    },
+    {
+      "value": "#ffffff",
+      "usedFor": "text",
+      "figmaStyle": "Neutrals/White",
+      "uses": 21,
+      "layers": [
+        "Build, deploy, and scale applications with unprece",
+        "Join the world's most innovative companies already",
+        "Sorem ipsum dolor sit amet",
+        "Qorem ipsum dolor sit amet, consectetur adipiscing elit. Etiam eu turpis molestie, dictum est a, mattis tellus. Sed dign",
+        "© 2026 Cloud Software Group Holdings, Inc. All rights reserved."
+      ]
+    },
+    {
+      "value": "#333333",
+      "usedFor": "fill",
+      "uses": 19,
+      "layers": [
+        "Vector"
+      ]
+    },
+    {
+      "value": "#101828",
+      "usedFor": "text",
+      "figmaStyle": "Primary/Text Dark Blue",
+      "uses": 8,
+      "layers": [
+        "Build, deploy, and scale applications with unprece",
+        "Cloud Software Group is the parent organization of multiple key brands, including Citrix®, TIBCO®, Spotfire®, Jaspersoft",
+        "Our businesses provide mission-critical platforms that global enterprises across industries like finance, healthcare, an",
+        "Join the world's most innovative companies already",
+        "Deploy in seconds with our optimized edge network. Experience sub-millisecond latency worldwide."
+      ]
+    },
+    {
+      "value": "#ffffff",
+      "usedFor": "fill",
+      "figmaStyle": "Neutrals/White",
+      "uses": 6,
+      "layers": [
+        "Ellipse 1",
+        "Content Cards",
+        "Icon"
+      ]
+    },
+    {
+      "value": "#4a5565",
+      "usedFor": "text",
+      "uses": 4,
+      "layers": [
+        "About us",
+        "Our businesses",
+        "News",
+        "Careers"
+      ]
+    },
+    {
+      "value": "#000000 10%",
+      "usedFor": "shadow",
+      "uses": 4,
+      "layers": [
+        "Container",
+        "Rich Content Blocks"
+      ]
+    },
+    {
+      "value": "#bedbff",
+      "usedFor": "shadow",
+      "uses": 4,
+      "layers": [
+        "Container",
+        "Rich Content Blocks"
+      ]
+    },
+    {
+      "value": "#0042d7",
+      "usedFor": "text",
+      "uses": 4,
+      "layers": [
+        "Build, deploy, and scale applications with unprece"
+      ]
+    },
+    {
+      "value": "#cccccc",
+      "usedFor": "border",
+      "figmaStyle": "Neutrals/Neutral Light grey 1",
+      "uses": 4,
+      "layers": [
+        "Content Cards"
+      ]
+    },
+    {
+      "value": "#dff2fe",
+      "usedFor": "shadow",
+      "uses": 4,
+      "layers": [
+        "Content Cards"
+      ]
+    },
+    {
+      "value": "#101828",
+      "usedFor": "text",
+      "uses": 4,
+      "layers": [
+        "Lightning Fast"
+      ]
+    },
+    {
+      "value": "#78d9e8",
+      "usedFor": "border",
+      "figmaStyle": "Primary/Light Blue",
+      "uses": 3,
+      "layers": [
+        "Card 1",
+        "Card 2",
+        "Card 3"
+      ]
+    },
+    {
+      "value": "#101828",
+      "usedFor": "border",
+      "figmaStyle": "Primary/Text Dark Blue",
+      "uses": 3,
+      "layers": [
+        "Vector 68",
+        "Vector 69",
+        "Vector 70"
+      ]
+    },
+    {
+      "value": "#e5e7eb",
+      "usedFor": "border",
+      "uses": 1,
+      "layers": [
+        "Navigation light"
+      ]
+    },
+    {
+      "value": "#0346da",
+      "usedFor": "fill",
+      "uses": 1,
+      "layers": [
+        "Vector"
+      ]
+    },
+    {
+      "value": "#bedbff 30%",
+      "usedFor": "shadow",
+      "uses": 1,
+      "layers": [
+        "Banner Image"
+      ]
+    },
+    {
+      "value": "#0345d9",
+      "usedFor": "fill",
+      "figmaStyle": "Primary/Cloud Blue",
+      "uses": 1,
+      "layers": [
+        "Rich Content Blocks"
+      ]
+    },
+    {
+      "value": "#ffffff 30%",
+      "usedFor": "fill",
+      "uses": 1,
+      "layers": [
+        "Ellipse 2"
+      ]
+    }
+  ],
+  "gradients": [
+    {
+      "type": "linear",
+      "angle": 141,
+      "stops": [
+        {
+          "color": "#0345d9",
+          "position": 0
+        },
+        {
+          "color": "#0da1db",
+          "position": 1
+        }
+      ],
+      "usedFor": "fill",
+      "figmaStyle": "Gradients/Icon bg gradient",
+      "uses": 4,
+      "layers": [
+        "System icons"
+      ]
+    },
+    {
+      "type": "linear",
+      "angle": 90,
+      "stops": [
+        {
+          "color": "#161d70",
+          "position": 0
+        },
+        {
+          "color": "#155dfc",
+          "position": 1
+        }
+      ],
+      "usedFor": "fill",
+      "figmaStyle": "Gradients/Primary Button",
+      "uses": 3,
+      "layers": [
+        "Buttons"
+      ]
+    },
+    {
+      "type": "linear",
+      "angle": 90,
+      "stops": [
+        {
+          "color": "#161d70",
+          "position": 0
+        },
+        {
+          "color": "#0345d9",
+          "position": 0.93
+        }
+      ],
+      "usedFor": "text",
+      "uses": 2,
+      "layers": [
+        "Who we are",
+        "What we do"
+      ]
+    },
+    {
+      "type": "linear",
+      "angle": 130,
+      "stops": [
+        {
+          "color": "#ffffff",
+          "position": 0
+        },
+        {
+          "color": "#78d9e8",
+          "position": 1
+        }
+      ],
+      "usedFor": "fill",
+      "figmaStyle": "Gradients/Titles dark mode",
+      "uses": 2,
+      "layers": [
+        "Vector"
+      ]
+    },
+    {
+      "type": "linear",
+      "angle": 164,
+      "stops": [
+        {
+          "color": "#ffffff",
+          "position": 0
+        },
+        {
+          "color": "#eff6ff",
+          "position": 0.5
+        },
+        {
+          "color": "#f0f9ff",
+          "position": 1
+        }
+      ],
+      "usedFor": "fill",
+      "uses": 1,
+      "layers": [
+        "Desktop Wireframe - Homepage"
+      ]
+    },
+    {
+      "type": "linear",
+      "angle": 180,
+      "stops": [
+        {
+          "color": "#0345d9 0%",
+          "position": 0
+        },
+        {
+          "color": "#0345d9",
+          "position": 0.28
+        },
+        {
+          "color": "#0345d9",
+          "position": 0.74
+        },
+        {
+          "color": "#0345d9 0%",
+          "position": 1
+        }
+      ],
+      "usedFor": "fill",
+      "uses": 1,
+      "layers": [
+        "Vector"
+      ]
+    },
+    {
+      "type": "linear",
+      "angle": 96,
+      "stops": [
+        {
+          "color": "#161d70",
+          "position": 0
+        },
+        {
+          "color": "#0345d9",
+          "position": 0.7
+        }
+      ],
+      "usedFor": "text",
+      "figmaStyle": "Gradients/Titles light mode",
+      "uses": 1,
+      "layers": [
+        "Lorem Ipsum dolor"
+      ]
+    },
+    {
+      "type": "linear",
+      "angle": 90,
+      "stops": [
+        {
+          "color": "#ffffff",
+          "position": 0
+        },
+        {
+          "color": "#78d9e8",
+          "position": 1
+        }
+      ],
+      "usedFor": "text",
+      "uses": 1,
+      "layers": [
+        "Header"
+      ]
+    },
+    {
+      "type": "linear",
+      "angle": 102,
+      "stops": [
+        {
+          "color": "#161d70",
+          "position": 0
+        },
+        {
+          "color": "#0345d9",
+          "position": 0.7
+        }
+      ],
+      "usedFor": "text",
+      "figmaStyle": "Gradients/Titles light mode",
+      "uses": 1,
+      "layers": [
+        "Lorem Ipsum dolor"
+      ]
+    },
+    {
+      "type": "linear",
+      "angle": 104,
+      "stops": [
+        {
+          "color": "#000220",
+          "position": 0
+        },
+        {
+          "color": "#000e63",
+          "position": 0.5
+        },
+        {
+          "color": "#0425ff",
+          "position": 1
+        }
+      ],
+      "usedFor": "fill",
+      "uses": 1,
+      "layers": [
+        "Footer"
+      ]
+    }
+  ],
+  "fonts": [
+    "Public Sans 400",
+    "Public Sans 500",
+    "Public Sans 600",
+    "Public Sans 700"
+  ],
+  "textStyles": [
+    {
+      "fontFamily": "Public Sans",
+      "fontWeight": 400,
+      "fontSize": 16,
+      "lineHeight": 24,
+      "letterSpacing": 0,
+      "align": "left",
+      "figmaStyle": "Desktop/Body copy",
+      "uses": 11,
+      "layers": [
+        "Join the world's most innovative companies already",
+        "Qorem ipsum dolor sit amet, consectetur adipiscing elit. Etiam eu turpis molestie, dictum est a, mattis tellus. Sed dign",
+        "Deploy in seconds with our optimized edge network. Experience sub-millisecond latency worldwide.",
+        "© 2026 Cloud Software Group Holdings, Inc. All rights reserved."
+      ],
+      "samples": [
+        "A global bank uses our integration and intelligent automatio",
+        "A national healthcare provider leverages our secure access a",
+        "​A major airline depends on our messaging, event-driven inte"
+      ]
+    },
+    {
+      "fontFamily": "Public Sans",
+      "fontWeight": 400,
+      "fontSize": 24,
+      "lineHeight": 32,
+      "letterSpacing": -0.48,
+      "align": "left",
+      "figmaStyle": "Desktop/H4",
+      "uses": 7,
+      "layers": [
+        "Sorem ipsum dolor sit amet",
+        "Lightning Fast"
+      ],
+      "samples": [
+        "Mission-critical platforms",
+        "End-to-end solutions",
+        "Proven reliability, security, and enterprise performance"
+      ]
+    },
+    {
+      "fontFamily": "Public Sans",
+      "fontWeight": 400,
+      "fontSize": 16,
+      "lineHeight": 20,
+      "letterSpacing": 0,
+      "align": "center",
+      "uses": 5,
+      "layers": [
+        "Build, deploy, and scale applications with unprece"
+      ],
+      "samples": [
+        "Trust Center",
+        "Privacy",
+        "Legal"
+      ]
+    },
+    {
+      "fontFamily": "Public Sans",
+      "fontWeight": 400,
+      "fontSize": 16,
+      "lineHeight": 24,
+      "letterSpacing": 0,
+      "align": "center",
+      "uses": 4,
+      "layers": [
+        "About us",
+        "Our businesses",
+        "News",
+        "Careers"
+      ],
+      "samples": [
+        "About us",
+        "Our businesses",
+        "News"
+      ]
+    },
+    {
+      "fontFamily": "Public Sans",
+      "fontWeight": 400,
+      "fontSize": 16,
+      "lineHeight": 24,
+      "letterSpacing": 0,
+      "align": "center",
+      "figmaStyle": "Desktop/Body copy",
+      "uses": 3,
+      "layers": [
+        "Build, deploy, and scale applications with unprece"
+      ],
+      "samples": [
+        "Contact us",
+        "About us",
+        "Our businesses"
+      ]
+    },
+    {
+      "fontFamily": "Public Sans",
+      "fontWeight": 500,
+      "fontSize": 60,
+      "lineHeight": 64,
+      "letterSpacing": 0,
+      "align": "left",
+      "figmaStyle": "Desktop/H2",
+      "uses": 3,
+      "layers": [
+        "Who we are",
+        "What we do",
+        "Header"
+      ],
+      "samples": [
+        "Who we are",
+        "What we do",
+        "Why enterprises trust us"
+      ]
+    },
+    {
+      "fontFamily": "Public Sans",
+      "fontWeight": 400,
+      "fontSize": 20,
+      "lineHeight": 28,
+      "letterSpacing": 0,
+      "align": "left",
+      "figmaStyle": "Desktop/Intro",
+      "uses": 3,
+      "layers": [
+        "Cloud Software Group is the parent organization of multiple key brands, including Citrix®, TIBCO®, Spotfire®, Jaspersoft",
+        "Our businesses provide mission-critical platforms that global enterprises across industries like finance, healthcare, an"
+      ],
+      "samples": [
+        "Cloud Software Group is the parent organization of multiple ",
+        "Our businesses provide mission-critical platforms that globa"
+      ]
+    },
+    {
+      "fontFamily": "Public Sans",
+      "fontWeight": 600,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "letterSpacing": 0,
+      "decoration": "UNDERLINE",
+      "align": "center",
+      "uses": 3,
+      "layers": [
+        "Build, deploy, and scale applications with unprece"
+      ],
+      "samples": [
+        "Learn more"
+      ]
+    },
+    {
+      "fontFamily": "Public Sans",
+      "fontWeight": 400,
+      "fontSize": 16,
+      "lineHeight": 24,
+      "letterSpacing": 0,
+      "decoration": "UNDERLINE",
+      "align": "center",
+      "figmaStyle": "Desktop/Body copy",
+      "uses": 3,
+      "layers": [
+        "Build, deploy, and scale applications with unprece"
+      ],
+      "samples": [
+        "Partner with us",
+        "Explore value for investors",
+        "Build your career with us"
+      ]
+    },
+    {
+      "fontFamily": "Public Sans",
+      "fontWeight": 400,
+      "fontSize": 20,
+      "lineHeight": 28,
+      "letterSpacing": 0,
+      "align": "center",
+      "figmaStyle": "Desktop/Intro",
+      "uses": 2,
+      "layers": [
+        "Build, deploy, and scale applications with unprece",
+        "Join the world's most innovative companies already"
+      ],
+      "samples": [
+        "Our software solutions drive transformation and innovation a",
+        "We enable seamless enterprise modernization with secure deli"
+      ]
+    },
+    {
+      "fontFamily": "Public Sans",
+      "fontWeight": 500,
+      "fontSize": 96,
+      "lineHeight": 100,
+      "letterSpacing": 0,
+      "align": "center",
+      "figmaStyle": "Desktop/H1",
+      "uses": 1,
+      "layers": [
+        "Lorem Ipsum dolor"
+      ],
+      "samples": [
+        "Let’s win together"
+      ]
+    },
+    {
+      "fontFamily": "Public Sans",
+      "fontWeight": 700,
+      "fontSize": 16,
+      "lineHeight": 24,
+      "letterSpacing": 0,
+      "decoration": "UNDERLINE",
+      "align": "center",
+      "figmaStyle": "Desktop/Body copy",
+      "uses": 1,
+      "layers": [
+        "Build, deploy, and scale applications with unprece"
+      ],
+      "samples": [
+        "Learn about our businesses"
+      ]
+    },
+    {
+      "fontFamily": "Public Sans",
+      "fontWeight": 500,
+      "fontSize": 60,
+      "lineHeight": 64,
+      "letterSpacing": 0,
+      "align": "center",
+      "figmaStyle": "Desktop/H2",
+      "uses": 1,
+      "layers": [
+        "Lorem Ipsum dolor"
+      ],
+      "samples": [
+        "Our approach"
+      ]
+    }
+  ],
+  "effects": [
+    {
+      "type": "drop shadow",
+      "value": "0px 0px 48px 0px #dff2fe",
+      "figmaStyle": "Blue Light Shadow",
+      "uses": 4,
+      "layers": [
+        "Content Cards"
+      ]
+    },
+    {
+      "type": "drop shadow",
+      "value": "0px 8px 10px -6px #000000 10%",
+      "figmaStyle": "Expanded Blue Shadow",
+      "uses": 2,
+      "layers": [
+        "Container",
+        "Rich Content Blocks"
+      ]
+    },
+    {
+      "type": "drop shadow",
+      "value": "0px 20px 25px -5px #000000 10%",
+      "figmaStyle": "Expanded Blue Shadow",
+      "uses": 2,
+      "layers": [
+        "Container",
+        "Rich Content Blocks"
+      ]
+    },
+    {
+      "type": "drop shadow",
+      "value": "26px -31px 105.7px 0px #bedbff",
+      "figmaStyle": "Expanded Blue Shadow",
+      "uses": 2,
+      "layers": [
+        "Container",
+        "Rich Content Blocks"
+      ]
+    },
+    {
+      "type": "drop shadow",
+      "value": "-26px 38px 105.7px 0px #bedbff",
+      "figmaStyle": "Expanded Blue Shadow",
+      "uses": 2,
+      "layers": [
+        "Container",
+        "Rich Content Blocks"
+      ]
+    },
+    {
+      "type": "drop shadow",
+      "value": "0px 120px 65.4px 0px #bedbff 30%",
+      "figmaStyle": "Under - XL Blue Light Shadow",
+      "uses": 1,
+      "layers": [
+        "Banner Image"
+      ]
+    }
+  ],
+  "borders": [
+    {
+      "width": "1.6666666269302368px",
+      "color": "#ffffff",
+      "uses": 12,
+      "layers": [
+        "Vector"
+      ]
+    },
+    {
+      "width": "2.3323566913604736px",
+      "color": "#ffffff",
+      "uses": 7,
+      "layers": [
+        "Vector"
+      ]
+    },
+    {
+      "width": "1.6699999570846558px",
+      "color": "#ffffff",
+      "uses": 4,
+      "layers": [
+        "Vector 286"
+      ]
+    },
+    {
+      "width": "1px",
+      "color": "#cccccc",
+      "uses": 4,
+      "layers": [
+        "Content Cards"
+      ]
+    },
+    {
+      "width": "1px",
+      "color": "#78d9e8",
+      "uses": 3,
+      "layers": [
+        "Card 1",
+        "Card 2",
+        "Card 3"
+      ]
+    },
+    {
+      "width": "1px",
+      "color": "#101828",
+      "uses": 3,
+      "layers": [
+        "Vector 68",
+        "Vector 69",
+        "Vector 70"
+      ]
+    },
+    {
+      "width": "0 0 1.25 0px",
+      "color": "#e5e7eb",
+      "uses": 1,
+      "layers": [
+        "Navigation light"
+      ]
+    }
+  ],
+  "corners": [
+    {
+      "radius": "16px",
+      "uses": 13,
+      "layers": [
+        "Container",
+        "Banner Image",
+        "Frame 547",
+        "Frame 549",
+        "Rich Content Blocks",
+        "Content Cards",
+        "System icons"
+      ]
+    },
+    {
+      "radius": "8px",
+      "uses": 10,
+      "layers": [
+        "Buttons",
+        "Card 1",
+        "Card 2",
+        "Card 3",
+        "Button Ribbon"
+      ]
+    },
+    {
+      "radius": "10px",
+      "uses": 5,
+      "layers": [
+        "Buttons"
+      ]
+    }
+  ],
+  "spacing": {
+    "gaps": [
+      {
+        "gap": 8,
+        "uses": 18,
+        "layers": [
+          "Buttons",
+          "P1",
+          "P2",
+          "P3",
+          "Card 1",
+          "Card 2",
+          "Card 3",
+          "Button Ribbon"
+        ]
+      },
+      {
+        "gap": 24,
+        "uses": 13,
+        "layers": [
+          "Frame 5",
+          "Frame 72",
+          "Frame 637",
+          "Frame 638",
+          "Rich Content Blocks",
+          "Content",
+          "Hero Header Titles",
+          "Frame 10"
+        ]
+      },
+      {
+        "gap": 10,
+        "uses": 9,
+        "layers": [
+          "Button",
+          "Frame 547",
+          "Frame 549",
+          "arrow right",
+          "arrow left",
+          "Dots Pages"
+        ]
+      },
+      {
+        "gap": 16,
+        "uses": 9,
+        "layers": [
+          "Container",
+          "Heading + paragrah",
+          "Frame 605",
+          "Frame 46"
+        ]
+      },
+      {
+        "gap": 12,
+        "uses": 5,
+        "layers": [
+          "Content Cards",
+          "Frame 43"
+        ]
+      },
+      {
+        "gap": 20,
+        "uses": 3,
+        "layers": [
+          "Cards",
+          "Frame 536",
+          "Frame 465"
+        ]
+      },
+      {
+        "gap": 48,
+        "uses": 2,
+        "layers": [
+          "Frame 7"
+        ]
+      },
+      {
+        "gap": 80,
+        "uses": 2,
+        "layers": [
+          "Hero Header Titles",
+          "Frame 17"
+        ]
+      },
+      {
+        "gap": 90,
+        "uses": 1,
+        "layers": [
+          "Homepage"
+        ]
+      },
+      {
+        "gap": 494.4140625,
+        "uses": 1,
+        "layers": [
+          "Navigation"
+        ]
+      },
+      {
+        "gap": 31.9921875,
+        "uses": 1,
+        "layers": [
+          "Container"
+        ]
+      },
+      {
+        "gap": 84,
+        "uses": 1,
+        "layers": [
+          "Container"
+        ]
+      },
+      {
+        "gap": 32,
+        "uses": 1,
+        "layers": [
+          "Frame 6"
+        ]
+      },
+      {
+        "gap": 41,
+        "uses": 1,
+        "layers": [
+          "Frame 71"
+        ]
+      },
+      {
+        "gap": 8.196429252624512,
+        "uses": 1,
+        "layers": [
+          "icons"
+        ]
+      },
+      {
+        "gap": -83,
+        "uses": 1,
+        "layers": [
+          "Footer"
+        ]
+      },
+      {
+        "gap": 335,
+        "uses": 1,
+        "layers": [
+          "Frame 50"
+        ]
+      },
+      {
+        "gap": 140,
+        "uses": 1,
+        "layers": [
+          "Frame 694"
+        ]
+      }
+    ],
+    "padding": [
+      {
+        "padding": "8px 10px 8px 10px",
+        "uses": 4,
+        "layers": [
+          "Button"
+        ]
+      },
+      {
+        "padding": "32px 32px 32px 32px",
+        "uses": 4,
+        "layers": [
+          "Frame 10"
+        ]
+      },
+      {
+        "padding": "16px 24px 16px 24px",
+        "uses": 3,
+        "layers": [
+          "Buttons",
+          "Button Ribbon"
+        ]
+      },
+      {
+        "padding": "8px 0px 8px 30px",
+        "uses": 3,
+        "layers": [
+          "Buttons"
+        ]
+      },
+      {
+        "padding": "16px 16px 16px 16px",
+        "uses": 3,
+        "layers": [
+          "Card 1",
+          "Card 2",
+          "Card 3"
+        ]
+      },
+      {
+        "padding": "24px 24px 24px 24px",
+        "uses": 2,
+        "layers": [
+          "Frame 547",
+          "Frame 549"
+        ]
+      },
+      {
+        "padding": "0px 120px 1.25px 120px",
+        "uses": 1,
+        "layers": [
+          "Navigation light"
+        ]
+      },
+      {
+        "padding": "8px 20px 8px 20px",
+        "uses": 1,
+        "layers": [
+          "Buttons"
+        ]
+      },
+      {
+        "padding": "32px 32px 0px 32px",
+        "uses": 1,
+        "layers": [
+          "Container"
+        ]
+      },
+      {
+        "padding": "42px 42px 42px 42px",
+        "uses": 1,
+        "layers": [
+          "Rich Content Blocks"
+        ]
+      },
+      {
+        "padding": "16px 0px 16px 0px",
+        "uses": 1,
+        "layers": [
+          "Dots Pages"
+        ]
+      },
+      {
+        "padding": "40px 0px 40px 0px",
+        "uses": 1,
+        "layers": [
+          "Frame 17"
+        ]
+      },
+      {
+        "padding": "12px 12px 12px 12px",
+        "uses": 1,
+        "layers": [
+          "Hero Header Titles"
+        ]
+      },
+      {
+        "padding": "50px 80px 50px 80px",
+        "uses": 1,
+        "layers": [
+          "Footer"
+        ]
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Buttons",
+      "variant": "Color: Dark mode, Icon: Icon, State: Default",
+      "uses": 5,
+      "layers": [
+        "Buttons"
+      ]
+    },
+    {
+      "name": "Content Cards",
+      "variant": "Desktop: Desktop, Style: White",
+      "uses": 4,
+      "layers": [
+        "Content Cards"
+      ]
+    },
+    {
+      "name": "Buttons",
+      "variant": "Color: No Frame, Icon: NoIcon, State: Default",
+      "uses": 3,
+      "layers": [
+        "Buttons"
+      ]
+    },
+    {
+      "name": "Buttons",
+      "variant": "Color: Gradient, Icon: Icon, State: Default",
+      "uses": 2,
+      "layers": [
+        "Buttons"
+      ]
+    },
+    {
+      "name": "Navigation light",
+      "variant": "Break point: Desktop, State: Default, Selected Link: Default",
+      "uses": 1,
+      "layers": [
+        "Navigation light"
+      ]
+    },
+    {
+      "name": "Cloud logos RGB",
+      "variant": "Direction: Horizontal, Colour: Blue and Black",
+      "uses": 1,
+      "layers": [
+        "Cloud logos RGB"
+      ]
+    },
+    {
+      "name": "Buttons",
+      "variant": "Color: Gradient, Icon: NoIcon, State: Default",
+      "uses": 1,
+      "layers": [
+        "Buttons"
+      ]
+    },
+    {
+      "name": "Hero Header Titles",
+      "variant": "Break point: Desktop, Headers: H1 + P, Color: Dark Blue Gradient",
+      "uses": 1,
+      "layers": [
+        "Hero Header Titles"
+      ]
+    },
+    {
+      "name": "Banner Image",
+      "variant": "Breakpoint: Desktop",
+      "uses": 1,
+      "layers": [
+        "Banner Image"
+      ]
+    },
+    {
+      "name": "Rich Content Blocks",
+      "variant": "Break point: Desktop, Colour: Blue, Cards: 3",
+      "uses": 1,
+      "layers": [
+        "Rich Content Blocks"
+      ]
+    },
+    {
+      "name": "Directional icons",
+      "variant": "Icon: Left arrow, Color: Light Blue, State: Default",
+      "uses": 1,
+      "layers": [
+        "Directional icons"
+      ]
+    },
+    {
+      "name": "Directional icons",
+      "variant": "Icon: Right arrow, Color: Light Blue, State: Default",
+      "uses": 1,
+      "layers": [
+        "Directional icons"
+      ]
+    },
+    {
+      "name": "Button Ribbon",
+      "variant": "Break point: Desktop, Style: Blue, State: Default",
+      "uses": 1,
+      "layers": [
+        "Button Ribbon"
+      ]
+    },
+    {
+      "name": "Hero Header Titles",
+      "variant": "Break point: Desktop, Headers: H2 + P, Color: Dark Blue Gradient",
+      "uses": 1,
+      "layers": [
+        "Hero Header Titles"
+      ]
+    },
+    {
+      "name": "System icons",
+      "variant": "Icons: Ray",
+      "uses": 1,
+      "layers": [
+        "System icons"
+      ]
+    },
+    {
+      "name": "System icons",
+      "variant": "Icons: Shield",
+      "uses": 1,
+      "layers": [
+        "System icons"
+      ]
+    },
+    {
+      "name": "System icons",
+      "variant": "Icons: Planet",
+      "uses": 1,
+      "layers": [
+        "System icons"
+      ]
+    },
+    {
+      "name": "System icons",
+      "variant": "Icons: Data",
+      "uses": 1,
+      "layers": [
+        "System icons"
+      ]
+    },
+    {
+      "name": "Footer",
+      "variant": "Break point: Desktop, Selected Links: Default",
+      "uses": 1,
+      "layers": [
+        "Footer"
+      ]
+    },
+    {
+      "name": "Cloud logos RGB",
+      "variant": "Direction: Horizontal, Colour: White",
+      "uses": 1,
+      "layers": [
+        "Cloud logos RGB"
+      ]
+    }
+  ],
+  "images": [
+    {
+      "layer": "Container",
+      "ref": "e6a02dfaa5dcf0b5dc80eb0a90063d2d3a1fdb7e",
+      "x": 252,
+      "y": 475,
+      "width": 930,
+      "height": 532
+    },
+    {
+      "layer": "Banner Image",
+      "ref": "79dfa617ae0d171d894118407968cd42b2c5d295",
+      "x": 0,
+      "y": 1179,
+      "width": 1440,
+      "height": 488
+    }
+  ],
+  "interactions": [],
+  "namedStyles": [
+    {
+      "name": "Gradients/Primary Button",
+      "kind": "FILL"
+    },
+    {
+      "name": "Neutrals/White",
+      "kind": "FILL"
+    },
+    {
+      "name": "Desktop/Body copy",
+      "kind": "TEXT"
+    },
+    {
+      "name": "Gradients/Titles light mode",
+      "kind": "FILL"
+    },
+    {
+      "name": "Desktop/H1",
+      "kind": "TEXT"
+    },
+    {
+      "name": "Primary/Text Dark Blue",
+      "kind": "FILL"
+    },
+    {
+      "name": "Desktop/Intro",
+      "kind": "TEXT"
+    },
+    {
+      "name": "Expanded Blue Shadow",
+      "kind": "EFFECT"
+    },
+    {
+      "name": "Under - XL Blue Light Shadow",
+      "kind": "EFFECT"
+    },
+    {
+      "name": "Desktop/H2",
+      "kind": "TEXT"
+    },
+    {
+      "name": "Primary/Cloud Blue",
+      "kind": "FILL"
+    },
+    {
+      "name": "Gradients/Titles dark mode",
+      "kind": "FILL"
+    },
+    {
+      "name": "Primary/Light Blue",
+      "kind": "FILL"
+    },
+    {
+      "name": "Desktop/H4",
+      "kind": "TEXT"
+    },
+    {
+      "name": "Neutrals/Neutral Light grey 1",
+      "kind": "FILL"
+    },
+    {
+      "name": "Blue Light Shadow",
+      "kind": "EFFECT"
+    },
+    {
+      "name": "Gradients/Icon bg gradient",
+      "kind": "FILL"
+    }
+  ],
+  "layers": [
+    {
+      "id": "766:21901",
+      "name": "Desktop Wireframe - Homepage",
+      "type": "FRAME",
+      "x": 0,
+      "y": 0,
+      "width": 1440,
+      "height": 5103,
+      "fills": [
+        {
+          "gradient": {
+            "type": "linear",
+            "angle": 164,
+            "stops": [
+              {
+                "color": "#ffffff",
+                "position": 0
+              },
+              {
+                "color": "#eff6ff",
+                "position": 0.5
+              },
+              {
+                "color": "#f0f9ff",
+                "position": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "766:21902",
+      "name": "Homepage",
+      "type": "FRAME",
+      "parent": "766:21901",
+      "x": -3,
+      "y": 0,
+      "width": 1446,
+      "height": 5103.39,
+      "layout": {
+        "direction": "vertical",
+        "gap": 90,
+        "padding": "0px 0px 0px 0px",
+        "crossAlign": "CENTER"
+      }
+    },
+    {
+      "id": "766:21903",
+      "name": "Navigation light",
+      "type": "INSTANCE",
+      "parent": "766:21902",
+      "x": -3,
+      "y": 0,
+      "width": 1446,
+      "height": 65,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokes": [
+        {
+          "color": "#e5e7eb"
+        }
+      ],
+      "strokeWidth": "0 0 1.25 0",
+      "strokeAlign": "INSIDE",
+      "layout": {
+        "direction": "vertical",
+        "gap": 0,
+        "padding": "0px 120px 1.25px 120px"
+      },
+      "component": {
+        "name": "Navigation light",
+        "variant": "Break point: Desktop, State: Default, Selected Link: Default"
+      }
+    },
+    {
+      "id": "I766:21903;131:5484",
+      "name": "Navigation",
+      "type": "FRAME",
+      "parent": "766:21903",
+      "x": 117,
+      "y": 0,
+      "width": 1206,
+      "height": 63.98,
+      "layout": {
+        "direction": "horizontal",
+        "gap": 494.4140625,
+        "padding": "0px 0px 0px 0px",
+        "align": "SPACE_BETWEEN",
+        "crossAlign": "CENTER"
+      }
+    },
+    {
+      "id": "I766:21903;1202:21043",
+      "name": "Cloud logos RGB",
+      "type": "INSTANCE",
+      "parent": "I766:21903;131:5484",
+      "x": 117,
+      "y": 8.99,
+      "width": 143.75,
+      "height": 46,
+      "component": {
+        "name": "Cloud logos RGB",
+        "variant": "Direction: Horizontal, Colour: Blue and Black"
+      }
+    },
+    {
+      "id": "I766:21903;1202:21043;100:3436",
+      "name": "Group",
+      "type": "GROUP",
+      "parent": "I766:21903;1202:21043",
+      "x": 117.82,
+      "y": 10.4,
+      "width": 142.12,
+      "height": 43.19
+    },
+    {
+      "id": "I766:21903;1202:21043;100:3437",
+      "name": "Group",
+      "type": "GROUP",
+      "parent": "I766:21903;1202:21043;100:3436",
+      "x": 182.16,
+      "y": 42.13,
+      "width": 69.53,
+      "height": 5.51
+    },
+    {
+      "id": "I766:21903;1202:21043;100:3438",
+      "name": "Group",
+      "type": "GROUP",
+      "parent": "I766:21903;1202:21043;100:3437",
+      "x": 182.16,
+      "y": 42.13,
+      "width": 69.53,
+      "height": 5.51
+    },
+    {
+      "id": "I766:21903;1202:21043;100:3439",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21903;1202:21043;100:3438",
+      "x": 182.16,
+      "y": 42.13,
+      "width": 4.28,
+      "height": 5.51,
+      "fills": [
+        {
+          "color": "#333333"
+        }
+      ]
+    },
+    {
+      "id": "I766:21903;1202:21043;100:3440",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21903;1202:21043;100:3438",
+      "x": 187.02,
+      "y": 42.14,
+      "width": 5.05,
+      "height": 5.51,
+      "fills": [
+        {
+          "color": "#333333"
+        }
+      ]
+    },
+    {
+      "id": "I766:21903;1202:21043;100:3441",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21903;1202:21043;100:3438",
+      "x": 192.95,
+      "y": 42.18,
+      "width": 3.33,
+      "height": 5.41,
+      "fills": [
+        {
+          "color": "#333333"
+        }
+      ]
+    },
+    {
+      "id": "I766:21903;1202:21043;100:3442",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21903;1202:21043;100:3438",
+      "x": 196.65,
+      "y": 42.18,
+      "width": 3.75,
+      "height": 5.41,
+      "fills": [
+        {
+          "color": "#333333"
+        }
+      ]
+    },
+    {
+      "id": "I766:21903;1202:21043;100:3443",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21903;1202:21043;100:3438",
+      "x": 200.73,
+      "y": 42.18,
+      "width": 7.39,
+      "height": 5.41,
+      "fills": [
+        {
+          "color": "#333333"
+        }
+      ]
+    },
+    {
+      "id": "I766:21903;1202:21043;100:3444",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21903;1202:21043;100:3438",
+      "x": 208.04,
+      "y": 42.18,
+      "width": 5.05,
+      "height": 5.41,
+      "fills": [
+        {
+          "color": "#333333"
+        }
+      ]
+    },
+    {
+      "id": "I766:21903;1202:21043;100:3445",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21903;1202:21043;100:3438",
+      "x": 213.78,
+      "y": 42.18,
+      "width": 4.24,
+      "height": 5.41,
+      "fills": [
+        {
+          "color": "#333333"
+        }
+      ]
+    },
+    {
+      "id": "I766:21903;1202:21043;100:3446",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21903;1202:21043;100:3438",
+      "x": 218.91,
+      "y": 42.18,
+      "width": 3.55,
+      "height": 5.41,
+      "fills": [
+        {
+          "color": "#333333"
+        }
+      ]
+    },
+    {
+      "id": "I766:21903;1202:21043;100:3447",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21903;1202:21043;100:3438",
+      "x": 225.2,
+      "y": 42.13,
+      "width": 5.03,
+      "height": 5.51,
+      "fills": [
+        {
+          "color": "#333333"
+        }
+      ]
+    },
+    {
+      "id": "I766:21903;1202:21043;100:3448",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21903;1202:21043;100:3438",
+      "x": 231.1,
+      "y": 42.18,
+      "width": 4.24,
+      "height": 5.41,
+      "fills": [
+        {
+          "color": "#333333"
+        }
+      ]
+    },
+    {
+      "id": "I766:21903;1202:21043;100:3449",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21903;1202:21043;100:3438",
+      "x": 235.99,
+      "y": 42.14,
+      "width": 5.05,
+      "height": 5.51,
+      "fills": [
+        {
+          "color": "#333333"
+        }
+      ]
+    },
+    {
+      "id": "I766:21903;1202:21043;100:3450",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21903;1202:21043;100:3438",
+      "x": 241.84,
+      "y": 42.18,
+      "width": 4.58,
+      "height": 5.46,
+      "fills": [
+        {
+          "color": "#333333"
+        }
+      ]
+    },
+    {
+      "id": "I766:21903;1202:21043;100:3451",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21903;1202:21043;100:3438",
+      "x": 247.42,
+      "y": 42.18,
+      "width": 4.26,
+      "height": 5.41,
+      "fills": [
+        {
+          "color": "#333333"
+        }
+      ]
+    },
+    {
+      "id": "I766:21903;1202:21043;100:3452",
+      "name": "Group",
+      "type": "GROUP",
+      "parent": "I766:21903;1202:21043;100:3436",
+      "x": 181.88,
+      "y": 18.46,
+      "width": 69.46,
+      "height": 19.63
+    },
+    {
+      "id": "I766:21903;1202:21043;100:3453",
+      "name": "Group",
+      "type": "GROUP",
+      "parent": "I766:21903;1202:21043;100:3452",
+      "x": 181.88,
+      "y": 18.46,
+      "width": 69.46,
+      "height": 19.63
+    },
+    {
+      "id": "I766:21903;1202:21043;100:3454",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21903;1202:21043;100:3453",
+      "x": 181.88,
+      "y": 22.92,
+      "width": 13.34,
+      "height": 15.13,
+      "fills": [
+        {
+          "color": "#333333"
+        }
+      ]
+    },
+    {
+      "id": "I766:21903;1202:21043;100:3455",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21903;1202:21043;100:3453",
+      "x": 198.41,
+      "y": 18.46,
+      "width": 2.81,
+      "height": 19.3,
+      "fills": [
+        {
+          "color": "#333333"
+        }
+      ]
+    },
+    {
+      "id": "I766:21903;1202:21043;100:3456",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21903;1202:21043;100:3453",
+      "x": 204.01,
+      "y": 22.92,
+      "width": 14.4,
+      "height": 15.18,
+      "fills": [
+        {
+          "color": "#333333"
+        }
+      ]
+    },
+    {
+      "id": "I766:21903;1202:21043;100:3457",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21903;1202:21043;100:3453",
+      "x": 220.9,
+      "y": 23.2,
+      "width": 13.18,
+      "height": 14.82,
+      "fills": [
+        {
+          "color": "#333333"
+        }
+      ]
+    },
+    {
+      "id": "I766:21903;1202:21043;100:3458",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21903;1202:21043;100:3453",
+      "x": 236.99,
+      "y": 18.46,
+      "width": 14.35,
+      "height": 19.63,
+      "fills": [
+        {
+          "color": "#333333"
+        }
+      ]
+    },
+    {
+      "id": "I766:21903;1202:21043;100:3459",
+      "name": "Group",
+      "type": "GROUP",
+      "parent": "I766:21903;1202:21043;100:3436",
+      "x": 252.71,
+      "y": 16.42,
+      "width": 7.22,
+      "height": 3.16
+    },
+    {
+      "id": "I766:21903;1202:21043;100:3460",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21903;1202:21043;100:3459",
+      "x": 252.71,
+      "y": 16.42,
+      "width": 7.22,
+      "height": 3.16,
+      "fills": [
+        {
+          "color": "#333333"
+        }
+      ]
+    },
+    {
+      "id": "I766:21903;1202:21043;100:3461",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21903;1202:21043;100:3436",
+      "x": 117.82,
+      "y": 10.4,
+      "width": 57.56,
+      "height": 43.19,
+      "fills": [
+        {
+          "color": "#0346da"
+        }
+      ]
+    },
+    {
+      "id": "I766:21903;131:5486",
+      "name": "Container",
+      "type": "FRAME",
+      "parent": "I766:21903;131:5484",
+      "x": 713.03,
+      "y": 11.99,
+      "width": 609.97,
+      "height": 40,
+      "layout": {
+        "direction": "horizontal",
+        "gap": 31.9921875,
+        "padding": "0px 0px 0px 0px",
+        "crossAlign": "CENTER"
+      }
+    },
+    {
+      "id": "I766:21903;131:5487",
+      "name": "Button",
+      "type": "FRAME",
+      "parent": "I766:21903;131:5486",
+      "x": 713.03,
+      "y": 11.99,
+      "width": 87,
+      "height": 40,
+      "layout": {
+        "direction": "horizontal",
+        "gap": 10,
+        "padding": "8px 10px 8px 10px",
+        "align": "CENTER",
+        "crossAlign": "CENTER"
+      }
+    },
+    {
+      "id": "I766:21903;131:5488",
+      "name": "About us",
+      "type": "TEXT",
+      "parent": "I766:21903;131:5487",
+      "x": 723.03,
+      "y": 19.99,
+      "width": 67,
+      "height": 24,
+      "fills": [
+        {
+          "color": "#4a5565"
+        }
+      ],
+      "text": "About us",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "WIDTH_AND_HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 24,
+        "lineHeightPercent": 127.65958404541016,
+        "lineHeightPercentFontSize": 150,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I766:21903;131:5489",
+      "name": "Button",
+      "type": "FRAME",
+      "parent": "I766:21903;131:5486",
+      "x": 832.02,
+      "y": 11.99,
+      "width": 134,
+      "height": 40,
+      "layout": {
+        "direction": "horizontal",
+        "gap": 10,
+        "padding": "8px 10px 8px 10px",
+        "align": "CENTER",
+        "crossAlign": "CENTER"
+      }
+    },
+    {
+      "id": "I766:21903;131:5490",
+      "name": "Our businesses",
+      "type": "TEXT",
+      "parent": "I766:21903;131:5489",
+      "x": 842.02,
+      "y": 19.99,
+      "width": 114,
+      "height": 24,
+      "fills": [
+        {
+          "color": "#4a5565"
+        }
+      ],
+      "text": "Our businesses",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "WIDTH_AND_HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 24,
+        "lineHeightPercent": 127.65958404541016,
+        "lineHeightPercentFontSize": 150,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I766:21903;131:5493",
+      "name": "Button",
+      "type": "FRAME",
+      "parent": "I766:21903;131:5486",
+      "x": 998.02,
+      "y": 11.99,
+      "width": 62,
+      "height": 40,
+      "layout": {
+        "direction": "horizontal",
+        "gap": 10,
+        "padding": "8px 10px 8px 10px",
+        "align": "CENTER",
+        "crossAlign": "CENTER"
+      }
+    },
+    {
+      "id": "I766:21903;131:5494",
+      "name": "News",
+      "type": "TEXT",
+      "parent": "I766:21903;131:5493",
+      "x": 1008.02,
+      "y": 19.99,
+      "width": 42,
+      "height": 24,
+      "fills": [
+        {
+          "color": "#4a5565"
+        }
+      ],
+      "text": "News",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "WIDTH_AND_HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 24,
+        "lineHeightPercent": 127.65958404541016,
+        "lineHeightPercentFontSize": 150,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I766:21903;131:5497",
+      "name": "Button",
+      "type": "FRAME",
+      "parent": "I766:21903;131:5486",
+      "x": 1092.01,
+      "y": 11.99,
+      "width": 79,
+      "height": 40,
+      "layout": {
+        "direction": "horizontal",
+        "gap": 10,
+        "padding": "8px 10px 8px 10px",
+        "align": "CENTER",
+        "crossAlign": "CENTER"
+      }
+    },
+    {
+      "id": "I766:21903;131:5498",
+      "name": "Careers",
+      "type": "TEXT",
+      "parent": "I766:21903;131:5497",
+      "x": 1102.01,
+      "y": 19.99,
+      "width": 59,
+      "height": 24,
+      "fills": [
+        {
+          "color": "#4a5565"
+        }
+      ],
+      "text": "Careers",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "WIDTH_AND_HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 24,
+        "lineHeightPercent": 127.65958404541016,
+        "lineHeightPercentFontSize": 150,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I766:21903;2348:11351",
+      "name": "Buttons",
+      "type": "INSTANCE",
+      "parent": "I766:21903;131:5486",
+      "x": 1203,
+      "y": 11.99,
+      "width": 120,
+      "height": 40,
+      "fills": [
+        {
+          "gradient": {
+            "type": "linear",
+            "angle": 90,
+            "stops": [
+              {
+                "color": "#161d70",
+                "position": 0
+              },
+              {
+                "color": "#155dfc",
+                "position": 1
+              }
+            ]
+          }
+        }
+      ],
+      "cornerRadius": "8px",
+      "layout": {
+        "direction": "horizontal",
+        "gap": 8,
+        "padding": "8px 20px 8px 20px",
+        "align": "CENTER",
+        "crossAlign": "CENTER"
+      },
+      "component": {
+        "name": "Buttons",
+        "variant": "Color: Gradient, Icon: NoIcon, State: Default"
+      },
+      "variables": [
+        "rectangleCornerRadii"
+      ]
+    },
+    {
+      "id": "I766:21903;2348:11351;863:31643",
+      "name": "Build, deploy, and scale applications with unprece",
+      "type": "TEXT",
+      "parent": "I766:21903;2348:11351",
+      "x": 1223,
+      "y": 19.99,
+      "width": 80,
+      "height": 24,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "text": "Contact us",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "WIDTH_AND_HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 24,
+        "lineHeightPercent": 127.65958404541016,
+        "lineHeightPercentFontSize": 150,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "766:21904",
+      "name": "Component Hero",
+      "type": "FRAME",
+      "parent": "766:21902",
+      "x": -3,
+      "y": 155,
+      "width": 1446,
+      "height": 934
+    },
+    {
+      "id": "766:21905",
+      "name": "Frame 56",
+      "type": "FRAME",
+      "parent": "766:21904",
+      "x": 172,
+      "y": 827,
+      "width": 1090,
+      "height": 346
+    },
+    {
+      "id": "766:21906",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "766:21905",
+      "x": 172.5,
+      "y": 827.4,
+      "width": 1089.98,
+      "height": 874.83,
+      "fills": [
+        {
+          "gradient": {
+            "type": "linear",
+            "angle": 180,
+            "stops": [
+              {
+                "color": "#0345d9 0%",
+                "position": 0
+              },
+              {
+                "color": "#0345d9",
+                "position": 0.28
+              },
+              {
+                "color": "#0345d9",
+                "position": 0.74
+              },
+              {
+                "color": "#0345d9 0%",
+                "position": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "766:21907",
+      "name": "Container",
+      "type": "FRAME",
+      "parent": "766:21904",
+      "x": -3,
+      "y": 155,
+      "width": 1440,
+      "height": 852,
+      "layout": {
+        "direction": "vertical",
+        "gap": 84,
+        "padding": "0px 0px 0px 0px",
+        "crossAlign": "CENTER"
+      }
+    },
+    {
+      "id": "766:21908",
+      "name": "Frame 7",
+      "type": "FRAME",
+      "parent": "766:21907",
+      "x": -3,
+      "y": 155,
+      "width": 1440,
+      "height": 236,
+      "layout": {
+        "direction": "vertical",
+        "gap": 48,
+        "padding": "0px 0px 0px 0px",
+        "align": "CENTER",
+        "crossAlign": "CENTER"
+      }
+    },
+    {
+      "id": "766:21909",
+      "name": "Hero Header Titles",
+      "type": "INSTANCE",
+      "parent": "766:21908",
+      "x": -3,
+      "y": 155,
+      "width": 1440,
+      "height": 236,
+      "layout": {
+        "direction": "vertical",
+        "gap": 80,
+        "padding": "0px 0px 0px 0px",
+        "crossAlign": "CENTER"
+      },
+      "component": {
+        "name": "Hero Header Titles",
+        "variant": "Break point: Desktop, Headers: H1 + P, Color: Dark Blue Gradient"
+      },
+      "variables": [
+        "itemSpacing"
+      ]
+    },
+    {
+      "id": "I766:21909;518:7245",
+      "name": "Frame 7",
+      "type": "FRAME",
+      "parent": "766:21909",
+      "x": -3,
+      "y": 155,
+      "width": 1440,
+      "height": 236,
+      "layout": {
+        "direction": "vertical",
+        "gap": 48,
+        "padding": "0px 0px 0px 0px",
+        "align": "CENTER",
+        "crossAlign": "CENTER"
+      },
+      "variables": [
+        "itemSpacing"
+      ]
+    },
+    {
+      "id": "I766:21909;518:7246",
+      "name": "Frame 6",
+      "type": "FRAME",
+      "parent": "I766:21909;518:7245",
+      "x": -3,
+      "y": 155,
+      "width": 1440,
+      "height": 236,
+      "layout": {
+        "direction": "vertical",
+        "gap": 32,
+        "padding": "0px 0px 0px 0px",
+        "align": "CENTER",
+        "crossAlign": "CENTER"
+      }
+    },
+    {
+      "id": "I766:21909;518:7250",
+      "name": "Frame 5",
+      "type": "FRAME",
+      "parent": "I766:21909;518:7246",
+      "x": -3,
+      "y": 155,
+      "width": 1440,
+      "height": 236,
+      "layout": {
+        "direction": "vertical",
+        "gap": 24,
+        "padding": "0px 0px 0px 0px",
+        "align": "CENTER",
+        "crossAlign": "CENTER"
+      }
+    },
+    {
+      "id": "I766:21909;518:7251",
+      "name": "Lorem Ipsum dolor",
+      "type": "TEXT",
+      "parent": "I766:21909;518:7250",
+      "x": 130,
+      "y": 155,
+      "width": 1174,
+      "height": 100,
+      "fills": [
+        {
+          "gradient": {
+            "type": "linear",
+            "angle": 96,
+            "stops": [
+              {
+                "color": "#161d70",
+                "position": 0
+              },
+              {
+                "color": "#0345d9",
+                "position": 0.7
+              }
+            ]
+          }
+        }
+      ],
+      "text": "Let’s win together",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Medium",
+        "fontStyle": "Medium",
+        "fontWeight": 500,
+        "textAutoResize": "HEIGHT",
+        "fontSize": 96,
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 100,
+        "lineHeightPercent": 88.6524887084961,
+        "lineHeightPercentFontSize": 104.16666412353516,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I766:21909;518:7252",
+      "name": "Build, deploy, and scale applications with unprece",
+      "type": "TEXT",
+      "parent": "I766:21909;518:7250",
+      "x": 349,
+      "y": 279,
+      "width": 736,
+      "height": 112,
+      "fills": [
+        {
+          "color": "#101828"
+        }
+      ],
+      "text": "Our software solutions drive transformation and innovation across global enterprises. Through our portfolio, Cloud Software Group enables customers to succeed, partners to grow, investors to realize long-term value, and employees to make an impact that matters.",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "HEIGHT",
+        "fontSize": 20,
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 28,
+        "lineHeightPercent": 119.14893341064453,
+        "lineHeightPercentFontSize": 140,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "766:21911",
+      "name": "Container",
+      "type": "FRAME",
+      "parent": "766:21907",
+      "x": 252,
+      "y": 475,
+      "width": 930,
+      "height": 532,
+      "fills": [
+        {
+          "image": "e6a02dfaa5dcf0b5dc80eb0a90063d2d3a1fdb7e"
+        }
+      ],
+      "cornerRadius": "16px",
+      "effects": [
+        {
+          "type": "drop shadow",
+          "value": "0px 8px 10px -6px #000000 10%"
+        },
+        {
+          "type": "drop shadow",
+          "value": "0px 20px 25px -5px #000000 10%"
+        },
+        {
+          "type": "drop shadow",
+          "value": "26px -31px 105.7px 0px #bedbff"
+        },
+        {
+          "type": "drop shadow",
+          "value": "-26px 38px 105.7px 0px #bedbff"
+        }
+      ],
+      "layout": {
+        "direction": "vertical",
+        "gap": 0,
+        "padding": "32px 32px 0px 32px"
+      }
+    },
+    {
+      "id": "766:21934",
+      "name": "Who we are / what we do",
+      "type": "FRAME",
+      "parent": "766:21902",
+      "x": 0,
+      "y": 1179,
+      "width": 1440,
+      "height": 952
+    },
+    {
+      "id": "1342:7361",
+      "name": "Banner Image",
+      "type": "INSTANCE",
+      "parent": "766:21934",
+      "x": 0,
+      "y": 1179,
+      "width": 1440,
+      "height": 488,
+      "fills": [
+        {
+          "image": "79dfa617ae0d171d894118407968cd42b2c5d295"
+        }
+      ],
+      "cornerRadius": "16px",
+      "effects": [
+        {
+          "type": "drop shadow",
+          "value": "0px 120px 65.4px 0px #bedbff 30%"
+        }
+      ],
+      "component": {
+        "name": "Banner Image",
+        "variant": "Breakpoint: Desktop"
+      },
+      "variables": [
+        "rectangleCornerRadii"
+      ]
+    },
+    {
+      "id": "766:21944",
+      "name": "Frame 547",
+      "type": "FRAME",
+      "parent": "766:21934",
+      "x": 79,
+      "y": 1579,
+      "width": 629,
+      "height": 468,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "cornerRadius": "16px",
+      "layout": {
+        "direction": "vertical",
+        "gap": 10,
+        "padding": "24px 24px 24px 24px",
+        "align": "SPACE_BETWEEN"
+      }
+    },
+    {
+      "id": "766:21945",
+      "name": "Frame 72",
+      "type": "FRAME",
+      "parent": "766:21944",
+      "x": 103,
+      "y": 1603,
+      "width": 581,
+      "height": 420,
+      "layout": {
+        "direction": "vertical",
+        "gap": 24,
+        "padding": "0px 0px 0px 0px",
+        "align": "SPACE_BETWEEN"
+      }
+    },
+    {
+      "id": "766:21946",
+      "name": "Frame 637",
+      "type": "FRAME",
+      "parent": "766:21945",
+      "x": 103,
+      "y": 1603,
+      "width": 581,
+      "height": 228,
+      "layout": {
+        "direction": "vertical",
+        "gap": 24,
+        "padding": "0px 0px 0px 0px"
+      }
+    },
+    {
+      "id": "766:21947",
+      "name": "Who we are",
+      "type": "TEXT",
+      "parent": "766:21946",
+      "x": 103,
+      "y": 1603,
+      "width": 581,
+      "height": 64,
+      "fills": [
+        {
+          "gradient": {
+            "type": "linear",
+            "angle": 90,
+            "stops": [
+              {
+                "color": "#161d70",
+                "position": 0
+              },
+              {
+                "color": "#0345d9",
+                "position": 0.93
+              }
+            ]
+          }
+        }
+      ],
+      "text": "Who we are",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Medium",
+        "fontStyle": "Medium",
+        "fontWeight": 500,
+        "textAutoResize": "HEIGHT",
+        "fontSize": 60,
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 64,
+        "lineHeightPercent": 90.78013610839844,
+        "lineHeightPercentFontSize": 106.66666412353516,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "766:21948",
+      "name": "Cloud Software Group is the parent organization of multiple key brands, including Citrix®, TIBCO®, Spotfire®, Jaspersoft",
+      "type": "TEXT",
+      "parent": "766:21946",
+      "x": 103,
+      "y": 1691,
+      "width": 581,
+      "height": 140,
+      "fills": [
+        {
+          "color": "#101828"
+        }
+      ],
+      "text": "Cloud Software Group is the parent organization of multiple key brands, including Citrix®, TIBCO®, Spotfire®, Jaspersoft™, ibi™, Arctera™, and InfoScale®. Each brand operates as an independent business, maintaining its primary focus with support from Cloud Software Group’s shared services.",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "HEIGHT",
+        "fontSize": 20,
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 28,
+        "lineHeightPercent": 119.14893341064453,
+        "lineHeightPercentFontSize": 140,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "872:23225",
+      "name": "Buttons",
+      "type": "INSTANCE",
+      "parent": "766:21945",
+      "x": 103,
+      "y": 1967,
+      "width": 143,
+      "height": 56,
+      "fills": [
+        {
+          "gradient": {
+            "type": "linear",
+            "angle": 90,
+            "stops": [
+              {
+                "color": "#161d70",
+                "position": 0
+              },
+              {
+                "color": "#155dfc",
+                "position": 1
+              }
+            ]
+          }
+        }
+      ],
+      "cornerRadius": "8px",
+      "layout": {
+        "direction": "horizontal",
+        "gap": 8,
+        "padding": "16px 24px 16px 24px",
+        "align": "CENTER",
+        "crossAlign": "CENTER"
+      },
+      "component": {
+        "name": "Buttons",
+        "variant": "Color: Gradient, Icon: Icon, State: Default"
+      },
+      "variables": [
+        "rectangleCornerRadii"
+      ]
+    },
+    {
+      "id": "I872:23225;868:21558",
+      "name": "Build, deploy, and scale applications with unprece",
+      "type": "TEXT",
+      "parent": "872:23225",
+      "x": 127,
+      "y": 1983,
+      "width": 67,
+      "height": 24,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "text": "About us",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "WIDTH_AND_HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 24,
+        "lineHeightPercent": 127.65958404541016,
+        "lineHeightPercentFontSize": 150,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I872:23225;868:21559",
+      "name": "Icon",
+      "type": "FRAME",
+      "parent": "872:23225",
+      "x": 202,
+      "y": 1985,
+      "width": 20,
+      "height": 20
+    },
+    {
+      "id": "I872:23225;868:21560",
+      "name": "Group 3",
+      "type": "GROUP",
+      "parent": "I872:23225;868:21559",
+      "x": 205.31,
+      "y": 1989,
+      "width": 11.67,
+      "height": 11.67,
+      "variables": [
+        "visible"
+      ]
+    },
+    {
+      "id": "I872:23225;868:21561",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I872:23225;868:21560",
+      "x": 205.31,
+      "y": 1994.83,
+      "width": 11.67,
+      "height": 0,
+      "strokes": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokeWidth": "1.6666666269302368",
+      "strokeAlign": "CENTER"
+    },
+    {
+      "id": "I872:23225;868:21562",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I872:23225;868:21560",
+      "x": 211.15,
+      "y": 1989,
+      "width": 5.83,
+      "height": 11.67,
+      "strokes": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokeWidth": "1.6666666269302368",
+      "strokeAlign": "CENTER"
+    },
+    {
+      "id": "766:21950",
+      "name": "Frame 549",
+      "type": "FRAME",
+      "parent": "766:21934",
+      "x": 729,
+      "y": 1579,
+      "width": 630,
+      "height": 468,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "cornerRadius": "16px",
+      "layout": {
+        "direction": "vertical",
+        "gap": 10,
+        "padding": "24px 24px 24px 24px",
+        "align": "SPACE_BETWEEN"
+      }
+    },
+    {
+      "id": "766:21951",
+      "name": "Frame 72",
+      "type": "FRAME",
+      "parent": "766:21950",
+      "x": 753,
+      "y": 1603,
+      "width": 582,
+      "height": 420,
+      "layout": {
+        "direction": "vertical",
+        "gap": 24,
+        "padding": "0px 0px 0px 0px",
+        "align": "SPACE_BETWEEN"
+      }
+    },
+    {
+      "id": "766:21952",
+      "name": "Frame 638",
+      "type": "FRAME",
+      "parent": "766:21951",
+      "x": 753,
+      "y": 1603,
+      "width": 582,
+      "height": 340,
+      "layout": {
+        "direction": "vertical",
+        "gap": 24,
+        "padding": "0px 0px 0px 0px"
+      }
+    },
+    {
+      "id": "766:21953",
+      "name": "What we do",
+      "type": "TEXT",
+      "parent": "766:21952",
+      "x": 753,
+      "y": 1603,
+      "width": 582,
+      "height": 64,
+      "fills": [
+        {
+          "gradient": {
+            "type": "linear",
+            "angle": 90,
+            "stops": [
+              {
+                "color": "#161d70",
+                "position": 0
+              },
+              {
+                "color": "#0345d9",
+                "position": 0.93
+              }
+            ]
+          }
+        }
+      ],
+      "text": "What we do\r",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Medium",
+        "fontStyle": "Medium",
+        "fontWeight": 500,
+        "textAutoResize": "HEIGHT",
+        "fontSize": 60,
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 64,
+        "lineHeightPercent": 90.78013610839844,
+        "lineHeightPercentFontSize": 106.66666412353516,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "766:21954",
+      "name": "Frame 71",
+      "type": "FRAME",
+      "parent": "766:21952",
+      "x": 753,
+      "y": 1691,
+      "width": 582,
+      "height": 252,
+      "layout": {
+        "direction": "horizontal",
+        "gap": 41,
+        "padding": "0px 0px 0px 0px",
+        "crossAlign": "CENTER"
+      }
+    },
+    {
+      "id": "766:21955",
+      "name": "Our businesses provide mission-critical platforms that global enterprises across industries like finance, healthcare, an",
+      "type": "TEXT",
+      "parent": "766:21954",
+      "x": 753,
+      "y": 1691,
+      "width": 582,
+      "height": 252,
+      "fills": [
+        {
+          "color": "#101828"
+        }
+      ],
+      "text": "Our businesses provide mission-critical platforms that global enterprises across industries like finance, healthcare, and transportation ​​​​use every day to run their operations.\n  \nWe deliver a broad range of solutions—including secure application delivery, automation, collaboration, data management, and advanced analytics—to help enterprises ​​​​modernize, improve operational efficiency and resilience, and innovate with speed and confidence.  ",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "HEIGHT",
+        "fontSize": 20,
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 28,
+        "lineHeightPercent": 119.14893341064453,
+        "lineHeightPercentFontSize": 140,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "872:23241",
+      "name": "Buttons",
+      "type": "INSTANCE",
+      "parent": "766:21951",
+      "x": 753,
+      "y": 1967,
+      "width": 190,
+      "height": 56,
+      "fills": [
+        {
+          "gradient": {
+            "type": "linear",
+            "angle": 90,
+            "stops": [
+              {
+                "color": "#161d70",
+                "position": 0
+              },
+              {
+                "color": "#155dfc",
+                "position": 1
+              }
+            ]
+          }
+        }
+      ],
+      "cornerRadius": "8px",
+      "layout": {
+        "direction": "horizontal",
+        "gap": 8,
+        "padding": "16px 24px 16px 24px",
+        "align": "CENTER",
+        "crossAlign": "CENTER"
+      },
+      "component": {
+        "name": "Buttons",
+        "variant": "Color: Gradient, Icon: Icon, State: Default"
+      },
+      "variables": [
+        "rectangleCornerRadii"
+      ]
+    },
+    {
+      "id": "I872:23241;868:21558",
+      "name": "Build, deploy, and scale applications with unprece",
+      "type": "TEXT",
+      "parent": "872:23241",
+      "x": 777,
+      "y": 1983,
+      "width": 114,
+      "height": 24,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "text": "Our businesses",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "WIDTH_AND_HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 24,
+        "lineHeightPercent": 127.65958404541016,
+        "lineHeightPercentFontSize": 150,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I872:23241;868:21559",
+      "name": "Icon",
+      "type": "FRAME",
+      "parent": "872:23241",
+      "x": 899,
+      "y": 1985,
+      "width": 20,
+      "height": 20
+    },
+    {
+      "id": "I872:23241;868:21560",
+      "name": "Group 3",
+      "type": "GROUP",
+      "parent": "I872:23241;868:21559",
+      "x": 902.31,
+      "y": 1989,
+      "width": 11.67,
+      "height": 11.67,
+      "variables": [
+        "visible"
+      ]
+    },
+    {
+      "id": "I872:23241;868:21561",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I872:23241;868:21560",
+      "x": 902.31,
+      "y": 1994.83,
+      "width": 11.67,
+      "height": 0,
+      "strokes": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokeWidth": "1.6666666269302368",
+      "strokeAlign": "CENTER"
+    },
+    {
+      "id": "I872:23241;868:21562",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I872:23241;868:21560",
+      "x": 908.15,
+      "y": 1989,
+      "width": 5.83,
+      "height": 11.67,
+      "strokes": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokeWidth": "1.6666666269302368",
+      "strokeAlign": "CENTER"
+    },
+    {
+      "id": "1398:17201",
+      "name": "Rich Content Blocks",
+      "type": "INSTANCE",
+      "parent": "766:21902",
+      "x": 79.5,
+      "y": 2221,
+      "width": 1281,
+      "height": 884.54,
+      "fills": [
+        {
+          "color": "#0345d9"
+        }
+      ],
+      "cornerRadius": "16px",
+      "effects": [
+        {
+          "type": "drop shadow",
+          "value": "0px 8px 10px -6px #000000 10%"
+        },
+        {
+          "type": "drop shadow",
+          "value": "0px 20px 25px -5px #000000 10%"
+        },
+        {
+          "type": "drop shadow",
+          "value": "26px -31px 105.7px 0px #bedbff"
+        },
+        {
+          "type": "drop shadow",
+          "value": "-26px 38px 105.7px 0px #bedbff"
+        }
+      ],
+      "layout": {
+        "direction": "vertical",
+        "gap": 24,
+        "padding": "42px 42px 42px 42px",
+        "align": "MAX"
+      },
+      "component": {
+        "name": "Rich Content Blocks",
+        "variant": "Break point: Desktop, Colour: Blue, Cards: 3"
+      },
+      "variables": [
+        "rectangleCornerRadii"
+      ]
+    },
+    {
+      "id": "I1398:17201;959:13839",
+      "name": "Content",
+      "type": "FRAME",
+      "parent": "1398:17201",
+      "x": 121.5,
+      "y": 2263,
+      "width": 1197,
+      "height": 732,
+      "layout": {
+        "direction": "horizontal",
+        "gap": 24,
+        "padding": "0px 0px 0px 0px",
+        "crossAlign": "MAX"
+      },
+      "variables": [
+        "itemSpacing"
+      ]
+    },
+    {
+      "id": "I1398:17201;959:13449",
+      "name": "Content",
+      "type": "FRAME",
+      "parent": "I1398:17201;959:13839",
+      "x": 121.5,
+      "y": 2263,
+      "width": 1197,
+      "height": 732,
+      "layout": {
+        "direction": "vertical",
+        "gap": 24,
+        "padding": "0px 0px 0px 0px"
+      },
+      "variables": [
+        "itemSpacing"
+      ]
+    },
+    {
+      "id": "I1398:17201;543:11544",
+      "name": "Header",
+      "type": "TEXT",
+      "parent": "I1398:17201;959:13449",
+      "x": 121.5,
+      "y": 2263,
+      "width": 1197,
+      "height": 64,
+      "fills": [
+        {
+          "gradient": {
+            "type": "linear",
+            "angle": 90,
+            "stops": [
+              {
+                "color": "#ffffff",
+                "position": 0
+              },
+              {
+                "color": "#78d9e8",
+                "position": 1
+              }
+            ]
+          }
+        }
+      ],
+      "text": "Why enterprises trust us ",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Medium",
+        "fontStyle": "Medium",
+        "fontWeight": 500,
+        "textAutoResize": "HEIGHT",
+        "fontSize": 60,
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 64,
+        "lineHeightPercent": 90.78013610839844,
+        "lineHeightPercentFontSize": 106.66666412353516,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I1398:17201;1398:14257",
+      "name": "P1",
+      "type": "FRAME",
+      "parent": "I1398:17201;959:13449",
+      "x": 121.5,
+      "y": 2351,
+      "width": 794,
+      "height": 116,
+      "layout": {
+        "direction": "vertical",
+        "gap": 8,
+        "padding": "0px 0px 0px 0px"
+      }
+    },
+    {
+      "id": "I1398:17201;1398:14259",
+      "name": "Join the world's most innovative companies already",
+      "type": "TEXT",
+      "parent": "I1398:17201;1398:14257",
+      "x": 121.5,
+      "y": 2351,
+      "width": 760,
+      "height": 72,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "text": "A global bank uses our integration and intelligent automation platforms to digitize end​​‑​​to​​‑​​end processes, gain real​​‑​​time visibility across financial operations, and deliver faster, seamless digital services for millions of customers.",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 24,
+        "lineHeightPercent": 127.65958404541016,
+        "lineHeightPercentFontSize": 150,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I1398:17201;1398:14260",
+      "name": "Buttons",
+      "type": "INSTANCE",
+      "parent": "I1398:17201;1398:14257",
+      "x": 121.5,
+      "y": 2431,
+      "width": 133,
+      "height": 36,
+      "cornerRadius": "8px",
+      "layout": {
+        "direction": "horizontal",
+        "gap": 8,
+        "padding": "8px 0px 8px 30px",
+        "align": "CENTER",
+        "crossAlign": "CENTER"
+      },
+      "component": {
+        "name": "Buttons",
+        "variant": "Color: No Frame, Icon: NoIcon, State: Default"
+      }
+    },
+    {
+      "id": "I1398:17201;1398:14260;868:21601",
+      "name": "Build, deploy, and scale applications with unprece",
+      "type": "TEXT",
+      "parent": "I1398:17201;1398:14260",
+      "x": 151.5,
+      "y": 2439,
+      "width": 75,
+      "height": 20,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "text": "Learn more",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-SemiBold",
+        "fontStyle": "SemiBold",
+        "fontWeight": 600,
+        "textAutoResize": "WIDTH_AND_HEIGHT",
+        "textDecoration": "UNDERLINE",
+        "fontSize": 14,
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 20,
+        "lineHeightPercent": 121.58055114746094,
+        "lineHeightPercentFontSize": 142.85714721679688,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I1398:17201;1398:14260;868:21606",
+      "name": "Icon",
+      "type": "FRAME",
+      "parent": "I1398:17201;1398:14260",
+      "x": 234.5,
+      "y": 2439,
+      "width": 20,
+      "height": 20
+    },
+    {
+      "id": "I1398:17201;1398:14260;868:21607",
+      "name": "Group 2",
+      "type": "GROUP",
+      "parent": "I1398:17201;1398:14260;868:21606",
+      "x": 239.38,
+      "y": 2439.75,
+      "width": 12.37,
+      "height": 12.37
+    },
+    {
+      "id": "I1398:17201;1398:14260;868:21608",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I1398:17201;1398:14260;868:21607",
+      "x": 239.38,
+      "y": 2443.88,
+      "width": 8.25,
+      "height": 8.25,
+      "strokes": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokeWidth": "1.6666666269302368",
+      "strokeAlign": "CENTER"
+    },
+    {
+      "id": "I1398:17201;1398:14260;868:21609",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I1398:17201;1398:14260;868:21607",
+      "x": 239.38,
+      "y": 2439.75,
+      "width": 12.37,
+      "height": 12.37,
+      "strokes": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokeWidth": "1.6666666269302368",
+      "strokeAlign": "CENTER"
+    },
+    {
+      "id": "I1398:17201;1398:14260;868:21610",
+      "name": "Vector 286",
+      "type": "VECTOR",
+      "parent": "I1398:17201;1398:14260;868:21606",
+      "x": 234.5,
+      "y": 2439,
+      "width": 19,
+      "height": 19,
+      "strokes": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokeWidth": "1.6699999570846558",
+      "strokeAlign": "CENTER"
+    },
+    {
+      "id": "I1398:17201;1398:14396",
+      "name": "P2",
+      "type": "FRAME",
+      "parent": "I1398:17201;959:13449",
+      "x": 121.5,
+      "y": 2491,
+      "width": 836,
+      "height": 116,
+      "layout": {
+        "direction": "vertical",
+        "gap": 8,
+        "padding": "0px 0px 0px 0px"
+      }
+    },
+    {
+      "id": "I1398:17201;1398:14398",
+      "name": "Join the world's most innovative companies already",
+      "type": "TEXT",
+      "parent": "I1398:17201;1398:14396",
+      "x": 121.5,
+      "y": 2491,
+      "width": 760,
+      "height": 72,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "text": "A national healthcare provider leverages our secure access and analytics platforms to keep clinical systems available, safeguard patient information, and support real​​‑​​time insights that improve quality of care.",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 24,
+        "lineHeightPercent": 127.65958404541016,
+        "lineHeightPercentFontSize": 150,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I1398:17201;1398:14399",
+      "name": "Buttons",
+      "type": "INSTANCE",
+      "parent": "I1398:17201;1398:14396",
+      "x": 121.5,
+      "y": 2571,
+      "width": 133,
+      "height": 36,
+      "cornerRadius": "8px",
+      "layout": {
+        "direction": "horizontal",
+        "gap": 8,
+        "padding": "8px 0px 8px 30px",
+        "align": "CENTER",
+        "crossAlign": "CENTER"
+      },
+      "component": {
+        "name": "Buttons",
+        "variant": "Color: No Frame, Icon: NoIcon, State: Default"
+      }
+    },
+    {
+      "id": "I1398:17201;1398:14399;868:21601",
+      "name": "Build, deploy, and scale applications with unprece",
+      "type": "TEXT",
+      "parent": "I1398:17201;1398:14399",
+      "x": 151.5,
+      "y": 2579,
+      "width": 75,
+      "height": 20,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "text": "Learn more",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-SemiBold",
+        "fontStyle": "SemiBold",
+        "fontWeight": 600,
+        "textAutoResize": "WIDTH_AND_HEIGHT",
+        "textDecoration": "UNDERLINE",
+        "fontSize": 14,
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 20,
+        "lineHeightPercent": 121.58055114746094,
+        "lineHeightPercentFontSize": 142.85714721679688,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I1398:17201;1398:14399;868:21606",
+      "name": "Icon",
+      "type": "FRAME",
+      "parent": "I1398:17201;1398:14399",
+      "x": 234.5,
+      "y": 2579,
+      "width": 20,
+      "height": 20
+    },
+    {
+      "id": "I1398:17201;1398:14399;868:21607",
+      "name": "Group 2",
+      "type": "GROUP",
+      "parent": "I1398:17201;1398:14399;868:21606",
+      "x": 239.38,
+      "y": 2579.75,
+      "width": 12.37,
+      "height": 12.37
+    },
+    {
+      "id": "I1398:17201;1398:14399;868:21608",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I1398:17201;1398:14399;868:21607",
+      "x": 239.38,
+      "y": 2583.88,
+      "width": 8.25,
+      "height": 8.25,
+      "strokes": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokeWidth": "1.6666666269302368",
+      "strokeAlign": "CENTER"
+    },
+    {
+      "id": "I1398:17201;1398:14399;868:21609",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I1398:17201;1398:14399;868:21607",
+      "x": 239.38,
+      "y": 2579.75,
+      "width": 12.37,
+      "height": 12.37,
+      "strokes": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokeWidth": "1.6666666269302368",
+      "strokeAlign": "CENTER"
+    },
+    {
+      "id": "I1398:17201;1398:14399;868:21610",
+      "name": "Vector 286",
+      "type": "VECTOR",
+      "parent": "I1398:17201;1398:14399;868:21606",
+      "x": 234.5,
+      "y": 2579,
+      "width": 19,
+      "height": 19,
+      "strokes": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokeWidth": "1.6699999570846558",
+      "strokeAlign": "CENTER"
+    },
+    {
+      "id": "I1398:17201;1398:14521",
+      "name": "P3",
+      "type": "FRAME",
+      "parent": "I1398:17201;959:13449",
+      "x": 121.5,
+      "y": 2631,
+      "width": 836,
+      "height": 116,
+      "layout": {
+        "direction": "vertical",
+        "gap": 8,
+        "padding": "0px 0px 0px 0px"
+      }
+    },
+    {
+      "id": "I1398:17201;1398:14523",
+      "name": "Join the world's most innovative companies already",
+      "type": "TEXT",
+      "parent": "I1398:17201;1398:14521",
+      "x": 121.5,
+      "y": 2631,
+      "width": 760,
+      "height": 72,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "text": "​A major airline depends on our messaging, event-driven integration, and operational data platforms to deliver real​​‑​​time updates to travellers and to power the systems that run flights, logistics, and crew operations.",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 24,
+        "lineHeightPercent": 127.65958404541016,
+        "lineHeightPercentFontSize": 150,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I1398:17201;1398:14524",
+      "name": "Buttons",
+      "type": "INSTANCE",
+      "parent": "I1398:17201;1398:14521",
+      "x": 121.5,
+      "y": 2711,
+      "width": 133,
+      "height": 36,
+      "cornerRadius": "8px",
+      "layout": {
+        "direction": "horizontal",
+        "gap": 8,
+        "padding": "8px 0px 8px 30px",
+        "align": "CENTER",
+        "crossAlign": "CENTER"
+      },
+      "component": {
+        "name": "Buttons",
+        "variant": "Color: No Frame, Icon: NoIcon, State: Default"
+      }
+    },
+    {
+      "id": "I1398:17201;1398:14524;868:21601",
+      "name": "Build, deploy, and scale applications with unprece",
+      "type": "TEXT",
+      "parent": "I1398:17201;1398:14524",
+      "x": 151.5,
+      "y": 2719,
+      "width": 75,
+      "height": 20,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "text": "Learn more",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-SemiBold",
+        "fontStyle": "SemiBold",
+        "fontWeight": 600,
+        "textAutoResize": "WIDTH_AND_HEIGHT",
+        "textDecoration": "UNDERLINE",
+        "fontSize": 14,
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 20,
+        "lineHeightPercent": 121.58055114746094,
+        "lineHeightPercentFontSize": 142.85714721679688,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I1398:17201;1398:14524;868:21606",
+      "name": "Icon",
+      "type": "FRAME",
+      "parent": "I1398:17201;1398:14524",
+      "x": 234.5,
+      "y": 2719,
+      "width": 20,
+      "height": 20
+    },
+    {
+      "id": "I1398:17201;1398:14524;868:21607",
+      "name": "Group 2",
+      "type": "GROUP",
+      "parent": "I1398:17201;1398:14524;868:21606",
+      "x": 239.38,
+      "y": 2719.75,
+      "width": 12.37,
+      "height": 12.37
+    },
+    {
+      "id": "I1398:17201;1398:14524;868:21608",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I1398:17201;1398:14524;868:21607",
+      "x": 239.38,
+      "y": 2723.88,
+      "width": 8.25,
+      "height": 8.25,
+      "strokes": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokeWidth": "1.6666666269302368",
+      "strokeAlign": "CENTER"
+    },
+    {
+      "id": "I1398:17201;1398:14524;868:21609",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I1398:17201;1398:14524;868:21607",
+      "x": 239.38,
+      "y": 2719.75,
+      "width": 12.37,
+      "height": 12.37,
+      "strokes": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokeWidth": "1.6666666269302368",
+      "strokeAlign": "CENTER"
+    },
+    {
+      "id": "I1398:17201;1398:14524;868:21610",
+      "name": "Vector 286",
+      "type": "VECTOR",
+      "parent": "I1398:17201;1398:14524;868:21606",
+      "x": 234.5,
+      "y": 2719,
+      "width": 19,
+      "height": 19,
+      "strokes": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokeWidth": "1.6699999570846558",
+      "strokeAlign": "CENTER"
+    },
+    {
+      "id": "I1398:17201;543:11981",
+      "name": "Cards",
+      "type": "FRAME",
+      "parent": "I1398:17201;959:13449",
+      "x": 121.5,
+      "y": 2771,
+      "width": 1197,
+      "height": 224,
+      "layout": {
+        "direction": "horizontal",
+        "gap": 20,
+        "padding": "0px 0px 0px 0px",
+        "align": "CENTER"
+      }
+    },
+    {
+      "id": "I1398:17201;959:13586",
+      "name": "arrow right",
+      "type": "FRAME",
+      "parent": "I1398:17201;543:11981",
+      "x": 121.5,
+      "y": 2771,
+      "width": 38,
+      "height": 224,
+      "layout": {
+        "direction": "horizontal",
+        "gap": 10,
+        "padding": "0px 0px 0px 0px",
+        "crossAlign": "CENTER"
+      }
+    },
+    {
+      "id": "I1398:17201;959:13569",
+      "name": "Directional icons",
+      "type": "INSTANCE",
+      "parent": "I1398:17201;959:13586",
+      "x": 121.5,
+      "y": 2864,
+      "width": 38,
+      "height": 38,
+      "component": {
+        "name": "Directional icons",
+        "variant": "Icon: Left arrow, Color: Light Blue, State: Default"
+      }
+    },
+    {
+      "id": "I1398:17201;959:13569;959:13203",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I1398:17201;959:13569",
+      "x": 121.5,
+      "y": 2864,
+      "width": 38,
+      "height": 38,
+      "fills": [
+        {
+          "gradient": {
+            "type": "linear",
+            "angle": 130,
+            "stops": [
+              {
+                "color": "#ffffff",
+                "position": 0
+              },
+              {
+                "color": "#78d9e8",
+                "position": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "I1398:17201;543:11982",
+      "name": "Card 1",
+      "type": "FRAME",
+      "parent": "I1398:17201;543:11981",
+      "x": 179.5,
+      "y": 2771,
+      "width": 347,
+      "height": 224,
+      "strokes": [
+        {
+          "color": "#78d9e8"
+        }
+      ],
+      "strokeWidth": "1",
+      "strokeAlign": "INSIDE",
+      "cornerRadius": "8px",
+      "layout": {
+        "direction": "vertical",
+        "gap": 8,
+        "padding": "16px 16px 16px 16px"
+      },
+      "variables": [
+        "itemSpacing",
+        "paddingLeft",
+        "paddingTop",
+        "paddingRight",
+        "paddingBottom",
+        "rectangleCornerRadii"
+      ]
+    },
+    {
+      "id": "I1398:17201;543:11983",
+      "name": "Container",
+      "type": "FRAME",
+      "parent": "I1398:17201;543:11982",
+      "x": 195.5,
+      "y": 2787,
+      "width": 315,
+      "height": 152,
+      "layout": {
+        "direction": "vertical",
+        "gap": 16,
+        "padding": "0px 0px 0px 0px",
+        "crossAlign": "CENTER"
+      }
+    },
+    {
+      "id": "I1398:17201;543:11984",
+      "name": "Sorem ipsum dolor sit amet",
+      "type": "TEXT",
+      "parent": "I1398:17201;543:11983",
+      "x": 195.5,
+      "y": 2787,
+      "width": 315,
+      "height": 64,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "text": "Mission-critical platforms ",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "HEIGHT",
+        "fontSize": 24,
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP",
+        "letterSpacing": -0.48,
+        "lineHeightPx": 32,
+        "lineHeightPercent": 113.47518157958984,
+        "lineHeightPercentFontSize": 133.3333282470703,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I1398:17201;1398:41073",
+      "name": "Qorem ipsum dolor sit amet, consectetur adipiscing elit. Etiam eu turpis molestie, dictum est a, mattis tellus. Sed dign",
+      "type": "TEXT",
+      "parent": "I1398:17201;543:11983",
+      "x": 195.5,
+      "y": 2867,
+      "width": 315,
+      "height": 72,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "text": "​​​I​​n industries where security, reliability, and uptime are ​​essential​​​​, customers rely on our platforms​​.​​​​",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 24,
+        "lineHeightPercent": 127.65958404541016,
+        "lineHeightPercentFontSize": 150,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I1398:17201;543:11986",
+      "name": "Card 2",
+      "type": "FRAME",
+      "parent": "I1398:17201;543:11981",
+      "x": 546.5,
+      "y": 2771,
+      "width": 347,
+      "height": 224,
+      "strokes": [
+        {
+          "color": "#78d9e8"
+        }
+      ],
+      "strokeWidth": "1",
+      "strokeAlign": "INSIDE",
+      "cornerRadius": "8px",
+      "layout": {
+        "direction": "vertical",
+        "gap": 8,
+        "padding": "16px 16px 16px 16px"
+      },
+      "variables": [
+        "itemSpacing",
+        "paddingLeft",
+        "paddingTop",
+        "paddingRight",
+        "paddingBottom",
+        "rectangleCornerRadii"
+      ]
+    },
+    {
+      "id": "I1398:17201;543:11987",
+      "name": "Container",
+      "type": "FRAME",
+      "parent": "I1398:17201;543:11986",
+      "x": 562.5,
+      "y": 2787,
+      "width": 315,
+      "height": 176,
+      "layout": {
+        "direction": "vertical",
+        "gap": 16,
+        "padding": "0px 0px 0px 0px",
+        "crossAlign": "CENTER"
+      }
+    },
+    {
+      "id": "I1398:17201;543:11988",
+      "name": "Sorem ipsum dolor sit amet",
+      "type": "TEXT",
+      "parent": "I1398:17201;543:11987",
+      "x": 562.5,
+      "y": 2787,
+      "width": 315,
+      "height": 64,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "text": "End-to-end solutions ",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "HEIGHT",
+        "fontSize": 24,
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP",
+        "letterSpacing": -0.48,
+        "lineHeightPx": 32,
+        "lineHeightPercent": 113.47518157958984,
+        "lineHeightPercentFontSize": 133.3333282470703,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I1398:17201;1398:41084",
+      "name": "Qorem ipsum dolor sit amet, consectetur adipiscing elit. Etiam eu turpis molestie, dictum est a, mattis tellus. Sed dign",
+      "type": "TEXT",
+      "parent": "I1398:17201;543:11987",
+      "x": 562.5,
+      "y": 2867,
+      "width": 315,
+      "height": 96,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "text": "We are trusted by enterprises across diverse industries, including finance, banking, transportation, healthcare, government, and more.",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 24,
+        "lineHeightPercent": 127.65958404541016,
+        "lineHeightPercentFontSize": 150,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I1398:17201;543:11990",
+      "name": "Card 3",
+      "type": "FRAME",
+      "parent": "I1398:17201;543:11981",
+      "x": 913.5,
+      "y": 2771,
+      "width": 347,
+      "height": 224,
+      "strokes": [
+        {
+          "color": "#78d9e8"
+        }
+      ],
+      "strokeWidth": "1",
+      "strokeAlign": "INSIDE",
+      "cornerRadius": "8px",
+      "layout": {
+        "direction": "vertical",
+        "gap": 8,
+        "padding": "16px 16px 16px 16px"
+      },
+      "variables": [
+        "itemSpacing",
+        "paddingLeft",
+        "paddingTop",
+        "paddingRight",
+        "paddingBottom",
+        "rectangleCornerRadii"
+      ]
+    },
+    {
+      "id": "I1398:17201;543:11991",
+      "name": "Container",
+      "type": "FRAME",
+      "parent": "I1398:17201;543:11990",
+      "x": 929.5,
+      "y": 2787,
+      "width": 315,
+      "height": 176,
+      "layout": {
+        "direction": "vertical",
+        "gap": 16,
+        "padding": "0px 0px 0px 0px",
+        "crossAlign": "CENTER"
+      }
+    },
+    {
+      "id": "I1398:17201;543:11992",
+      "name": "Sorem ipsum dolor sit amet",
+      "type": "TEXT",
+      "parent": "I1398:17201;543:11991",
+      "x": 929.5,
+      "y": 2787,
+      "width": 315,
+      "height": 64,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "text": "Proven reliability, security, and enterprise performance",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "HEIGHT",
+        "fontSize": 24,
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP",
+        "letterSpacing": -0.48,
+        "lineHeightPx": 32,
+        "lineHeightPercent": 113.47518157958984,
+        "lineHeightPercentFontSize": 133.3333282470703,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I1398:17201;1398:41095",
+      "name": "Qorem ipsum dolor sit amet, consectetur adipiscing elit. Etiam eu turpis molestie, dictum est a, mattis tellus. Sed dign",
+      "type": "TEXT",
+      "parent": "I1398:17201;543:11991",
+      "x": 929.5,
+      "y": 2867,
+      "width": 315,
+      "height": 96,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "text": "We are trusted by enterprises across diverse industries, including finance, banking, transportation, healthcare, government, and more.",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 24,
+        "lineHeightPercent": 127.65958404541016,
+        "lineHeightPercentFontSize": 150,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I1398:17201;959:13608",
+      "name": "arrow left",
+      "type": "FRAME",
+      "parent": "I1398:17201;543:11981",
+      "x": 1280.5,
+      "y": 2771,
+      "width": 38,
+      "height": 224,
+      "layout": {
+        "direction": "horizontal",
+        "gap": 10,
+        "padding": "0px 0px 0px 0px",
+        "crossAlign": "CENTER"
+      }
+    },
+    {
+      "id": "I1398:17201;959:13609",
+      "name": "Directional icons",
+      "type": "INSTANCE",
+      "parent": "I1398:17201;959:13608",
+      "x": 1280.5,
+      "y": 2864,
+      "width": 38,
+      "height": 38,
+      "component": {
+        "name": "Directional icons",
+        "variant": "Icon: Right arrow, Color: Light Blue, State: Default"
+      }
+    },
+    {
+      "id": "I1398:17201;959:13609;959:13201",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I1398:17201;959:13609",
+      "x": 1280.5,
+      "y": 2864,
+      "width": 38,
+      "height": 38,
+      "fills": [
+        {
+          "gradient": {
+            "type": "linear",
+            "angle": 130,
+            "stops": [
+              {
+                "color": "#ffffff",
+                "position": 0
+              },
+              {
+                "color": "#78d9e8",
+                "position": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "I1398:17201;543:11684",
+      "name": "Dots Pages",
+      "type": "FRAME",
+      "parent": "1398:17201",
+      "x": 121.5,
+      "y": 3019,
+      "width": 1197,
+      "height": 44.54,
+      "layout": {
+        "direction": "vertical",
+        "gap": 10,
+        "padding": "16px 0px 16px 0px",
+        "align": "CENTER",
+        "crossAlign": "CENTER"
+      }
+    },
+    {
+      "id": "I1398:17201;543:11685",
+      "name": "icons",
+      "type": "FRAME",
+      "parent": "I1398:17201;543:11684",
+      "x": 703.37,
+      "y": 3035,
+      "width": 33.27,
+      "height": 12.54,
+      "layout": {
+        "direction": "horizontal",
+        "gap": 8.196429252624512,
+        "padding": "0px 0px 0px 0px",
+        "crossAlign": "CENTER"
+      }
+    },
+    {
+      "id": "I1398:17201;543:11686",
+      "name": "Ellipse 1",
+      "type": "ELLIPSE",
+      "parent": "I1398:17201;543:11685",
+      "x": 703.37,
+      "y": 3035,
+      "width": 12.54,
+      "height": 12.54,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ]
+    },
+    {
+      "id": "I1398:17201;543:11687",
+      "name": "Ellipse 2",
+      "type": "ELLIPSE",
+      "parent": "I1398:17201;543:11685",
+      "x": 724.1,
+      "y": 3035,
+      "width": 12.54,
+      "height": 12.54,
+      "fills": [
+        {
+          "color": "#ffffff 30%"
+        }
+      ]
+    },
+    {
+      "id": "893:14577",
+      "name": "Button Ribbon",
+      "type": "INSTANCE",
+      "parent": "766:21902",
+      "x": 297,
+      "y": 3195.54,
+      "width": 846,
+      "height": 56,
+      "cornerRadius": "8px",
+      "layout": {
+        "direction": "horizontal",
+        "gap": 8,
+        "padding": "16px 24px 16px 24px",
+        "align": "SPACE_BETWEEN",
+        "crossAlign": "CENTER"
+      },
+      "component": {
+        "name": "Button Ribbon",
+        "variant": "Break point: Desktop, Style: Blue, State: Default"
+      }
+    },
+    {
+      "id": "I893:14577;477:1235",
+      "name": "Build, deploy, and scale applications with unprece",
+      "type": "TEXT",
+      "parent": "893:14577",
+      "x": 321,
+      "y": 3211.54,
+      "width": 209,
+      "height": 24,
+      "fills": [
+        {
+          "color": "#0042d7"
+        }
+      ],
+      "text": "Learn about our businesses ",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Bold",
+        "fontStyle": "Bold",
+        "fontWeight": 700,
+        "textAutoResize": "WIDTH_AND_HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 24,
+        "lineHeightPercent": 127.65958404541016,
+        "lineHeightPercentFontSize": 150,
+        "lineHeightUnit": "PIXELS",
+        "textDecoration": "UNDERLINE",
+        "isOverrideOverTextStyle": true,
+        "semanticWeight": "BOLD",
+        "inheritTextStyleId": "188:2506"
+      },
+      "variables": [
+        "fills"
+      ]
+    },
+    {
+      "id": "I893:14577;477:1236",
+      "name": "Vector 68",
+      "type": "VECTOR",
+      "parent": "893:14577",
+      "x": 545.17,
+      "y": 3213.54,
+      "width": 0,
+      "height": 20,
+      "strokes": [
+        {
+          "color": "#101828"
+        }
+      ],
+      "strokeWidth": "1",
+      "strokeAlign": "CENTER"
+    },
+    {
+      "id": "I893:14577;477:1237",
+      "name": "Build, deploy, and scale applications with unprece",
+      "type": "TEXT",
+      "parent": "893:14577",
+      "x": 560.33,
+      "y": 3211.54,
+      "width": 113,
+      "height": 24,
+      "fills": [
+        {
+          "color": "#0042d7"
+        }
+      ],
+      "text": "Partner with us ",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "WIDTH_AND_HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 24,
+        "lineHeightPercent": 127.65958404541016,
+        "lineHeightPercentFontSize": 150,
+        "lineHeightUnit": "PIXELS",
+        "textDecoration": "UNDERLINE",
+        "isOverrideOverTextStyle": true,
+        "inheritTextStyleId": "188:2506"
+      },
+      "variables": [
+        "fills"
+      ]
+    },
+    {
+      "id": "I893:14577;477:1238",
+      "name": "Vector 69",
+      "type": "VECTOR",
+      "parent": "893:14577",
+      "x": 688.5,
+      "y": 3213.54,
+      "width": 0,
+      "height": 20,
+      "strokes": [
+        {
+          "color": "#101828"
+        }
+      ],
+      "strokeWidth": "1",
+      "strokeAlign": "CENTER"
+    },
+    {
+      "id": "I893:14577;477:1239",
+      "name": "Build, deploy, and scale applications with unprece",
+      "type": "TEXT",
+      "parent": "893:14577",
+      "x": 703.67,
+      "y": 3211.54,
+      "width": 201,
+      "height": 24,
+      "fills": [
+        {
+          "color": "#0042d7"
+        }
+      ],
+      "text": " Explore value for investors ",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "WIDTH_AND_HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 24,
+        "lineHeightPercent": 127.65958404541016,
+        "lineHeightPercentFontSize": 150,
+        "lineHeightUnit": "PIXELS",
+        "textDecoration": "UNDERLINE",
+        "isOverrideOverTextStyle": true,
+        "inheritTextStyleId": "188:2506"
+      },
+      "variables": [
+        "fills"
+      ]
+    },
+    {
+      "id": "I893:14577;477:1240",
+      "name": "Vector 70",
+      "type": "VECTOR",
+      "parent": "893:14577",
+      "x": 919.83,
+      "y": 3213.54,
+      "width": 0,
+      "height": 20,
+      "strokes": [
+        {
+          "color": "#101828"
+        }
+      ],
+      "strokeWidth": "1",
+      "strokeAlign": "CENTER"
+    },
+    {
+      "id": "I893:14577;477:1241",
+      "name": "Build, deploy, and scale applications with unprece",
+      "type": "TEXT",
+      "parent": "893:14577",
+      "x": 935,
+      "y": 3211.54,
+      "width": 184,
+      "height": 24,
+      "fills": [
+        {
+          "color": "#0042d7"
+        }
+      ],
+      "text": "Build your career with us ",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "WIDTH_AND_HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 24,
+        "lineHeightPercent": 127.65958404541016,
+        "lineHeightPercentFontSize": 150,
+        "lineHeightUnit": "PIXELS",
+        "textDecoration": "UNDERLINE",
+        "isOverrideOverTextStyle": true,
+        "inheritTextStyleId": "188:2506"
+      },
+      "variables": [
+        "fills"
+      ]
+    },
+    {
+      "id": "766:21959",
+      "name": "Frame 55",
+      "type": "FRAME",
+      "parent": "766:21902",
+      "x": -3,
+      "y": 3341.54,
+      "width": 1446,
+      "height": 1302
+    },
+    {
+      "id": "766:21960",
+      "name": "Frame 17",
+      "type": "FRAME",
+      "parent": "766:21959",
+      "x": 0,
+      "y": 3301.54,
+      "width": 1440,
+      "height": 1319,
+      "layout": {
+        "direction": "vertical",
+        "gap": 80,
+        "padding": "40px 0px 40px 0px",
+        "crossAlign": "CENTER"
+      }
+    },
+    {
+      "id": "766:21961",
+      "name": "Hero Header Titles",
+      "type": "INSTANCE",
+      "parent": "766:21960",
+      "x": 448,
+      "y": 3341.54,
+      "width": 544,
+      "height": 196,
+      "layout": {
+        "direction": "vertical",
+        "gap": 24,
+        "padding": "12px 12px 12px 12px",
+        "align": "CENTER",
+        "crossAlign": "CENTER"
+      },
+      "component": {
+        "name": "Hero Header Titles",
+        "variant": "Break point: Desktop, Headers: H2 + P, Color: Dark Blue Gradient"
+      },
+      "variables": [
+        "itemSpacing"
+      ]
+    },
+    {
+      "id": "I766:21961;518:7275",
+      "name": "Lorem Ipsum dolor",
+      "type": "TEXT",
+      "parent": "766:21961",
+      "x": 529,
+      "y": 3353.54,
+      "width": 382,
+      "height": 64,
+      "fills": [
+        {
+          "gradient": {
+            "type": "linear",
+            "angle": 102,
+            "stops": [
+              {
+                "color": "#161d70",
+                "position": 0
+              },
+              {
+                "color": "#0345d9",
+                "position": 0.7
+              }
+            ]
+          }
+        }
+      ],
+      "text": "Our approach",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Medium",
+        "fontStyle": "Medium",
+        "fontWeight": 500,
+        "textAutoResize": "WIDTH_AND_HEIGHT",
+        "fontSize": 60,
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 64,
+        "lineHeightPercent": 90.78013610839844,
+        "lineHeightPercentFontSize": 106.66666412353516,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I766:21961;518:7291",
+      "name": "Join the world's most innovative companies already",
+      "type": "TEXT",
+      "parent": "766:21961",
+      "x": 460,
+      "y": 3441.54,
+      "width": 520,
+      "height": 84,
+      "fills": [
+        {
+          "color": "#101828"
+        }
+      ],
+      "text": "We enable seamless enterprise modernization with secure delivery, intelligent data, and resilient architecture",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "HEIGHT",
+        "fontSize": 20,
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 28,
+        "lineHeightPercent": 119.14893341064453,
+        "lineHeightPercentFontSize": 140,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "766:21962",
+      "name": "Frame 536",
+      "type": "FRAME",
+      "parent": "766:21960",
+      "x": 187,
+      "y": 3617.54,
+      "width": 1066,
+      "height": 996,
+      "layout": {
+        "direction": "horizontal",
+        "gap": 20,
+        "padding": "0px 0px 0px 0px",
+        "align": "CENTER"
+      }
+    },
+    {
+      "id": "766:21963",
+      "name": "Content Cards",
+      "type": "INSTANCE",
+      "parent": "766:21962",
+      "x": 298,
+      "y": 3617.54,
+      "width": 412,
+      "height": 488,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokes": [
+        {
+          "color": "#cccccc"
+        }
+      ],
+      "strokeWidth": "1",
+      "strokeAlign": "INSIDE",
+      "cornerRadius": "16px",
+      "effects": [
+        {
+          "type": "drop shadow",
+          "value": "0px 0px 48px 0px #dff2fe"
+        }
+      ],
+      "layout": {
+        "direction": "vertical",
+        "gap": 12,
+        "padding": "0px 0px 0px 0px"
+      },
+      "component": {
+        "name": "Content Cards",
+        "variant": "Desktop: Desktop, Style: White"
+      },
+      "variables": [
+        "rectangleCornerRadii"
+      ]
+    },
+    {
+      "id": "I766:21963;444:2948",
+      "name": "Frame 10",
+      "type": "FRAME",
+      "parent": "766:21963",
+      "x": 298,
+      "y": 3617.54,
+      "width": 412,
+      "height": 488,
+      "layout": {
+        "direction": "vertical",
+        "gap": 24,
+        "padding": "32px 32px 32px 32px"
+      },
+      "variables": [
+        "itemSpacing",
+        "paddingLeft",
+        "paddingTop",
+        "paddingRight",
+        "paddingBottom"
+      ]
+    },
+    {
+      "id": "I766:21963;444:3019",
+      "name": "System icons",
+      "type": "INSTANCE",
+      "parent": "I766:21963;444:2948",
+      "x": 330,
+      "y": 3649.54,
+      "width": 56,
+      "height": 56,
+      "fills": [
+        {
+          "gradient": {
+            "type": "linear",
+            "angle": 141,
+            "stops": [
+              {
+                "color": "#0345d9",
+                "position": 0
+              },
+              {
+                "color": "#0da1db",
+                "position": 1
+              }
+            ]
+          }
+        }
+      ],
+      "cornerRadius": "16px",
+      "layout": {
+        "direction": "horizontal",
+        "gap": 0,
+        "padding": "0px 0px 0px 0px",
+        "align": "CENTER",
+        "crossAlign": "CENTER"
+      },
+      "component": {
+        "name": "System icons",
+        "variant": "Icons: Ray"
+      },
+      "variables": [
+        "rectangleCornerRadii"
+      ]
+    },
+    {
+      "id": "I766:21963;444:3019;444:2968",
+      "name": "Icon",
+      "type": "VECTOR",
+      "parent": "I766:21963;444:3019",
+      "x": 346.33,
+      "y": 3664.7,
+      "width": 23.33,
+      "height": 25.66,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ]
+    },
+    {
+      "id": "I766:21963;444:2951",
+      "name": "Heading + paragrah",
+      "type": "FRAME",
+      "parent": "I766:21963;444:2948",
+      "x": 330,
+      "y": 3729.53,
+      "width": 348,
+      "height": 296,
+      "layout": {
+        "direction": "vertical",
+        "gap": 16,
+        "padding": "0px 0px 0px 0px"
+      }
+    },
+    {
+      "id": "I766:21963;444:2952",
+      "name": "Lightning Fast",
+      "type": "TEXT",
+      "parent": "I766:21963;444:2951",
+      "x": 330,
+      "y": 3729.53,
+      "width": 348,
+      "height": 64,
+      "fills": [
+        {
+          "color": "#101828"
+        }
+      ],
+      "text": "Build and invest for long-term value",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "HEIGHT",
+        "fontSize": 24,
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP",
+        "letterSpacing": -0.48,
+        "lineHeightPx": 32,
+        "lineHeightPercent": 113.47518157958984,
+        "lineHeightPercentFontSize": 133.3333282470703,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I766:21963;444:2953",
+      "name": "Deploy in seconds with our optimized edge network. Experience sub-millisecond latency worldwide.",
+      "type": "TEXT",
+      "parent": "I766:21963;444:2951",
+      "x": 330,
+      "y": 3809.53,
+      "width": 348,
+      "height": 216,
+      "fills": [
+        {
+          "color": "#101828"
+        }
+      ],
+      "text": "We invest in R&D and make strategic acquisitions to strengthen and unify our portfolio. \nProven track record of converting assets into profitable business models \nExperienced leadership stewarding products for decades  \nLong-term platform support and customer confidence",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 24,
+        "lineHeightPercent": 127.65958404541016,
+        "lineHeightPercentFontSize": 150,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "766:21964",
+      "name": "Content Cards",
+      "type": "INSTANCE",
+      "parent": "766:21962",
+      "x": 730,
+      "y": 3617.54,
+      "width": 412,
+      "height": 488,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokes": [
+        {
+          "color": "#cccccc"
+        }
+      ],
+      "strokeWidth": "1",
+      "strokeAlign": "INSIDE",
+      "cornerRadius": "16px",
+      "effects": [
+        {
+          "type": "drop shadow",
+          "value": "0px 0px 48px 0px #dff2fe"
+        }
+      ],
+      "layout": {
+        "direction": "vertical",
+        "gap": 12,
+        "padding": "0px 0px 0px 0px"
+      },
+      "component": {
+        "name": "Content Cards",
+        "variant": "Desktop: Desktop, Style: White"
+      },
+      "variables": [
+        "rectangleCornerRadii"
+      ]
+    },
+    {
+      "id": "I766:21964;444:2948",
+      "name": "Frame 10",
+      "type": "FRAME",
+      "parent": "766:21964",
+      "x": 730,
+      "y": 3617.54,
+      "width": 412,
+      "height": 488,
+      "layout": {
+        "direction": "vertical",
+        "gap": 24,
+        "padding": "32px 32px 32px 32px"
+      },
+      "variables": [
+        "itemSpacing",
+        "paddingLeft",
+        "paddingTop",
+        "paddingRight",
+        "paddingBottom"
+      ]
+    },
+    {
+      "id": "I766:21964;444:3019",
+      "name": "System icons",
+      "type": "INSTANCE",
+      "parent": "I766:21964;444:2948",
+      "x": 762,
+      "y": 3649.54,
+      "width": 56,
+      "height": 56,
+      "fills": [
+        {
+          "gradient": {
+            "type": "linear",
+            "angle": 141,
+            "stops": [
+              {
+                "color": "#0345d9",
+                "position": 0
+              },
+              {
+                "color": "#0da1db",
+                "position": 1
+              }
+            ]
+          }
+        }
+      ],
+      "cornerRadius": "16px",
+      "layout": {
+        "direction": "horizontal",
+        "gap": 0,
+        "padding": "0px 0px 0px 0px",
+        "align": "CENTER",
+        "crossAlign": "CENTER"
+      },
+      "component": {
+        "name": "System icons",
+        "variant": "Icons: Shield"
+      },
+      "variables": [
+        "rectangleCornerRadii"
+      ]
+    },
+    {
+      "id": "I766:21964;444:3019;444:2970",
+      "name": "Icon",
+      "type": "FRAME",
+      "parent": "I766:21964;444:3019",
+      "x": 776,
+      "y": 3663.54,
+      "width": 27.99,
+      "height": 27.99
+    },
+    {
+      "id": "I766:21964;444:3019;444:2971",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21964;444:3019;444:2970",
+      "x": 780.67,
+      "y": 3665.87,
+      "width": 18.66,
+      "height": 23.33,
+      "strokes": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokeWidth": "2.3323566913604736",
+      "strokeAlign": "CENTER"
+    },
+    {
+      "id": "I766:21964;444:2951",
+      "name": "Heading + paragrah",
+      "type": "FRAME",
+      "parent": "I766:21964;444:2948",
+      "x": 762,
+      "y": 3729.53,
+      "width": 348,
+      "height": 272,
+      "layout": {
+        "direction": "vertical",
+        "gap": 16,
+        "padding": "0px 0px 0px 0px"
+      }
+    },
+    {
+      "id": "I766:21964;444:2952",
+      "name": "Lightning Fast",
+      "type": "TEXT",
+      "parent": "I766:21964;444:2951",
+      "x": 762,
+      "y": 3729.53,
+      "width": 348,
+      "height": 64,
+      "fills": [
+        {
+          "color": "#101828"
+        }
+      ],
+      "text": "Apply AI for real business impact",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "HEIGHT",
+        "fontSize": 24,
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP",
+        "letterSpacing": -0.48,
+        "lineHeightPx": 32,
+        "lineHeightPercent": 113.47518157958984,
+        "lineHeightPercentFontSize": 133.3333282470703,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I766:21964;444:2953",
+      "name": "Deploy in seconds with our optimized edge network. Experience sub-millisecond latency worldwide.",
+      "type": "TEXT",
+      "parent": "I766:21964;444:2951",
+      "x": 762,
+      "y": 3809.53,
+      "width": 348,
+      "height": 192,
+      "fills": [
+        {
+          "color": "#101828"
+        }
+      ],
+      "text": "We embed AI in workflows, analytics, and service delivery to drive sustainable, governed, and measurable impact. \nAI automation to reduce manual effort \nAI-powered tools to accelerate developer productivity  \nAI-driven insights to enhance customer experience",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 24,
+        "lineHeightPercent": 127.65958404541016,
+        "lineHeightPercentFontSize": 150,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "766:21965",
+      "name": "Content Cards",
+      "type": "INSTANCE",
+      "parent": "766:21962",
+      "x": 298,
+      "y": 4125.54,
+      "width": 412,
+      "height": 488,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokes": [
+        {
+          "color": "#cccccc"
+        }
+      ],
+      "strokeWidth": "1",
+      "strokeAlign": "INSIDE",
+      "cornerRadius": "16px",
+      "effects": [
+        {
+          "type": "drop shadow",
+          "value": "0px 0px 48px 0px #dff2fe"
+        }
+      ],
+      "layout": {
+        "direction": "vertical",
+        "gap": 12,
+        "padding": "0px 0px 0px 0px"
+      },
+      "component": {
+        "name": "Content Cards",
+        "variant": "Desktop: Desktop, Style: White"
+      },
+      "variables": [
+        "rectangleCornerRadii"
+      ]
+    },
+    {
+      "id": "I766:21965;444:2948",
+      "name": "Frame 10",
+      "type": "FRAME",
+      "parent": "766:21965",
+      "x": 298,
+      "y": 4125.54,
+      "width": 412,
+      "height": 488,
+      "layout": {
+        "direction": "vertical",
+        "gap": 24,
+        "padding": "32px 32px 32px 32px"
+      },
+      "variables": [
+        "itemSpacing",
+        "paddingLeft",
+        "paddingTop",
+        "paddingRight",
+        "paddingBottom"
+      ]
+    },
+    {
+      "id": "I766:21965;444:3019",
+      "name": "System icons",
+      "type": "INSTANCE",
+      "parent": "I766:21965;444:2948",
+      "x": 330,
+      "y": 4157.54,
+      "width": 56,
+      "height": 56,
+      "fills": [
+        {
+          "gradient": {
+            "type": "linear",
+            "angle": 141,
+            "stops": [
+              {
+                "color": "#0345d9",
+                "position": 0
+              },
+              {
+                "color": "#0da1db",
+                "position": 1
+              }
+            ]
+          }
+        }
+      ],
+      "cornerRadius": "16px",
+      "layout": {
+        "direction": "horizontal",
+        "gap": 0,
+        "padding": "0px 0px 0px 0px",
+        "align": "CENTER",
+        "crossAlign": "CENTER"
+      },
+      "component": {
+        "name": "System icons",
+        "variant": "Icons: Planet"
+      },
+      "variables": [
+        "rectangleCornerRadii"
+      ]
+    },
+    {
+      "id": "I766:21965;444:3019;444:2973",
+      "name": "Icon",
+      "type": "FRAME",
+      "parent": "I766:21965;444:3019",
+      "x": 344,
+      "y": 4171.54,
+      "width": 27.99,
+      "height": 27.99
+    },
+    {
+      "id": "I766:21965;444:3019;444:2974",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21965;444:3019;444:2973",
+      "x": 346.34,
+      "y": 4173.87,
+      "width": 23.32,
+      "height": 23.32,
+      "strokes": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokeWidth": "2.3323566913604736",
+      "strokeAlign": "CENTER"
+    },
+    {
+      "id": "I766:21965;444:3019;444:2975",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21965;444:3019;444:2973",
+      "x": 353.33,
+      "y": 4173.87,
+      "width": 9.33,
+      "height": 23.32,
+      "strokes": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokeWidth": "2.3323566913604736",
+      "strokeAlign": "CENTER"
+    },
+    {
+      "id": "I766:21965;444:3019;444:2976",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21965;444:3019;444:2973",
+      "x": 346.34,
+      "y": 4185.53,
+      "width": 23.32,
+      "height": 0,
+      "strokes": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokeWidth": "2.3323566913604736",
+      "strokeAlign": "CENTER"
+    },
+    {
+      "id": "I766:21965;444:2951",
+      "name": "Heading + paragrah",
+      "type": "FRAME",
+      "parent": "I766:21965;444:2948",
+      "x": 330,
+      "y": 4237.53,
+      "width": 348,
+      "height": 248,
+      "layout": {
+        "direction": "vertical",
+        "gap": 16,
+        "padding": "0px 0px 0px 0px"
+      }
+    },
+    {
+      "id": "I766:21965;444:2952",
+      "name": "Lightning Fast",
+      "type": "TEXT",
+      "parent": "I766:21965;444:2951",
+      "x": 330,
+      "y": 4237.53,
+      "width": 348,
+      "height": 64,
+      "fills": [
+        {
+          "color": "#101828"
+        }
+      ],
+      "text": "Lead with partners for go-to-market",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "HEIGHT",
+        "fontSize": 24,
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP",
+        "letterSpacing": -0.48,
+        "lineHeightPx": 32,
+        "lineHeightPercent": 113.47518157958984,
+        "lineHeightPercentFontSize": 133.3333282470703,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I766:21965;444:2953",
+      "name": "Deploy in seconds with our optimized edge network. Experience sub-millisecond latency worldwide.",
+      "type": "TEXT",
+      "parent": "I766:21965;444:2951",
+      "x": 330,
+      "y": 4317.53,
+      "width": 348,
+      "height": 168,
+      "fills": [
+        {
+          "color": "#101828"
+        }
+      ],
+      "text": "Our partners lead customer relationships and deliver measurable outcomes at scale.\nV​​ertical-specific solutioning \nLarge customer base for expansion and upselling opportunities  \nSimplified engagement, SKUs, and enablement",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 24,
+        "lineHeightPercent": 127.65958404541016,
+        "lineHeightPercentFontSize": 150,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "766:21966",
+      "name": "Content Cards",
+      "type": "INSTANCE",
+      "parent": "766:21962",
+      "x": 730,
+      "y": 4125.54,
+      "width": 412,
+      "height": 488,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokes": [
+        {
+          "color": "#cccccc"
+        }
+      ],
+      "strokeWidth": "1",
+      "strokeAlign": "INSIDE",
+      "cornerRadius": "16px",
+      "effects": [
+        {
+          "type": "drop shadow",
+          "value": "0px 0px 48px 0px #dff2fe"
+        }
+      ],
+      "layout": {
+        "direction": "vertical",
+        "gap": 12,
+        "padding": "0px 0px 0px 0px"
+      },
+      "component": {
+        "name": "Content Cards",
+        "variant": "Desktop: Desktop, Style: White"
+      },
+      "variables": [
+        "rectangleCornerRadii"
+      ]
+    },
+    {
+      "id": "I766:21966;444:2948",
+      "name": "Frame 10",
+      "type": "FRAME",
+      "parent": "766:21966",
+      "x": 730,
+      "y": 4125.54,
+      "width": 412,
+      "height": 488,
+      "layout": {
+        "direction": "vertical",
+        "gap": 24,
+        "padding": "32px 32px 32px 32px"
+      },
+      "variables": [
+        "itemSpacing",
+        "paddingLeft",
+        "paddingTop",
+        "paddingRight",
+        "paddingBottom"
+      ]
+    },
+    {
+      "id": "I766:21966;444:3019",
+      "name": "System icons",
+      "type": "INSTANCE",
+      "parent": "I766:21966;444:2948",
+      "x": 762,
+      "y": 4157.54,
+      "width": 56,
+      "height": 56,
+      "fills": [
+        {
+          "gradient": {
+            "type": "linear",
+            "angle": 141,
+            "stops": [
+              {
+                "color": "#0345d9",
+                "position": 0
+              },
+              {
+                "color": "#0da1db",
+                "position": 1
+              }
+            ]
+          }
+        }
+      ],
+      "cornerRadius": "16px",
+      "layout": {
+        "direction": "horizontal",
+        "gap": 0,
+        "padding": "0px 0px 0px 0px",
+        "align": "CENTER",
+        "crossAlign": "CENTER"
+      },
+      "component": {
+        "name": "System icons",
+        "variant": "Icons: Data"
+      },
+      "variables": [
+        "rectangleCornerRadii"
+      ]
+    },
+    {
+      "id": "I766:21966;444:3019;444:2994",
+      "name": "Icon",
+      "type": "FRAME",
+      "parent": "I766:21966;444:3019",
+      "x": 776,
+      "y": 4171.54,
+      "width": 27.99,
+      "height": 27.99
+    },
+    {
+      "id": "I766:21966;444:3019;444:2995",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21966;444:3019;444:2994",
+      "x": 779.5,
+      "y": 4173.87,
+      "width": 20.99,
+      "height": 7,
+      "strokes": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokeWidth": "2.3323566913604736",
+      "strokeAlign": "CENTER"
+    },
+    {
+      "id": "I766:21966;444:3019;444:2996",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21966;444:3019;444:2994",
+      "x": 779.5,
+      "y": 4177.37,
+      "width": 20.99,
+      "height": 19.83,
+      "strokes": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokeWidth": "2.3323566913604736",
+      "strokeAlign": "CENTER"
+    },
+    {
+      "id": "I766:21966;444:3019;444:2997",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21966;444:3019;444:2994",
+      "x": 779.5,
+      "y": 4185.53,
+      "width": 20.99,
+      "height": 3.5,
+      "strokes": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokeWidth": "2.3323566913604736",
+      "strokeAlign": "CENTER"
+    },
+    {
+      "id": "I766:21966;444:2951",
+      "name": "Heading + paragrah",
+      "type": "FRAME",
+      "parent": "I766:21966;444:2948",
+      "x": 762,
+      "y": 4237.53,
+      "width": 348,
+      "height": 320,
+      "layout": {
+        "direction": "vertical",
+        "gap": 16,
+        "padding": "0px 0px 0px 0px"
+      }
+    },
+    {
+      "id": "I766:21966;444:2952",
+      "name": "Lightning Fast",
+      "type": "TEXT",
+      "parent": "I766:21966;444:2951",
+      "x": 762,
+      "y": 4237.53,
+      "width": 348,
+      "height": 64,
+      "fills": [
+        {
+          "color": "#101828"
+        }
+      ],
+      "text": "Design for scalability and future-readiness",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "HEIGHT",
+        "fontSize": 24,
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP",
+        "letterSpacing": -0.48,
+        "lineHeightPx": 32,
+        "lineHeightPercent": 113.47518157958984,
+        "lineHeightPercentFontSize": 133.3333282470703,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I766:21966;444:2953",
+      "name": "Deploy in seconds with our optimized edge network. Experience sub-millisecond latency worldwide.",
+      "type": "TEXT",
+      "parent": "I766:21966;444:2951",
+      "x": 762,
+      "y": 4317.53,
+      "width": 348,
+      "height": 240,
+      "fills": [
+        {
+          "color": "#101828"
+        }
+      ],
+      "text": "Our platform-first architecture is designed for flexibility, scalability, and long-term relevance. \nDisciplined roadmaps and aligned product strategy \nArchitecture designed to integrate acquisitions efficiently       \nHybrid, multi-cloud, and edge-ready platforms \nSimplified operations through transparency and automation at scale",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 24,
+        "lineHeightPercent": 127.65958404541016,
+        "lineHeightPercentFontSize": 150,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "766:21967",
+      "name": "Footer",
+      "type": "INSTANCE",
+      "parent": "766:21902",
+      "x": -3,
+      "y": 4733.54,
+      "width": 1446,
+      "height": 369.85,
+      "fills": [
+        {
+          "gradient": {
+            "type": "linear",
+            "angle": 104,
+            "stops": [
+              {
+                "color": "#000220",
+                "position": 0
+              },
+              {
+                "color": "#000e63",
+                "position": 0.5
+              },
+              {
+                "color": "#0425ff",
+                "position": 1
+              }
+            ]
+          }
+        }
+      ],
+      "layout": {
+        "direction": "vertical",
+        "gap": -83,
+        "padding": "50px 80px 50px 80px",
+        "align": "CENTER"
+      },
+      "component": {
+        "name": "Footer",
+        "variant": "Break point: Desktop, Selected Links: Default"
+      }
+    },
+    {
+      "id": "I766:21967;1268:29403",
+      "name": "Frame 50",
+      "type": "FRAME",
+      "parent": "766:21967",
+      "x": 77,
+      "y": 4814.46,
+      "width": 1280,
+      "height": 208,
+      "layout": {
+        "direction": "horizontal",
+        "gap": 335,
+        "padding": "0px 0px 0px 0px",
+        "align": "SPACE_BETWEEN"
+      }
+    },
+    {
+      "id": "I766:21967;1268:29404",
+      "name": "Frame 694",
+      "type": "FRAME",
+      "parent": "I766:21967;1268:29403",
+      "x": 77,
+      "y": 4814.46,
+      "width": 534,
+      "height": 208,
+      "layout": {
+        "direction": "vertical",
+        "gap": 140,
+        "padding": "0px 0px 0px 0px",
+        "align": "SPACE_BETWEEN"
+      }
+    },
+    {
+      "id": "I766:21967;1268:29405",
+      "name": "Cloud logos RGB",
+      "type": "INSTANCE",
+      "parent": "I766:21967;1268:29404",
+      "x": 77,
+      "y": 4814.46,
+      "width": 262.5,
+      "height": 84,
+      "component": {
+        "name": "Cloud logos RGB",
+        "variant": "Direction: Horizontal, Colour: White"
+      }
+    },
+    {
+      "id": "I766:21967;1268:29405;1206:11477",
+      "name": "Group",
+      "type": "GROUP",
+      "parent": "I766:21967;1268:29405",
+      "x": 78.34,
+      "y": 4817.01,
+      "width": 259.52,
+      "height": 78.87
+    },
+    {
+      "id": "I766:21967;1268:29405;1206:11478",
+      "name": "Group",
+      "type": "GROUP",
+      "parent": "I766:21967;1268:29405;1206:11477",
+      "x": 195.83,
+      "y": 4874.95,
+      "width": 126.96,
+      "height": 10.07
+    },
+    {
+      "id": "I766:21967;1268:29405;1206:11479",
+      "name": "Group",
+      "type": "GROUP",
+      "parent": "I766:21967;1268:29405;1206:11478",
+      "x": 195.83,
+      "y": 4874.95,
+      "width": 126.96,
+      "height": 10.07
+    },
+    {
+      "id": "I766:21967;1268:29405;1206:11480",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21967;1268:29405;1206:11479",
+      "x": 195.83,
+      "y": 4874.95,
+      "width": 7.82,
+      "height": 10.06,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ]
+    },
+    {
+      "id": "I766:21967;1268:29405;1206:11481",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21967;1268:29405;1206:11479",
+      "x": 204.71,
+      "y": 4874.96,
+      "width": 9.22,
+      "height": 10.05,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ]
+    },
+    {
+      "id": "I766:21967;1268:29405;1206:11482",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21967;1268:29405;1206:11479",
+      "x": 215.53,
+      "y": 4875.04,
+      "width": 6.08,
+      "height": 9.88,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ]
+    },
+    {
+      "id": "I766:21967;1268:29405;1206:11483",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21967;1268:29405;1206:11479",
+      "x": 222.29,
+      "y": 4875.04,
+      "width": 6.85,
+      "height": 9.88,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ]
+    },
+    {
+      "id": "I766:21967;1268:29405;1206:11484",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21967;1268:29405;1206:11479",
+      "x": 229.74,
+      "y": 4875.04,
+      "width": 13.49,
+      "height": 9.87,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ]
+    },
+    {
+      "id": "I766:21967;1268:29405;1206:11485",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21967;1268:29405;1206:11479",
+      "x": 243.09,
+      "y": 4875.04,
+      "width": 9.22,
+      "height": 9.88,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ]
+    },
+    {
+      "id": "I766:21967;1268:29405;1206:11486",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21967;1268:29405;1206:11479",
+      "x": 253.57,
+      "y": 4875.04,
+      "width": 7.75,
+      "height": 9.88,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ]
+    },
+    {
+      "id": "I766:21967;1268:29405;1206:11487",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21967;1268:29405;1206:11479",
+      "x": 262.95,
+      "y": 4875.04,
+      "width": 6.48,
+      "height": 9.88,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ]
+    },
+    {
+      "id": "I766:21967;1268:29405;1206:11488",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21967;1268:29405;1206:11479",
+      "x": 274.42,
+      "y": 4874.95,
+      "width": 9.19,
+      "height": 10.05,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ]
+    },
+    {
+      "id": "I766:21967;1268:29405;1206:11489",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21967;1268:29405;1206:11479",
+      "x": 285.21,
+      "y": 4875.04,
+      "width": 7.75,
+      "height": 9.88,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ]
+    },
+    {
+      "id": "I766:21967;1268:29405;1206:11490",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21967;1268:29405;1206:11479",
+      "x": 294.13,
+      "y": 4874.96,
+      "width": 9.22,
+      "height": 10.05,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ]
+    },
+    {
+      "id": "I766:21967;1268:29405;1206:11491",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21967;1268:29405;1206:11479",
+      "x": 304.82,
+      "y": 4875.04,
+      "width": 8.36,
+      "height": 9.97,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ]
+    },
+    {
+      "id": "I766:21967;1268:29405;1206:11492",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21967;1268:29405;1206:11479",
+      "x": 315.01,
+      "y": 4875.04,
+      "width": 7.78,
+      "height": 9.88,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ]
+    },
+    {
+      "id": "I766:21967;1268:29405;1206:11493",
+      "name": "Group",
+      "type": "GROUP",
+      "parent": "I766:21967;1268:29405;1206:11477",
+      "x": 195.31,
+      "y": 4831.73,
+      "width": 126.85,
+      "height": 35.85
+    },
+    {
+      "id": "I766:21967;1268:29405;1206:11494",
+      "name": "Group",
+      "type": "GROUP",
+      "parent": "I766:21967;1268:29405;1206:11493",
+      "x": 195.31,
+      "y": 4831.73,
+      "width": 126.85,
+      "height": 35.85
+    },
+    {
+      "id": "I766:21967;1268:29405;1206:11495",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21967;1268:29405;1206:11494",
+      "x": 195.31,
+      "y": 4839.87,
+      "width": 24.36,
+      "height": 27.62,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ]
+    },
+    {
+      "id": "I766:21967;1268:29405;1206:11496",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21967;1268:29405;1206:11494",
+      "x": 225.52,
+      "y": 4831.73,
+      "width": 5.13,
+      "height": 35.25,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ]
+    },
+    {
+      "id": "I766:21967;1268:29405;1206:11497",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21967;1268:29405;1206:11494",
+      "x": 235.73,
+      "y": 4839.87,
+      "width": 26.3,
+      "height": 27.71,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ]
+    },
+    {
+      "id": "I766:21967;1268:29405;1206:11498",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21967;1268:29405;1206:11494",
+      "x": 266.57,
+      "y": 4840.38,
+      "width": 24.07,
+      "height": 27.06,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ]
+    },
+    {
+      "id": "I766:21967;1268:29405;1206:11499",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21967;1268:29405;1206:11494",
+      "x": 295.96,
+      "y": 4831.73,
+      "width": 26.21,
+      "height": 35.85,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ]
+    },
+    {
+      "id": "I766:21967;1268:29405;1206:11500",
+      "name": "Group",
+      "type": "GROUP",
+      "parent": "I766:21967;1268:29405;1206:11477",
+      "x": 324.67,
+      "y": 4828,
+      "width": 13.18,
+      "height": 5.77
+    },
+    {
+      "id": "I766:21967;1268:29405;1206:11501",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21967;1268:29405;1206:11500",
+      "x": 324.67,
+      "y": 4828,
+      "width": 13.18,
+      "height": 5.77,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ]
+    },
+    {
+      "id": "I766:21967;1268:29405;1206:11502",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21967;1268:29405;1206:11477",
+      "x": 78.34,
+      "y": 4817.01,
+      "width": 105.1,
+      "height": 78.87,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ]
+    },
+    {
+      "id": "I766:21967;1268:29406",
+      "name": "Frame 605",
+      "type": "FRAME",
+      "parent": "I766:21967;1268:29404",
+      "x": 77,
+      "y": 4998.46,
+      "width": 534,
+      "height": 24,
+      "layout": {
+        "direction": "vertical",
+        "gap": 16,
+        "padding": "0px 0px 0px 0px"
+      }
+    },
+    {
+      "id": "I766:21967;1268:29407",
+      "name": "© 2026 Cloud Software Group Holdings, Inc. All rights reserved.",
+      "type": "TEXT",
+      "parent": "I766:21967;1268:29406",
+      "x": 77,
+      "y": 4998.46,
+      "width": 534,
+      "height": 24,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "text": "© 2026 Cloud Software Group Holdings, Inc. All rights reserved.",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 24,
+        "lineHeightPercent": 127.65958404541016,
+        "lineHeightPercentFontSize": 150,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I766:21967;1268:29408",
+      "name": "Frame 465",
+      "type": "FRAME",
+      "parent": "I766:21967;1268:29403",
+      "x": 1184,
+      "y": 4814.46,
+      "width": 173,
+      "height": 208,
+      "layout": {
+        "direction": "horizontal",
+        "gap": 20,
+        "padding": "0px 0px 0px 0px"
+      }
+    },
+    {
+      "id": "I766:21967;1268:29409",
+      "name": "Frame 46",
+      "type": "FRAME",
+      "parent": "I766:21967;1268:29408",
+      "x": 1184,
+      "y": 4814.46,
+      "width": 173,
+      "height": 183,
+      "layout": {
+        "direction": "vertical",
+        "gap": 16,
+        "padding": "0px 0px 0px 0px"
+      }
+    },
+    {
+      "id": "I766:21967;1268:29410",
+      "name": "Frame 43",
+      "type": "FRAME",
+      "parent": "I766:21967;1268:29409",
+      "x": 1184,
+      "y": 4814.46,
+      "width": 173,
+      "height": 148,
+      "layout": {
+        "direction": "vertical",
+        "gap": 12,
+        "padding": "0px 0px 0px 0px"
+      }
+    },
+    {
+      "id": "I766:21967;1404:21257",
+      "name": "Buttons",
+      "type": "INSTANCE",
+      "parent": "I766:21967;1268:29410",
+      "x": 1184,
+      "y": 4814.46,
+      "width": 93,
+      "height": 20,
+      "cornerRadius": "10px",
+      "layout": {
+        "direction": "horizontal",
+        "gap": 8,
+        "padding": "0px 0px 0px 0px",
+        "align": "CENTER",
+        "crossAlign": "CENTER"
+      },
+      "component": {
+        "name": "Buttons",
+        "variant": "Color: Dark mode, Icon: Icon, State: Default"
+      }
+    },
+    {
+      "id": "I766:21967;1404:21257;1404:20541",
+      "name": "Build, deploy, and scale applications with unprece",
+      "type": "TEXT",
+      "parent": "I766:21967;1404:21257",
+      "x": 1184,
+      "y": 4814.46,
+      "width": 93,
+      "height": 20,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "text": "Trust Center",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "WIDTH_AND_HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 20,
+        "lineHeightPercent": 106.38298034667969,
+        "lineHeightPercentFontSize": 125,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I766:21967;1404:21519",
+      "name": "Buttons",
+      "type": "INSTANCE",
+      "parent": "I766:21967;1268:29410",
+      "x": 1184,
+      "y": 4846.46,
+      "width": 55,
+      "height": 20,
+      "cornerRadius": "10px",
+      "layout": {
+        "direction": "horizontal",
+        "gap": 8,
+        "padding": "0px 0px 0px 0px",
+        "align": "CENTER",
+        "crossAlign": "CENTER"
+      },
+      "component": {
+        "name": "Buttons",
+        "variant": "Color: Dark mode, Icon: Icon, State: Default"
+      }
+    },
+    {
+      "id": "I766:21967;1404:21519;1404:20541",
+      "name": "Build, deploy, and scale applications with unprece",
+      "type": "TEXT",
+      "parent": "I766:21967;1404:21519",
+      "x": 1184,
+      "y": 4846.46,
+      "width": 55,
+      "height": 20,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "text": "Privacy",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "WIDTH_AND_HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 20,
+        "lineHeightPercent": 106.38298034667969,
+        "lineHeightPercentFontSize": 125,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I766:21967;1404:21776",
+      "name": "Buttons",
+      "type": "INSTANCE",
+      "parent": "I766:21967;1268:29410",
+      "x": 1184,
+      "y": 4878.46,
+      "width": 42,
+      "height": 20,
+      "cornerRadius": "10px",
+      "layout": {
+        "direction": "horizontal",
+        "gap": 8,
+        "padding": "0px 0px 0px 0px",
+        "align": "CENTER",
+        "crossAlign": "CENTER"
+      },
+      "component": {
+        "name": "Buttons",
+        "variant": "Color: Dark mode, Icon: Icon, State: Default"
+      }
+    },
+    {
+      "id": "I766:21967;1404:21776;1404:20541",
+      "name": "Build, deploy, and scale applications with unprece",
+      "type": "TEXT",
+      "parent": "I766:21967;1404:21776",
+      "x": 1184,
+      "y": 4878.46,
+      "width": 42,
+      "height": 20,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "text": "Legal",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "WIDTH_AND_HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 20,
+        "lineHeightPercent": 106.38298034667969,
+        "lineHeightPercentFontSize": 125,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I766:21967;1404:22033",
+      "name": "Buttons",
+      "type": "INSTANCE",
+      "parent": "I766:21967;1268:29410",
+      "x": 1184,
+      "y": 4910.46,
+      "width": 152,
+      "height": 20,
+      "cornerRadius": "10px",
+      "layout": {
+        "direction": "horizontal",
+        "gap": 8,
+        "padding": "0px 0px 0px 0px",
+        "align": "CENTER",
+        "crossAlign": "CENTER"
+      },
+      "component": {
+        "name": "Buttons",
+        "variant": "Color: Dark mode, Icon: Icon, State: Default"
+      }
+    },
+    {
+      "id": "I766:21967;1404:22033;1404:20541",
+      "name": "Build, deploy, and scale applications with unprece",
+      "type": "TEXT",
+      "parent": "I766:21967;1404:22033",
+      "x": 1184,
+      "y": 4910.46,
+      "width": 152,
+      "height": 20,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "text": "Your privacy choices",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "WIDTH_AND_HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 20,
+        "lineHeightPercent": 106.38298034667969,
+        "lineHeightPercentFontSize": 125,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I766:21967;1404:22290",
+      "name": "Buttons",
+      "type": "INSTANCE",
+      "parent": "I766:21967;1268:29410",
+      "x": 1184,
+      "y": 4942.46,
+      "width": 173,
+      "height": 20,
+      "cornerRadius": "10px",
+      "layout": {
+        "direction": "horizontal",
+        "gap": 8,
+        "padding": "0px 0px 0px 0px",
+        "align": "CENTER",
+        "crossAlign": "CENTER"
+      },
+      "component": {
+        "name": "Buttons",
+        "variant": "Color: Dark mode, Icon: Icon, State: Default"
+      }
+    },
+    {
+      "id": "I766:21967;1404:22290;1404:20541",
+      "name": "Build, deploy, and scale applications with unprece",
+      "type": "TEXT",
+      "parent": "I766:21967;1404:22290",
+      "x": 1184,
+      "y": 4942.46,
+      "width": 145,
+      "height": 20,
+      "fills": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "text": "Cookie preferences",
+      "textStyle": {
+        "fontFamily": "Public Sans",
+        "fontPostScriptName": "PublicSans-Regular",
+        "fontStyle": "Regular",
+        "fontWeight": 400,
+        "textAutoResize": "WIDTH_AND_HEIGHT",
+        "fontSize": 16,
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP",
+        "letterSpacing": 0,
+        "lineHeightPx": 20,
+        "lineHeightPercent": 106.38298034667969,
+        "lineHeightPercentFontSize": 125,
+        "lineHeightUnit": "PIXELS"
+      }
+    },
+    {
+      "id": "I766:21967;1404:22290;1404:20546",
+      "name": "Icon",
+      "type": "FRAME",
+      "parent": "I766:21967;1404:22290",
+      "x": 1337,
+      "y": 4942.46,
+      "width": 20,
+      "height": 20
+    },
+    {
+      "id": "I766:21967;1404:22290;1404:20547",
+      "name": "Group 2",
+      "type": "GROUP",
+      "parent": "I766:21967;1404:22290;1404:20546",
+      "x": 1341.88,
+      "y": 4943.21,
+      "width": 12.37,
+      "height": 12.37
+    },
+    {
+      "id": "I766:21967;1404:22290;1404:20548",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21967;1404:22290;1404:20547",
+      "x": 1341.88,
+      "y": 4947.34,
+      "width": 8.25,
+      "height": 8.25,
+      "strokes": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokeWidth": "1.6666666269302368",
+      "strokeAlign": "CENTER"
+    },
+    {
+      "id": "I766:21967;1404:22290;1404:20549",
+      "name": "Vector",
+      "type": "VECTOR",
+      "parent": "I766:21967;1404:22290;1404:20547",
+      "x": 1341.88,
+      "y": 4943.21,
+      "width": 12.37,
+      "height": 12.37,
+      "strokes": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokeWidth": "1.6666666269302368",
+      "strokeAlign": "CENTER"
+    },
+    {
+      "id": "I766:21967;1404:22290;1404:20550",
+      "name": "Vector 286",
+      "type": "VECTOR",
+      "parent": "I766:21967;1404:22290;1404:20546",
+      "x": 1337,
+      "y": 4942.46,
+      "width": 19,
+      "height": 19,
+      "strokes": [
+        {
+          "color": "#ffffff"
+        }
+      ],
+      "strokeWidth": "1.6699999570846558",
+      "strokeAlign": "CENTER"
+    }
+  ]
+}

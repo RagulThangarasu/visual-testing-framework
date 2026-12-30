@@ -153,7 +153,7 @@ const state = {
   url: '', // the address typed for component checks
   busy: false,
   error: '',
-  limited: false, // Figma refused because its API limit is used up
+  limited: '', // Figma's message when it refused because its API limit is used up; cleared when the import is reopened
   step: '', // progress of a running export
   export: undefined, // the export folder being worked on
   imported: false, // the import dialog shows what was just added
@@ -288,7 +288,7 @@ function limitMessage(text) {
   const wait = text.match(/resets in about ([^.]+)\./)?.[1];
   return h(
     'div',
-    { class: 'note info', role: 'status' },
+    { class: 'callout', role: 'status' },
     h('b', {}, `Figma links are paused${wait ? ` for about ${wait}` : ''}`),
     h('p', { class: 'small' }, 'Your Figma seat has used its requests. Nothing is broken. Use the Figma plugin file meanwhile: it has exact values and no limit.'),
   );
@@ -338,15 +338,14 @@ function chosen(exported, preferred = state.frameId) {
 async function load(work) {
   if (state.busy) return;
   const mine = state;
-  set({ busy: true, error: '', limited: false });
+  set({ busy: true, error: '', limited: '' });
   try {
     const changes = await work(mine);
     if (mine === state) set({ ...changes, busy: false, step: '' });
   } catch (error) {
     if (mine === state) {
       const limited = error.status === 429 && /limit/i.test(error.message);
-      if (limited) rememberLimit(error.message);
-      set({ error: limited ? '' : error.message, limited, busy: false, step: '' });
+      set({ error: limited ? '' : error.message, limited: limited ? error.message : '', busy: false, step: '' });
     }
   }
 }
@@ -416,40 +415,14 @@ function dropZone(label, accept, title, help, handle, multiple = false) {
   );
 }
 
-/** Figma's API limit, remembered so the link is not tried (and refused) again and again. */
-const LIMIT_KEY = 'visual-compare-figma-limit';
-const readLimit = () => {
-  try {
-    const saved = JSON.parse(localStorage.getItem(LIMIT_KEY) || 'null');
-    return saved && Date.now() - saved.at < 6 * 3600 * 1000 ? saved : null;
-  } catch {
-    return null;
-  }
-};
-function rememberLimit(message) {
-  try {
-    localStorage.setItem(LIMIT_KEY, JSON.stringify({ at: Date.now(), message }));
-  } catch {
-    // remembering is optional
-  }
-}
-const forgetLimit = () => {
-  try {
-    localStorage.removeItem(LIMIT_KEY);
-  } catch {
-    // nothing to forget
-  }
-  set({ limited: false, tryLink: true });
-};
-
 /** In place of an error: the link is not tried while Figma's limit is known to be used up. */
-function limitNote(saved) {
+function limitNote(message) {
   return h(
     'div',
-    { class: 'note info' },
+    { class: 'callout' },
     h('b', {}, 'Importing from files (no Figma API needed)'),
-    h('p', { class: 'small' }, saved.message.split('. Use a Figma export file')[0] + '.'),
-    h('button', { type: 'button', class: 'btn', onclick: forgetLimit }, 'Try the link anyway'),
+    h('p', { class: 'small' }, message.split('. Use a Figma export file')[0] + '.'),
+    h('button', { type: 'button', class: 'btn', onclick: () => set({ limited: '' }) }, 'Try the link anyway'),
   );
 }
 
@@ -651,9 +624,8 @@ function importBody() {
     ];
   }
   // The file from the Figma helper comes first: it has no limit. A link asks Figma's API, which has one.
-  const saved = state.tryLink ? null : readLimit();
-  const byFile = h('details', { class: 'help', open: Boolean(saved) }, h('summary', {}, 'Or upload the plugin JSON file (no API limit)'), pluginHelp());
-  return [saved && limitNote(saved), alert(state.error), !saved && figmaForm(), byFile];
+  const byFile = h('details', { class: 'help', open: Boolean(state.limited) }, h('summary', {}, 'Or upload the plugin JSON file (no API limit)'), pluginHelp());
+  return [state.limited && limitNote(state.limited), alert(state.error), !state.limited && figmaForm(), byFile];
 }
 
 // ---------------------------------------------------------------- the designs of a page
@@ -1015,7 +987,7 @@ function menu() {
   return [MENU.map(item), h('h6', {}, 'Setup'), SETUP.map(item)];
 }
 
-const openImport = () => set({ dialog: 'import', imported: false, link: '', error: '', limited: false, tryLink: false });
+const openImport = () => set({ dialog: 'import', imported: false, link: '', error: '', limited: '' });
 
 function closeDialog() {
   if (state.dialog === 'component') return set({ dialog: undefined, componentOpen: undefined });
@@ -1337,7 +1309,7 @@ function componentBody(c) {
   return [
     h('p', { class: 'muted small' }, c.variant || 'No variant', ' · ', `×${c.uses}`),
     componentPlace(c),
-    notes.map((note) => h('p', { class: 'note info small', role: 'status' }, note)),
+    notes.map((note) => h('p', { class: 'callout small', role: 'status' }, note)),
     h('h3', {}, 'Values read from the Figma JSON'),
     rest.length ? table(rest, ['Property', 'Value']) : h('p', { class: 'muted small' }, 'The JSON gives no styling for this component, only its layout.'),
     onHover.length > 0 && [h('h3', {}, 'On hover'), table(onHover, ['Property', 'On hover', 'At rest'], true)],
@@ -2475,157 +2447,79 @@ function componentsView() {
 // ---------------------------------------------------------------- picture check
 
 /** PNGs and a site address, compared by how they look. */
-const MAX_PICTURES = 6;
+/** What can be compared between two live pages. */
+const VERSUS_CHECKS = [
+  ['content', 'Wording', 'Every text on Prod is on Stage, with the same words'],
+  ['image', 'Images', 'Present, the same picture, sharp and in shape'],
+  ['typography', 'Fonts', 'Family, size, weight, line height, letter spacing'],
+  ['color', 'Colours', 'Text colours'],
+  ['spacing', 'Spacing', 'Distances between texts'],
+  ['alignment', 'Alignment', 'Position and text alignment'],
+  ['size', 'Components and order', 'Each Prod component is on Stage, in the same order; images have the same size'],
+  ['interaction', 'Hover, active and animation', 'The mouse visits each link and button on both pages (slower)'],
+  ['health', 'Page health', 'Broken images, script errors, sideways scrolling'],
+  ['pixels', 'Visual match', 'Screenshot against screenshot'],
+];
+const versusAreas = () => {
+  const saved = recall('versus-areas', '').split(',').filter(Boolean);
+  return VERSUS_CHECKS.map(([id]) => id).filter((id) => !saved.length || saved.includes(id));
+};
 
-/** Any picture the browser can show becomes a PNG, which is what is compared. */
-async function asPng(file) {
-  if (/\.png$/i.test(file.name) || file.type === 'image/png') return file;
-  const bitmap = await createImageBitmap(file);
-  const canvas = document.createElement('canvas');
-  canvas.width = bitmap.width;
-  canvas.height = bitmap.height;
-  canvas.getContext('2d').drawImage(bitmap, 0, 0);
-  const blob = await new Promise((done) => canvas.toBlob(done, 'image/png'));
-  if (!blob) throw new Error('not converted');
-  return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.png', { type: 'image/png' });
-}
-
-/** A picture or page given by its address, local or on the web: the server fetches or draws it. */
-function addShotAddress() {
-  const address = (state.shotAddress ?? '').trim();
-  if (!address) return set({ error: 'Type the address of a picture or page first' });
-  const shots = [...(state.shots ?? [])];
-  if (shots.length >= MAX_PICTURES) return set({ error: `Choose at most ${MAX_PICTURES} pictures at a time` });
-  if (shots.some((s) => s.address === address)) return set({ error: 'That address is already added' });
-  const name = address.replace(/^[a-z]+:\/\//i, '').replace(/\/$/, '').slice(0, 80);
-  set({ shots: [...shots, { address, name, screen: '' }], shotAddress: '', error: '' });
-}
-
-async function takeShots(files) {
-  const shots = [...(state.shots ?? [])];
-  for (let file of files) {
-    if (file.size > 40_000_000) return set({ error: `${file.name}: each picture must be smaller than 40 MB` });
-    if (!/\.png$/i.test(file.name) && !file.type.startsWith('image/')) return set({ error: `${file.name}: choose an image (PNG, JPG, WebP…)` });
-    let size;
-    try {
-      file = await asPng(file);
-      size = await createImageBitmap(file);
-    } catch {
-      return set({ error: `${file.name}: the image is damaged or not one this browser can open` });
-    }
-    const { width, height } = size;
-    // A very wide picture is usually a desktop design saved at twice its size.
-    const shot = { file, name: file.name, width, height, screen: String(width > 2200 ? Math.round(width / 2) : width) };
-    const same = shots.findIndex((s) => s.name === file.name);
-    if (same >= 0) shots[same] = shot;
-    else shots.push(shot);
-  }
-  if (shots.length > MAX_PICTURES) return set({ error: `Choose at most ${MAX_PICTURES} pictures at a time` });
-  set({ shots, error: '' });
-}
-
-const base64 = (file) =>
-  new Promise((done, fail) => {
-    const reader = new FileReader();
-    reader.onload = () => done(String(reader.result).split(',')[1]);
-    reader.onerror = () => fail(new Error(`${file.name} could not be read`));
-    reader.readAsDataURL(file);
-  });
-
-async function checkShots(event) {
+async function checkVersus(event) {
   event.preventDefault();
-  if (!state.shots?.length) return set({ error: 'Add a picture or the address of one first' });
-  if (state.deviceMode === 'chosen' && !chosenTargets().length) return set({ error: 'Choose at least one screen under Devices' });
+  const stage = (state.stageUrl ?? '').trim();
+  const prod = (state.prodUrl ?? '').trim();
+  if (!stage || !prod) return set({ error: 'Type both the Stage URL and the Prod URL' });
+  if (!chosenTargets().length) return set({ error: 'Choose at least one device' });
+  state.versusAreas ??= versusAreas();
+  if (!state.versusAreas.length) return set({ error: 'Choose at least one thing to check' });
   set({ busy: true, error: '' });
   try {
-    const pictures = await Promise.all(state.shots.map(async (s) => (s.file
-      ? { name: s.name, width: Number(s.screen), data: await base64(s.file) }
-      : { name: s.name, width: Number(s.screen), address: s.address })));
     const { level, hidePopups, showBrowser, hide } = checkSettings();
-    const targets = state.deviceMode === 'chosen' ? chosenTargets().map((t) => ({ id: t.id, custom: t.custom && { ...t.custom, browser: t.browser } })) : undefined;
-    const { suiteId } = await api('/api/picture/check', { method: 'POST', json: { url: state.shotUrl ?? '', pictures, targets, level, hidePopups, showBrowser, hide } });
+    const targets = chosenTargets().map((t) => ({ id: t.id, custom: t.custom && { ...t.custom, browser: t.browser } }));
+    const { suiteId } = await api('/api/versus', { method: 'POST', json: { url: stage, reference: prod, targets, areas: state.versusAreas, level, hidePopups, showBrowser, hide } });
     showSuite(suiteId, true);
   } catch (error) {
     set({ busy: false, error: error.message });
   }
 }
 
-/** What Devices and Check settings mean for the pictures chosen, said before anything runs. */
-function picturePlan() {
-  const widths = (state.shots ?? []).map((s) => Number(s.screen)).filter(Boolean);
-  const fits = (t) => widths.some((w) => Math.abs(t.viewport.width - w) <= devices.sameWidth);
-  const named = (list) => list.map((t) => `${t.device} · ${t.browser}`).join(', ');
-  const chosen = state.deviceMode === 'chosen' ? chosenTargets() : [];
-  const screens =
-    state.deviceMode !== 'chosen'
-      ? 'Each picture on its own kind of device at its width: desktop in Chrome, tablet and mobile in Safari.'
-      : !chosen.length
-        ? 'No screen is chosen.'
-        : !widths.length
-          ? named(chosen)
-          : named(chosen.filter(fits)) || 'None of the chosen screens has the width of your pictures.';
-  const missed = widths.length ? chosen.filter((t) => !fits(t)) : [];
-  const unused = state.deviceMode === 'chosen' && chosen.length ? widths.filter((w) => !chosen.some((t) => Math.abs(t.viewport.width - w) <= devices.sameWidth)) : [];
-  const extra = state.hide.split('\n').filter((line) => line.trim()).length;
-  const settings = [
-    state.level === 'strict' ? 'Strict: movements from 4px are listed' : 'Standard: movements from 12px are listed',
-    state.hidePopups ? 'cookie banners and pop-ups hidden' : 'cookie banners and pop-ups kept',
-    extra && `${plural(extra, 'more element')} hidden`,
-    state.showBrowser && 'browser windows shown',
-  ].filter(Boolean).join(', ');
-  const line = (title, text, screen, button) =>
-    h('div', { class: 'picture-setting' }, h('div', {}, h('strong', {}, title), h('p', { class: 'small' }, text)), h('button', { type: 'button', class: 'btn', onclick: () => go(screen) }, button));
-  return [
-    line('Devices', screens, 'devices', 'Change devices'),
-    missed.length > 0 && h('p', { class: 'warning' }, `Not compared, as no picture has their width: ${named(missed)}. Add a picture of that width to include them.`),
-    unused.length > 0 && h('p', { class: 'warning' }, `No chosen screen is ${unused.join(' or ')}px wide, so that picture will not be compared.`),
-    line('Check settings', `${settings}.`, 'settings', 'Change settings'),
-    h('p', { class: 'muted small' }, '“What to check” and clicking need Figma data, so they do not apply to pictures.'),
-  ];
-}
-
 function pictureView() {
-  const shots = state.shots ?? [];
+  state.versusAreas ??= versusAreas();
+  const address = (label, key, placeholder) =>
+    h('label', { class: 'field' }, label, h('input', { type: 'text', required: true, value: state[key] ?? '', placeholder, oninput: (e) => (state[key] = e.target.value) }));
+  const tick = (label, help, checked, onchange) =>
+    h('label', { class: 'level' }, h('input', { type: 'checkbox', checked, onchange }), h('span', {}, h('strong', {}, label), help && h('span', { class: 'muted small' }, help)));
   return [
-    pageHeader('Picture check', 'Compare PNGs with a live page by how they look. No Figma token or JSON needed.'),
     h(
       'form',
-      { class: 'card pad stack', 'aria-label': 'Picture check', onsubmit: checkShots },
-      dropZone(
-        'Design pictures (PNG)', 'image/*',
-        shots.length ? 'Add more pictures' : 'Drop the picture here, or click to choose',
-        'Frames exported from Figma, or screenshots of how the page should look: PNG, JPG or WebP. Add one for each screen width: desktop, tablet, mobile.',
-        takeShots, true,
-      ),
-      h(
-        'div',
-        { class: 'address-row' },
-        h('label', { class: 'field' }, 'Or the address of a picture or page', h('input', {
-          type: 'text', value: state.shotAddress ?? '', placeholder: 'http://localhost:3000/design.png, or any page address',
-          oninput: (e) => (state.shotAddress = e.target.value),
-          onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); addShotAddress(); } },
-        }), h('small', {}, 'Local or on the web. An image is used as it is; a page is drawn at the screen width below and used as the reference.')),
-        h('button', { type: 'button', class: 'btn', onclick: addShotAddress }, 'Add address'),
-      ),
-      shots.map((shot, index) =>
-        h(
-          'div',
-          { class: 'picture-setting' },
-          h('div', {}, h('strong', {}, shot.name), h('p', { class: 'muted small' }, shot.file ? `${shot.width} × ${shot.height}px` : 'From an address: read when the check starts')),
-          h('label', { class: 'field' }, 'Screen width in pixels', h('input', {
-            type: 'number', min: 240, max: 4000, value: shot.screen, placeholder: shot.file ? undefined : 'Automatic', 'aria-label': `Screen width for ${shot.name}`,
-            onchange: (e) => ((shot.screen = e.target.value), set({ error: '' })),
-          })),
-          h('button', { type: 'button', class: 'btn', 'aria-label': `Remove ${shot.name}`, onclick: () => set({ shots: shots.filter((_, i) => i !== index) }) }, 'Remove'),
-        ),
-      ),
-      shots.length > 0 && h('p', { class: 'muted small' }, 'The width each picture was designed for. For a 2x export, this is half the picture’s width. For a page address, it is the screen the page is drawn at.'),
-      h('label', { class: 'field' }, 'Site address', h('input', { type: 'text', required: true, value: state.shotUrl ?? '', placeholder: 'https://stage.example.com/page', oninput: (e) => (state.shotUrl = e.target.value) })),
-      picturePlan(),
+      { class: 'card pad stack versus', 'aria-label': 'Compare Stage vs Prod', novalidate: true, onsubmit: checkVersus },
+      heading('Compare Stage vs Prod'),
+      address('Stage URL (the page to check)', 'stageUrl', 'http://localhost:3001/'),
+      address('Prod URL (the page that is correct)', 'prodUrl', 'https://www.example.com/about'),
+      h('h3', {}, 'What to check'),
+      h('div', { class: 'areas-grid' }, VERSUS_CHECKS.map(([id, name, help]) =>
+        tick(name, help, state.versusAreas.includes(id), (e) => {
+          const areas = VERSUS_CHECKS.map(([a]) => a).filter((a) => (a === id ? e.target.checked : state.versusAreas.includes(a)));
+          remember('versus-areas', areas.join(','));
+          set({ versusAreas: areas, error: '' });
+        }))),
+      h('h3', {}, 'Devices and browsers'),
+      deviceChooser(),
+      h('h3', {}, 'Options'),
+      tick('Strict', 'List smaller differences in position and size', state.level === 'strict', (e) => {
+        remember('level', e.target.checked ? 'strict' : 'standard');
+        set({ level: e.target.checked ? 'strict' : 'standard' });
+      }),
+      tick('Hide cookie banners and pop-ups', '', state.hidePopups, (e) => {
+        remember('popups', e.target.checked ? 'hide' : 'keep');
+        set({ hidePopups: e.target.checked });
+      }),
+      h('label', { class: 'field' }, 'Also hide areas that always change (optional)', h('textarea', { rows: 2, value: state.hide, placeholder: '.carousel\n#ad', oninput: (e) => (remember('hide', e.target.value), (state.hide = e.target.value)) })),
+      windowsSwitch(),
       alert(state.error),
-      h('div', { class: 'actions end' }, h('button', { type: 'submit', class: 'btn primary', disabled: state.busy }, state.busy ? 'Starting…' : 'Compare with site')),
+      h('button', { type: 'submit', class: 'btn primary', disabled: state.busy }, state.busy ? 'Starting…' : 'Compare'),
     ),
-    h('p', { class: 'muted small' }, 'This shows where the two look different. To get fonts, colours, spacing and hover checked by name, import the page from Figma under Pages.'),
   ];
 }
 
@@ -3455,15 +3349,15 @@ function picturesCard(rows, address, size, scale, showPlace) {
 }
 
 /** What the page has that the design does not. */
-function extrasCard(extras, showPlace) {
+function extrasCard(extras, showPlace, source = 'in Figma') {
   const kinds = [...new Set(extras.map((e) => e.kind))];
   return h(
     'section',
-    { class: 'card extras', 'aria-label': 'On the site, not in Figma' },
+    { class: 'card extras', 'aria-label': `On the site, not ${source}` },
     h(
       'div',
       { class: 'card-head' },
-      h('h3', {}, `On the site, not in Figma (${extras.length})`),
+      h('h3', {}, `On the site, not ${source} (${extras.length})`),
       h('p', { class: 'muted small' }, extras.length ? 'For review. These do not change the result.' : 'Nothing extra was found in what was checked.'),
     ),
     kinds.map((kind) => {
@@ -3681,7 +3575,7 @@ function coverageCard(coverage, url, rows = [], showPlace) {
   );
 }
 
-function checklistCard(inventory) {
+function checklistCard(inventory, source = 'In Figma') {
   const groups = [...new Set(inventory.map((i) => i.group))];
   const count = (list, status) => list.filter((i) => i.status === status).length;
   return h(
@@ -3711,7 +3605,7 @@ function checklistCard(inventory) {
           h(
             'table',
             {},
-            h('thead', {}, h('tr', {}, ['In Figma', 'Used', 'Result', 'Detail'].map((c) => h('th', {}, c)))),
+            h('thead', {}, h('tr', {}, [source, 'Used', 'Result', 'Detail'].map((c) => h('th', {}, c)))),
             h(
               'tbody',
               {},
@@ -4006,11 +3900,11 @@ function resultView(run) {
       const at = (side === 'site' && r.site) || r;
       return h('div', { class: areaClass(at, size), 'data-area': i, style: place(at, size) }, h('span', {}, String(i + 1)));
     });
-  const designName = run.visualOnly ? 'Your picture' : 'Figma design';
+  const designName = run.versus ? 'Prod page' : run.visualOnly ? 'Your picture' : 'Figma design';
   /** Marks the chosen issue; with no layer data, every differing area is marked. */
   const marks = (size, side) => {
     if (!focus) return !checks && areaBoxes(size, side);
-    const ours = side === 'site' ? 'Site' : 'Figma';
+    const ours = side === 'site' ? 'Site' : run.versus ? 'Prod' : 'Figma';
     const value = side === 'site' ? focus.actual : focus.expected;
     const box = (rect, css, label) => {
       const scaled = { x: rect.x * scale, y: rect.y * scale, width: rect.width * scale, height: rect.height * scale };
@@ -4089,7 +3983,7 @@ function resultView(run) {
         h('span', { class: `tag ${finding.priority}` }, label[finding.priority]),
         h('strong', {}, trim(finding.title, 90)),
         n === 0 && place.expected && place.actual && place.expected !== place.actual &&
-          h('span', { class: 'muted small' }, `Figma: ${trim(place.expected, 40)} · Site: ${trim(place.actual, 40)}`),
+          h('span', { class: 'muted small' }, `${run.versus ? 'Prod' : 'Figma'}: ${trim(place.expected, 40)} · Site: ${trim(place.actual, 40)}`),
       ),
     );
     const body = said.length
@@ -4317,7 +4211,7 @@ function resultView(run) {
         r.content && h('span', { class: 'tag match', title: r.content }, 'Content-driven'),
         r.content && h('span', { class: 'muted small' }, r.content),
       ),
-      h('span', { class: 'pair' }, crop('design', run.visualOnly ? 'Your picture' : 'Figma', designSize, r, view), crop('stage', 'Site', stageSize, r.site ?? r, view)),
+      h('span', { class: 'pair' }, crop('design', run.versus ? 'Prod' : run.visualOnly ? 'Your picture' : 'Figma', designSize, r, view), crop('stage', 'Site', stageSize, r.site ?? r, view)),
     );
   });
 
@@ -4365,7 +4259,7 @@ function resultView(run) {
                 finding.detail && h('span', { class: 'detail' }, finding.detail),
                 finding.places[0]?.reason && h('span', { class: 'reason' }, finding.places[0].reason),
                 finding.expected &&
-                  h('span', { class: 'values' }, h('span', {}, `Figma: ${finding.expected}`), finding.actual && h('span', {}, `Site: ${finding.actual}`)),
+                  h('span', { class: 'values' }, h('span', {}, `${run.versus ? 'Prod' : 'Figma'}: ${finding.expected}`), finding.actual && h('span', {}, `Site: ${finding.actual}`)),
                 finding.places[0]?.json && h('span', { class: 'muted small json' }, jsonPath(finding.places[0])),
               ),
             );
@@ -4442,7 +4336,7 @@ function resultView(run) {
         `${run.target.device} · ${run.target.browser}. ${run.visualOnly ? 'Picture comparison.' : run.positional ? 'Full comparison.' : 'No design at this width, so only wording, fonts, text colours and hover were checked.'}`,
       ),
     (checks || run.visualOnly) && reportCard(run),
-    movedCard(result, scale, run.visualOnly ? 'your picture' : 'the Figma design'),
+    movedCard(result, scale, run.versus ? 'the Prod page' : run.visualOnly ? 'your picture' : 'the Figma design'),
     h(
       'dl',
       { class: 'metrics' },
@@ -4463,13 +4357,13 @@ function resultView(run) {
     h('div', { class: 'toolbar' }, h('div', { class: 'views', role: 'group', 'aria-label': 'View' }, viewButtons.map(([, b]) => b)), rangeBox, zoomBox),
     panes,
     checks && [
-      h('div', { class: 'toolbar' }, h('div', {}, h('h3', {}, 'What to fix'), h('p', { class: 'muted small' }, 'Click an item to jump to it on the Figma design and the site, where it is outlined.')), h('div', { class: 'views', role: 'group', 'aria-label': 'Priority' }, tabs.map(([, b]) => b))),
+      h('div', { class: 'toolbar' }, h('div', {}, h('h3', {}, 'What to fix'), h('p', { class: 'muted small' }, `Click an item to jump to it on the ${run.versus ? 'Prod page' : 'Figma design'} and the site, where it is outlined.`)), h('div', { class: 'views', role: 'group', 'aria-label': 'Priority' }, tabs.map(([, b]) => b))),
       issueList,
       picturesCard(checks.rows.filter((r) => r.area === 'image'), image('stage', run.id), stageSize, scale, showPlace),
-      checks.extras && extrasCard(checks.extras, showPlace),
+      checks.extras && extrasCard(checks.extras, showPlace, run.versus ? 'on Prod' : undefined),
       typographyCard(checks.typography, showPlace),
       checks.coverage?.length > 0 && coverageCard(checks.coverage, run.url, checks.rows, showPlace),
-      checks.inventory?.length > 0 && checklistCard(checks.inventory),
+      checks.inventory?.length > 0 && checklistCard(checks.inventory, run.versus ? 'On Prod' : undefined),
       checks.motion && movementCard(checks.motion, run.id),
     ],
     compared('pixels') && regions.length > 0 &&

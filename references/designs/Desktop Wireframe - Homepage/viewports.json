@@ -1,0 +1,33 @@
+{
+  "format": "visual-compare/viewports",
+  "pages": [
+    {
+      "page": "Homepage",
+      "address": "https://www.cloud.com/",
+      "desktop": [
+        {
+          "frame": "Desktop Wireframe - Homepage",
+          "width": 1440,
+          "height": 5103,
+          "source": "figma",
+          "checkedOn": "Desktop 1440 × 900, Chrome",
+          "data": [
+            "design.json",
+            "not-used.json",
+            "layers.json",
+            "content.json",
+            "styles.json",
+            "images.json",
+            "layout.json",
+            "components.json",
+            "variants.json",
+            "file.json"
+          ],
+          "image": "design.png"
+        }
+      ],
+      "tablet": [],
+      "mobile": []
+    }
+  ]
+}

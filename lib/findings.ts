@@ -220,6 +220,25 @@ export function groupFindings({
   positions: (Finding | Placement)[];
 }): Finding[] {
   const findings: Finding[] = [];
+  // A whole part of the page missing, or added, is one decision about the page, whatever its area.
+  const sections = issues.filter((i) => i.property === 'Section is missing' || i.property === 'Section is not in Figma');
+  for (const i of sections) {
+    const missing = i.property === 'Section is missing';
+    findings.push({
+      priority: missing ? 'must' : 'should',
+      area: i.area,
+      title: missing ? `Section is not on the site: ${quote(i.element)}` : `Section on the site is not in Figma: ${quote(i.element)}`,
+      places: [placeOf(i)],
+    });
+  }
+  const moved = issues.filter((i) => i.property === 'Section order');
+  for (const i of moved) {
+    findings.push({
+      priority: 'must', area: i.area, title: `Section is in a different order: ${quote(i.element)}`,
+      expected: i.expected, actual: i.actual, places: [placeOf(i)],
+    });
+  }
+  issues = issues.filter((i) => !sections.includes(i) && !moved.includes(i));
 
   // At another width, menus and carousels hide text: one note covers all of it.
   const hidden = issues.filter((i) => i.property === 'Text is not visible at this screen size');

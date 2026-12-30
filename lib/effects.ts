@@ -2,7 +2,7 @@
 import type { Area } from './areas.ts';
 import type { ComponentItem, LookItem, Rect, Spec } from './baseline.ts';
 import type { Row } from './checks.ts';
-import { animationKey, animationText, clickText, elementText, observed, sameElement, STATE_LABELS, type Approved } from './approved.ts';
+import { animationKey, animationText, clickText, elementText, observed, pairByWords, sameElement, STATE_LABELS, type Approved } from './approved.ts';
 import { gradientText, hex, sameColor, sameGradient, sameShadow, shadowText, STATE_NAMES, type StateName, type Style } from './looks.ts';
 import type { Hovered, Motion } from './motion.ts';
 import type { PageLook, PageSnapshot, PageText } from './inspect.ts';
@@ -194,6 +194,25 @@ export type Verified = Map<Hovered, Partial<Record<StateName, { by: 'Figma' | 'A
  * Hover, active and focus against the design's states; then, for what the design
  * does not define, against what was approved earlier.
  */
+/** Milliseconds a transition may differ and still be the same speed: a fifth of it, and never less than 40. */
+export const sameDuration = (wanted: number, seen: number) => Math.abs(wanted - seen) <= Math.max(40, wanted * 0.2);
+
+/** The control points of the curves both Figma and CSS name; others, such as springs, are not compared. */
+const CURVES: Record<string, [number, number, number, number]> = {
+  linear: [0, 0, 1, 1], ease: [0.25, 0.1, 0.25, 1], 'ease-in': [0.42, 0, 1, 1], 'ease-out': [0, 0, 0.58, 1], 'ease-in-out': [0.42, 0, 0.58, 1],
+  ease_in: [0.42, 0, 1, 1], ease_out: [0, 0, 0.58, 1], ease_in_and_out: [0.42, 0, 0.58, 1],
+};
+const EASING_TOLERANCE = 0.15;
+/** A curve written by Figma (EASE_IN_AND_OUT) or CSS (ease-in-out, cubic-bezier(...)), as four numbers. */
+export function easingOf(name: string): [number, number, number, number] | undefined {
+  const bezier = /cubic-bezier\(([^)]*)\)/.exec(name);
+  if (bezier) {
+    const n = bezier[1].split(',').map(Number);
+    return n.length === 4 && n.every((v) => Number.isFinite(v)) ? (n as [number, number, number, number]) : undefined;
+  }
+  return CURVES[name.trim().toLowerCase()];
+}
+
 export function checkStates(
   spec: Spec, motion: Motion, positional: boolean, approved: Approved | undefined, record: Record_,
   { moved, figmaOnly = false }: { moved?: (box: Rect) => Rect; figmaOnly?: boolean } = {},
@@ -205,7 +224,13 @@ export function checkStates(
     states[state] = { ...states[state], by, ok: (states[state]?.ok ?? true) && ok };
   };
 
-  for (const component of spec.components) {
+  // A component's states are drawn once, on its first text. Every other text like it, such as the next
+  // link of a row, is held to the same hover, but only where the page has a link or button of that name.
+  const held = spec.components.flatMap((component) => [
+    { component, positional },
+    ...(component.alike ?? []).map((text) => ({ component: { ...component, text }, positional: false })),
+  ]);
+  for (const { component, positional } of held) {
     const tried = STATE_NAMES.some((state) => component[state] || component.stateWeight?.[state]) ? hoveredFor(component, motion, positional, moved) : undefined;
     if (!tried) continue; // listed as not tested in the checklist
     const seen = observed(tried);
@@ -278,14 +303,22 @@ export function checkStates(
       for (const value of values) row(...value);
       const timed = (state === 'hover' ? component.hoverLink : state === 'pressed' ? component.pressLink : undefined)?.duration;
       if (state === 'hover' && timed !== undefined && changes.length) {
-        row('Hover transition', `${timed}ms`, tried.duration ? `${tried.duration}ms` : 'Instant', Math.abs(timed - tried.duration) <= 100);
+        row('Hover transition', `${timed}ms`, tried.duration ? `${tried.duration}ms` : 'Instant', sameDuration(timed, tried.duration ?? 0));
+        const link = component.hoverLink;
+        const drawn = link?.easing ? easingOf(link.easing) : undefined;
+        const built = tried.easing ? easingOf(tried.easing) : undefined;
+        // Only a speed that was seen can have a curve, and only a curve both sides name can be compared.
+        if (tried.duration && drawn && built) {
+          row('Hover easing', link!.easing!.toLowerCase().replaceAll('_', ' '), tried.easing!, drawn.every((v, i) => Math.abs(v - built[i]) <= EASING_TOLERANCE));
+        }
       }
     }
   }
 
   const words = (changes: string[]) => (changes.length ? changes.join('; ') : 'No change');
+  const live = approved?.live ? pairByWords(approved.elements, motion.hovered) : undefined;
   for (const wanted of approved?.elements ?? []) {
-    const tried = motion.hovered.find((h) => sameElement(h, wanted));
+    const tried = live ? live.get(wanted) : motion.hovered.find((h) => sameElement(h, wanted));
     const where = { element: wanted.label.slice(0, 60), section: 'Approved states', site: tried?.box };
     if (!tried) {
       // On a touch screen hover is not tried at all, so only a full list proves an absence.

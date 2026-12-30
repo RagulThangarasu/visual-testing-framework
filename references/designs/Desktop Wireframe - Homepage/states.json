@@ -1,0 +1,544 @@
+{
+  "format": "visual-compare/states",
+  "pages": {
+    "": {
+      "desktop": {
+        "elements": [
+          {
+            "key": "button|previous slide",
+            "label": "button.info-carousel-cards-prev",
+            "rest": {
+              "fontWeight": 500,
+              "textColor": [
+                255,
+                255,
+                255,
+                1
+              ],
+              "shadows": [],
+              "underline": false,
+              "icon": [
+                [
+                  255,
+                  255,
+                  255,
+                  1
+                ],
+                [
+                  120,
+                  217,
+                  232,
+                  1
+                ]
+              ],
+              "iconExact": true
+            },
+            "changes": {
+              "hover": [
+                "opacity 1 → 0.9"
+              ]
+            },
+            "styles": {
+              "hover": {
+                "fontWeight": 500,
+                "textColor": [
+                  255,
+                  255,
+                  255,
+                  1
+                ],
+                "shadows": [],
+                "underline": false,
+                "icon": [
+                  [
+                    255,
+                    255,
+                    255,
+                    1
+                  ],
+                  [
+                    120,
+                    217,
+                    232,
+                    1
+                  ]
+                ],
+                "iconExact": true
+              }
+            },
+            "duration": 200
+          },
+          {
+            "key": "a|contact us",
+            "label": "a.button “Contact us”",
+            "rest": {
+              "fontWeight": 500,
+              "gradient": [
+                [
+                  22,
+                  29,
+                  112,
+                  1
+                ],
+                [
+                  21,
+                  93,
+                  252,
+                  1
+                ]
+              ],
+              "textColor": [
+                255,
+                255,
+                255,
+                1
+              ],
+              "shadows": [],
+              "underline": false
+            },
+            "changes": {
+              "hover": [
+                "background colour #000000 0% → #0345d9",
+                "background image linear-gradient(90deg, #161d70 0.01%, #155dfc) → none"
+              ]
+            },
+            "styles": {
+              "hover": {
+                "fontWeight": 500,
+                "background": [
+                  3,
+                  69,
+                  217,
+                  1
+                ],
+                "textColor": [
+                  255,
+                  255,
+                  255,
+                  1
+                ],
+                "shadows": [],
+                "underline": false
+              }
+            },
+            "duration": 0
+          },
+          {
+            "key": "a|about us",
+            "label": "a.button “About us”",
+            "rest": {
+              "fontWeight": 400,
+              "gradient": [
+                [
+                  22,
+                  29,
+                  112,
+                  1
+                ],
+                [
+                  21,
+                  93,
+                  252,
+                  1
+                ]
+              ],
+              "textColor": [
+                255,
+                255,
+                255,
+                1
+              ],
+              "shadows": [],
+              "underline": false
+            },
+            "changes": {
+              "hover": [
+                "background colour #000000 0% → #0345d9",
+                "background image linear-gradient(90deg, #161d70 0.01%, #155dfc) → none"
+              ]
+            },
+            "styles": {
+              "hover": {
+                "fontWeight": 400,
+                "background": [
+                  3,
+                  69,
+                  217,
+                  1
+                ],
+                "textColor": [
+                  255,
+                  255,
+                  255,
+                  1
+                ],
+                "shadows": [],
+                "underline": false
+              }
+            },
+            "duration": 0
+          },
+          {
+            "key": "a|our businesses",
+            "label": "a.button “Our businesses”",
+            "rest": {
+              "fontWeight": 400,
+              "gradient": [
+                [
+                  22,
+                  29,
+                  112,
+                  1
+                ],
+                [
+                  21,
+                  93,
+                  252,
+                  1
+                ]
+              ],
+              "textColor": [
+                255,
+                255,
+                255,
+                1
+              ],
+              "shadows": [],
+              "underline": false
+            },
+            "changes": {
+              "hover": [
+                "background colour #000000 0% → #0345d9",
+                "background image linear-gradient(90deg, #161d70 0.01%, #155dfc) → none"
+              ]
+            },
+            "styles": {
+              "hover": {
+                "fontWeight": 400,
+                "background": [
+                  3,
+                  69,
+                  217,
+                  1
+                ],
+                "textColor": [
+                  255,
+                  255,
+                  255,
+                  1
+                ],
+                "shadows": [],
+                "underline": false
+              }
+            },
+            "duration": 0
+          },
+          {
+            "key": "button|next slide",
+            "label": "button.info-carousel-cards-next",
+            "rest": {
+              "fontWeight": 500,
+              "textColor": [
+                255,
+                255,
+                255,
+                1
+              ],
+              "shadows": [],
+              "underline": false,
+              "icon": [
+                [
+                  255,
+                  255,
+                  255,
+                  1
+                ],
+                [
+                  120,
+                  217,
+                  232,
+                  1
+                ]
+              ],
+              "iconExact": true
+            },
+            "changes": {
+              "hover": [
+                "opacity 1 → 0.9"
+              ]
+            },
+            "styles": {
+              "hover": {
+                "fontWeight": 500,
+                "textColor": [
+                  255,
+                  255,
+                  255,
+                  1
+                ],
+                "shadows": [],
+                "underline": false,
+                "icon": [
+                  [
+                    255,
+                    255,
+                    255,
+                    1
+                  ],
+                  [
+                    120,
+                    217,
+                    232,
+                    1
+                  ]
+                ],
+                "iconExact": true
+              }
+            },
+            "duration": 200
+          },
+          {
+            "key": "a|learn about our businesses",
+            "label": "a.cta-links-link “Learn about our businesses”",
+            "rest": {
+              "fontWeight": 400,
+              "textColor": [
+                0,
+                66,
+                215,
+                1
+              ],
+              "shadows": [],
+              "underline": true
+            },
+            "changes": {
+              "hover": [
+                "text colour #0042d7 → #161d70"
+              ]
+            },
+            "styles": {
+              "hover": {
+                "fontWeight": 400,
+                "textColor": [
+                  22,
+                  29,
+                  112,
+                  1
+                ],
+                "shadows": [],
+                "underline": true
+              }
+            },
+            "duration": 0
+          },
+          {
+            "key": "a|trust center",
+            "label": "a “Trust Center”",
+            "rest": {
+              "fontWeight": 400,
+              "textColor": [
+                255,
+                255,
+                255,
+                1
+              ],
+              "shadows": [],
+              "underline": false
+            },
+            "changes": {
+              "hover": [
+                "underline none → underline"
+              ]
+            },
+            "styles": {
+              "hover": {
+                "fontWeight": 400,
+                "textColor": [
+                  255,
+                  255,
+                  255,
+                  1
+                ],
+                "shadows": [],
+                "underline": true
+              }
+            },
+            "duration": 0
+          },
+          {
+            "key": "a|privacy",
+            "label": "a “Privacy”",
+            "rest": {
+              "fontWeight": 400,
+              "textColor": [
+                255,
+                255,
+                255,
+                1
+              ],
+              "shadows": [],
+              "underline": false
+            },
+            "changes": {
+              "hover": [
+                "underline none → underline"
+              ]
+            },
+            "styles": {
+              "hover": {
+                "fontWeight": 400,
+                "textColor": [
+                  255,
+                  255,
+                  255,
+                  1
+                ],
+                "shadows": [],
+                "underline": true
+              }
+            },
+            "duration": 0
+          },
+          {
+            "key": "a|legal",
+            "label": "a “Legal”",
+            "rest": {
+              "fontWeight": 400,
+              "textColor": [
+                255,
+                255,
+                255,
+                1
+              ],
+              "shadows": [],
+              "underline": false
+            },
+            "changes": {
+              "hover": [
+                "underline none → underline"
+              ]
+            },
+            "styles": {
+              "hover": {
+                "fontWeight": 400,
+                "textColor": [
+                  255,
+                  255,
+                  255,
+                  1
+                ],
+                "shadows": [],
+                "underline": true
+              }
+            },
+            "duration": 0
+          },
+          {
+            "key": "a|your privacy choices",
+            "label": "a “Your privacy choices”",
+            "rest": {
+              "fontWeight": 400,
+              "textColor": [
+                255,
+                255,
+                255,
+                1
+              ],
+              "shadows": [],
+              "underline": false
+            },
+            "changes": {
+              "hover": [
+                "underline none → underline"
+              ]
+            },
+            "styles": {
+              "hover": {
+                "fontWeight": 400,
+                "textColor": [
+                  255,
+                  255,
+                  255,
+                  1
+                ],
+                "shadows": [],
+                "underline": true
+              }
+            },
+            "duration": 0
+          },
+          {
+            "key": "a|cookie preferences",
+            "label": "a.link-button “Cookie preferences”",
+            "rest": {
+              "fontWeight": 400,
+              "textColor": [
+                255,
+                255,
+                255,
+                1
+              ],
+              "shadows": [],
+              "underline": false
+            },
+            "changes": {
+              "hover": [
+                "underline none → underline"
+              ]
+            },
+            "styles": {
+              "hover": {
+                "fontWeight": 400,
+                "textColor": [
+                  255,
+                  255,
+                  255,
+                  1
+                ],
+                "shadows": [],
+                "underline": true
+              }
+            },
+            "duration": 0
+          }
+        ],
+        "animations": [],
+        "clicks": [
+          {
+            "key": "a|cookie preferences",
+            "label": "a.link-button “Cookie preferences”",
+            "result": "reacts",
+            "changes": [
+              "a window opened: “Cookie and Related Technologies on This Site”"
+            ],
+            "window": {
+              "opened": true,
+              "title": "Cookie and Related Technologies on This Site"
+            }
+          },
+          {
+            "key": "button|previous slide",
+            "label": "button.info-carousel-cards-prev “Previous slide”",
+            "result": "reacts",
+            "changes": [
+              "1 request to send data or leave the page stopped"
+            ]
+          },
+          {
+            "key": "button|go to slide 1",
+            "label": "button “Go to slide 1”",
+            "result": "reacts",
+            "changes": []
+          },
+          {
+            "key": "button|next slide",
+            "label": "button.info-carousel-cards-next “Next slide”",
+            "result": "reacts",
+            "changes": []
+          }
+        ],
+        "rejected": []
+      }
+    }
+  }
+}

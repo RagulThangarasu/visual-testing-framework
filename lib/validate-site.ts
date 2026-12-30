@@ -6,6 +6,7 @@ import type { Area, Level } from './areas.ts';
 import type { Guide } from './typography.ts';
 import { runChecks } from './checks.ts';
 import { compareWithDesign, type Verdict } from './design.ts';
+import { joinLines } from './from-page.ts';
 import { captureSite, type SiteOptions } from './site.ts';
 import { follower, placeable, textPairs } from './match.ts';
 import { STATE_NAMES } from './looks.ts';
@@ -61,7 +62,7 @@ export async function validateSite(
   });
   options.onStep?.('Comparing with the design');
   const { diffImage, ...result } = compareWithDesign(design, shot.png);
-  const checks = spec && shot.snapshot ? runChecks(spec, shot.snapshot, design, shot.png, options.scale, options.level, options.areas, {
+  const checks = spec && shot.snapshot ? runChecks(spec, spec.live ? joinLines(shot.snapshot) : shot.snapshot, design, shot.png, options.scale, options.level, options.areas, {
           positional: options.positional,
           health: shot.health,
           motion: shot.motion,

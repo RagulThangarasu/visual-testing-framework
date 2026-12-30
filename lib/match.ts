@@ -34,7 +34,7 @@ const middle = (list: number[]) => [...list].sort((a, b) => a - b)[Math.floor(li
  * down by a taller header is then still found, and its colours can be compared.
  * How far it moved is reported separately, as spacing and alignment.
  */
-export function follower(pairs: { design: Rect; site: Rect }[]) {
+export function follower(pairs: { design: Rect; site: Rect }[], fallback: (box: Rect) => Rect = (box) => box) {
   // Sideways, by whichever edge the text is aligned to; downwards, by its top.
   const shift = ({ design: d, site: s }: { design: Rect; site: Rect }) => ({
     dx: [s.x - d.x, s.x + s.width / 2 - d.x - d.width / 2, s.x + s.width - d.x - d.width].sort((a, b) => Math.abs(a) - Math.abs(b))[0],
@@ -47,7 +47,8 @@ export function follower(pairs: { design: Rect; site: Rect }[]) {
       return x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height;
     });
     const near = inside.length ? inside : pairs.filter((p) => distance(p.design, box) <= NEAR_TEXT).sort((a, b) => distance(a.design, box) - distance(b.design, box)).slice(0, 1);
-    if (!near.length) return box;
+    // With no text nearby, where it is otherwise thought to be: as drawn, unless told better.
+    if (!near.length) return fallback(box);
     const moves = near.map(shift);
     return { ...box, x: box.x + middle(moves.map((m) => m.dx)), y: box.y + middle(moves.map((m) => m.dy)) };
   };

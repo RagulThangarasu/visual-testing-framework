@@ -6,7 +6,8 @@ export type HideOptions = { popups: boolean; selectors: string[] };
 /** Widely used consent tools, recognised by name. */
 const KNOWN =
   '#onetrust-consent-sdk, #CybotCookiebotDialog, #CybotCookiebotDialogBodyUnderlay, #usercentrics-root, ' +
-  '#didomi-host, #truste-consent-track, .qc-cmp2-container, .osano-cm-window, .cc-window, #cookie-law-info-bar';
+  '#didomi-host, #truste-consent-track, .qc-cmp2-container, .osano-cm-window, .cc-window, #cookie-law-info-bar, ' +
+  '#_evidon-background, #_evidon-banner, #_evidon-barrier-wrapper';
 
 /** Keeps the known consent tools from ever showing, from the first moment of every page. */
 export const blockKnownBanners = (context: BrowserContext) =>

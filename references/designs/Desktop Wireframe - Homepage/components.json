@@ -1,0 +1,533 @@
+{
+  "viewport": {
+    "device": "desktop",
+    "width": 1440,
+    "height": 5103
+  },
+  "frame": "Desktop Wireframe - Homepage",
+  "components": [
+    {
+      "name": "Navigation light",
+      "variant": "Break point: Desktop, State: Default, Selected Link: Default",
+      "text": "About us",
+      "section": "Navigation light",
+      "x": -3,
+      "y": 0,
+      "width": 1446,
+      "height": 65,
+      "style": {
+        "background": "#ffffff",
+        "textColor": "#4a5565",
+        "border": {
+          "width": 1,
+          "color": "#e5e7eb"
+        },
+        "shadows": []
+      }
+    },
+    {
+      "name": "Cloud logos RGB",
+      "variant": "Direction: Horizontal, Colour: Blue and Black",
+      "section": "Navigation light",
+      "x": 117,
+      "y": 9,
+      "width": 143.8,
+      "height": 46,
+      "style": {
+        "shadows": []
+      }
+    },
+    {
+      "name": "Buttons",
+      "variant": "Color: Gradient, Icon: NoIcon, State: Default",
+      "text": "Contact us",
+      "section": "Navigation light",
+      "x": 1203,
+      "y": 12,
+      "width": 120,
+      "height": 40,
+      "style": {
+        "gradient": [
+          "#161d70",
+          "#155dfc"
+        ],
+        "textColor": "#ffffff",
+        "shadows": []
+      },
+      "hover": {
+        "background": "#0345d9",
+        "textColor": "#ffffff",
+        "shadows": []
+      }
+    },
+    {
+      "name": "Hero Header Titles",
+      "variant": "Break point: Desktop, Headers: H1 + P, Color: Dark Blue Gradient",
+      "text": "Let’s win together",
+      "section": "Let’s win together",
+      "x": -3,
+      "y": 155,
+      "width": 1440,
+      "height": 236,
+      "style": {
+        "shadows": []
+      }
+    },
+    {
+      "name": "Banner Image",
+      "variant": "Breakpoint: Desktop",
+      "section": "Who we are",
+      "x": 0,
+      "y": 1179,
+      "width": 1440,
+      "height": 488,
+      "style": {
+        "shadows": [
+          "0px 120px 65.4px 0px #bedbff 30%"
+        ]
+      }
+    },
+    {
+      "name": "Buttons",
+      "variant": "Color: Gradient, Icon: Icon, State: Default",
+      "text": "About us",
+      "section": "Who we are",
+      "x": 103,
+      "y": 1967,
+      "width": 143,
+      "height": 56,
+      "style": {
+        "gradient": [
+          "#161d70",
+          "#155dfc"
+        ],
+        "textColor": "#ffffff",
+        "shadows": []
+      },
+      "hover": {
+        "background": "#0345d9",
+        "textColor": "#ffffff",
+        "shadows": []
+      }
+    },
+    {
+      "name": "Buttons",
+      "variant": "Color: Gradient, Icon: Icon, State: Default",
+      "text": "Our businesses",
+      "section": "Who we are",
+      "x": 753,
+      "y": 1967,
+      "width": 190,
+      "height": 56,
+      "style": {
+        "gradient": [
+          "#161d70",
+          "#155dfc"
+        ],
+        "textColor": "#ffffff",
+        "shadows": []
+      },
+      "hover": {
+        "background": "#0345d9",
+        "textColor": "#ffffff",
+        "shadows": []
+      }
+    },
+    {
+      "name": "Rich Content Blocks",
+      "variant": "Break point: Desktop, Colour: Blue, Cards: 3",
+      "text": "Why enterprises trust us",
+      "section": "Why enterprises trust us",
+      "x": 79.5,
+      "y": 2221,
+      "width": 1281,
+      "height": 884.5,
+      "style": {
+        "background": "#0345d9",
+        "shadows": [
+          "0px 8px 10px -6px #000000 10%",
+          "0px 20px 25px -5px #000000 10%",
+          "26px -31px 105.7px 0px #bedbff",
+          "-26px 38px 105.7px 0px #bedbff"
+        ]
+      }
+    },
+    {
+      "name": "Buttons",
+      "variant": "Color: No Frame, Icon: NoIcon, State: Default",
+      "text": "Learn more",
+      "section": "Why enterprises trust us",
+      "x": 121.5,
+      "y": 2431,
+      "width": 133,
+      "height": 36,
+      "style": {
+        "textColor": "#ffffff",
+        "shadows": [],
+        "underline": true
+      }
+    },
+    {
+      "name": "Buttons",
+      "variant": "Color: No Frame, Icon: NoIcon, State: Default",
+      "text": "Learn more",
+      "section": "Why enterprises trust us",
+      "x": 121.5,
+      "y": 2571,
+      "width": 133,
+      "height": 36,
+      "style": {
+        "textColor": "#ffffff",
+        "shadows": [],
+        "underline": true
+      }
+    },
+    {
+      "name": "Buttons",
+      "variant": "Color: No Frame, Icon: NoIcon, State: Default",
+      "text": "Learn more",
+      "section": "Why enterprises trust us",
+      "x": 121.5,
+      "y": 2711,
+      "width": 133,
+      "height": 36,
+      "style": {
+        "textColor": "#ffffff",
+        "shadows": [],
+        "underline": true
+      }
+    },
+    {
+      "name": "Directional icons",
+      "variant": "Icon: Left arrow, Color: Light Blue, State: Default",
+      "section": "Why enterprises trust us",
+      "x": 121.5,
+      "y": 2864,
+      "width": 38,
+      "height": 38,
+      "style": {
+        "shadows": []
+      },
+      "hover": {
+        "shadows": []
+      }
+    },
+    {
+      "name": "Directional icons",
+      "variant": "Icon: Right arrow, Color: Light Blue, State: Default",
+      "section": "Why enterprises trust us",
+      "x": 1280.5,
+      "y": 2864,
+      "width": 38,
+      "height": 38,
+      "style": {
+        "shadows": []
+      },
+      "hover": {
+        "shadows": []
+      }
+    },
+    {
+      "name": "Button Ribbon",
+      "variant": "Break point: Desktop, Style: Blue, State: Default",
+      "text": "Learn about our businesses",
+      "section": "Button Ribbon",
+      "x": 297,
+      "y": 3195.5,
+      "width": 846,
+      "height": 56,
+      "style": {
+        "textColor": "#0042d7",
+        "shadows": [],
+        "underline": true
+      }
+    },
+    {
+      "name": "Hero Header Titles",
+      "variant": "Break point: Desktop, Headers: H2 + P, Color: Dark Blue Gradient",
+      "text": "Our approach",
+      "section": "Our approach",
+      "x": 448,
+      "y": 3341.5,
+      "width": 544,
+      "height": 196,
+      "style": {
+        "shadows": []
+      }
+    },
+    {
+      "name": "Content Cards",
+      "variant": "Desktop: Desktop, Style: White",
+      "text": "Build and invest for",
+      "section": "Our approach",
+      "x": 298,
+      "y": 3617.5,
+      "width": 412,
+      "height": 488,
+      "style": {
+        "background": "#ffffff",
+        "textColor": "#101828",
+        "border": {
+          "width": 1,
+          "color": "#cccccc"
+        },
+        "shadows": [
+          "0px 0px 48px 0px #dff2fe"
+        ]
+      }
+    },
+    {
+      "name": "System icons",
+      "variant": "Icons: Ray",
+      "section": "Our approach",
+      "x": 330,
+      "y": 3649.5,
+      "width": 56,
+      "height": 56,
+      "style": {
+        "gradient": [
+          "#0345d9",
+          "#0da1db"
+        ],
+        "shadows": []
+      }
+    },
+    {
+      "name": "Content Cards",
+      "variant": "Desktop: Desktop, Style: White",
+      "text": "Apply AI for real",
+      "section": "Our approach",
+      "x": 730,
+      "y": 3617.5,
+      "width": 412,
+      "height": 488,
+      "style": {
+        "background": "#ffffff",
+        "textColor": "#101828",
+        "border": {
+          "width": 1,
+          "color": "#cccccc"
+        },
+        "shadows": [
+          "0px 0px 48px 0px #dff2fe"
+        ]
+      }
+    },
+    {
+      "name": "System icons",
+      "variant": "Icons: Shield",
+      "section": "Our approach",
+      "x": 762,
+      "y": 3649.5,
+      "width": 56,
+      "height": 56,
+      "style": {
+        "gradient": [
+          "#0345d9",
+          "#0da1db"
+        ],
+        "shadows": []
+      }
+    },
+    {
+      "name": "Content Cards",
+      "variant": "Desktop: Desktop, Style: White",
+      "text": "Lead with partners",
+      "section": "Our approach",
+      "x": 298,
+      "y": 4125.5,
+      "width": 412,
+      "height": 488,
+      "style": {
+        "background": "#ffffff",
+        "textColor": "#101828",
+        "border": {
+          "width": 1,
+          "color": "#cccccc"
+        },
+        "shadows": [
+          "0px 0px 48px 0px #dff2fe"
+        ]
+      }
+    },
+    {
+      "name": "System icons",
+      "variant": "Icons: Planet",
+      "section": "Our approach",
+      "x": 330,
+      "y": 4157.5,
+      "width": 56,
+      "height": 56,
+      "style": {
+        "gradient": [
+          "#0345d9",
+          "#0da1db"
+        ],
+        "shadows": []
+      }
+    },
+    {
+      "name": "Content Cards",
+      "variant": "Desktop: Desktop, Style: White",
+      "text": "Design for scalability",
+      "section": "Our approach",
+      "x": 730,
+      "y": 4125.5,
+      "width": 412,
+      "height": 488,
+      "style": {
+        "background": "#ffffff",
+        "textColor": "#101828",
+        "border": {
+          "width": 1,
+          "color": "#cccccc"
+        },
+        "shadows": [
+          "0px 0px 48px 0px #dff2fe"
+        ]
+      }
+    },
+    {
+      "name": "System icons",
+      "variant": "Icons: Data",
+      "section": "Our approach",
+      "x": 762,
+      "y": 4157.5,
+      "width": 56,
+      "height": 56,
+      "style": {
+        "gradient": [
+          "#0345d9",
+          "#0da1db"
+        ],
+        "shadows": []
+      }
+    },
+    {
+      "name": "Footer",
+      "variant": "Break point: Desktop, Selected Links: Default",
+      "text": "© 2026 Cloud Software Group Holdings, Inc. All rights reserved.",
+      "section": "Footer",
+      "x": -3,
+      "y": 4733.5,
+      "width": 1446,
+      "height": 369.9,
+      "style": {
+        "gradient": [
+          "#000220",
+          "#000e63",
+          "#0425ff"
+        ],
+        "textColor": "#ffffff",
+        "shadows": []
+      }
+    },
+    {
+      "name": "Cloud logos RGB",
+      "variant": "Direction: Horizontal, Colour: White",
+      "section": "Footer",
+      "x": 77,
+      "y": 4814.5,
+      "width": 262.5,
+      "height": 84,
+      "style": {
+        "shadows": []
+      }
+    },
+    {
+      "name": "Buttons",
+      "variant": "Color: Dark mode, Icon: Icon, State: Default",
+      "text": "Trust Center",
+      "section": "Footer",
+      "x": 1184,
+      "y": 4814.5,
+      "width": 93,
+      "height": 20,
+      "style": {
+        "textColor": "#ffffff",
+        "shadows": []
+      },
+      "hover": {
+        "textColor": "#ffffff",
+        "shadows": [],
+        "underline": true
+      }
+    },
+    {
+      "name": "Buttons",
+      "variant": "Color: Dark mode, Icon: Icon, State: Default",
+      "text": "Privacy",
+      "section": "Footer",
+      "x": 1184,
+      "y": 4846.5,
+      "width": 55,
+      "height": 20,
+      "style": {
+        "textColor": "#ffffff",
+        "shadows": []
+      },
+      "hover": {
+        "textColor": "#ffffff",
+        "shadows": [],
+        "underline": true
+      }
+    },
+    {
+      "name": "Buttons",
+      "variant": "Color: Dark mode, Icon: Icon, State: Default",
+      "text": "Legal",
+      "section": "Footer",
+      "x": 1184,
+      "y": 4878.5,
+      "width": 42,
+      "height": 20,
+      "style": {
+        "textColor": "#ffffff",
+        "shadows": []
+      },
+      "hover": {
+        "textColor": "#ffffff",
+        "shadows": [],
+        "underline": true
+      }
+    },
+    {
+      "name": "Buttons",
+      "variant": "Color: Dark mode, Icon: Icon, State: Default",
+      "text": "Your privacy choices",
+      "section": "Footer",
+      "x": 1184,
+      "y": 4910.5,
+      "width": 152,
+      "height": 20,
+      "style": {
+        "textColor": "#ffffff",
+        "shadows": []
+      },
+      "hover": {
+        "textColor": "#ffffff",
+        "shadows": [],
+        "underline": true
+      }
+    },
+    {
+      "name": "Buttons",
+      "variant": "Color: Dark mode, Icon: Icon, State: Default",
+      "text": "Cookie preferences",
+      "section": "Footer",
+      "x": 1184,
+      "y": 4942.5,
+      "width": 173,
+      "height": 20,
+      "style": {
+        "textColor": "#ffffff",
+        "shadows": []
+      },
+      "hover": {
+        "textColor": "#ffffff",
+        "shadows": [],
+        "underline": true
+      }
+    }
+  ]
+}

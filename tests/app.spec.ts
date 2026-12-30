@@ -496,6 +496,12 @@ test.describe('in the browser', () => {
     await expect(page.getByText('4 days 13 hours')).toBeVisible();
     await expect(page.getByText('the file is on the Professional plan')).toBeVisible();
     await expect(page.getByLabel('Figma link')).toBeHidden();
+    // Closing and reopening starts over.
+    await page.keyboard.press('Escape');
+    await openImport(page);
+    await expect(page.getByLabel('Figma link')).toBeVisible();
+    await expect(page.getByText('Importing from files (no Figma API needed)')).toBeHidden();
+    await page.getByText('Or upload the plugin JSON file (no API limit)').click();
     const file = {
       format: 'visual-compare/baseline', version: 1, source: 'plugin', exportedAt: '', fileName: 'Site',
       frames: [{ id: '1:2', name: 'Landing', png: picture(400, 300).toString('base64'), document: frame(400, 300, 'Landing') }],
