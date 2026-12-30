@@ -1,0 +1,13 @@
+node_modules
+exports
+results
+test-results
+playwright-report
+test-playwright-report
+blob-report
+references/designs
+.git
+.github
+.env
+*.log
+.DS_Store

@@ -22,6 +22,8 @@ const VERDICTS: Record<Verdict, [symbol: string, title: string, css: string]> = 
 };
 const PRIORITIES: Record<Priority, string> = { must: 'Must fix', should: 'Should fix', minor: 'Minor' };
 const MAX_CLOSE_UPS = 30;
+/** Minor differences have a budget of their own, so they never take pictures from what must be fixed first. */
+const MAX_MINOR_CLOSE_UPS = 60;
 const MAX_MARKS_PER_FINDING = 6;
 const FIX_FIRST = 8;
 const MAX_MARKED_EXTRAS = 20;
@@ -430,6 +432,8 @@ function action(f: Finding): string {
   const actual = f.actual ?? place?.actual;
   if (place?.property === 'Wording') return 'Use the Figma wording on the site, or ask the designer to update Figma.';
   if (place?.property === 'Text is missing') return 'Add this text to the page, or ask the designer to remove it from Figma.';
+  if (place?.property === 'Section is missing') return 'Build this part of the page as Figma shows it, or ask the designer to take it out of Figma.';
+  if (place?.property === 'Section is not in Figma') return 'Ask the designer to add this part to Figma, or take it off the site.';
   if (!expected || !actual || !place?.property) return '';
   if (/^(Oversized|Soft|Stretched|Image|Picture)/.test(place.property)) return '';
   return `Change ${place.property.toLowerCase()} from ${short(actual)} to ${short(expected)}${f.places.length > 1 ? ` in all ${f.places.length} places below` : ''}.`;
@@ -529,15 +533,18 @@ export function businessReport(run: ReportInput): string {
   const first = numbered.slice(0, FIX_FIRST).map((f) => `<li>${badge(f)}<span>${escape(f.title)}</span></li>`).join('');
 
   let pictures = 0;
+  let minorPictures = 0;
   const detail = (f: Numbered) => {
     const [place] = f.places;
     let images = '';
     // A fault of the site's own file has no counterpart in the design.
-    const room = f.priority !== 'minor' && pictures < MAX_CLOSE_UPS;
+    const minor = f.priority === 'minor';
+    const room = minor ? minorPictures < MAX_MINOR_CLOSE_UPS : pictures < MAX_CLOSE_UPS;
+    const counted = () => (minor ? minorPictures++ : pictures++);
     if (place?.site && !place.design && room) {
       const found = closeUp(stage, place.site, scale);
       if (found) {
-        pictures++;
+        counted();
         images = `<div class="pair"><figure><figcaption>Site</figcaption><img src="${found}" alt="Site"></figure></div>`;
       }
     }
@@ -545,7 +552,7 @@ export function businessReport(run: ReportInput): string {
       const wanted = closeUp(design, place.design, scale);
       const found = closeUp(stage, place.site ?? place.design, scale);
       if (wanted && found) {
-        pictures++;
+        counted();
         const figure = (label: string, src: string) => `<figure><figcaption>${label}</figcaption><img src="${src}" alt="${label}"></figure>`;
         images = `<div class="pair">${figure('Figma design', wanted)}${figure(place.site ? 'Site' : 'Site: nothing found here', found)}</div>`;
       }

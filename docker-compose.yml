@@ -1,0 +1,17 @@
+# docker compose up --build   then open http://127.0.0.1:4400
+services:
+  visual-compare:
+    build: .
+    init: true
+    ipc: host
+    ports:
+      # Only this computer: the app has no sign-in.
+      - "127.0.0.1:4400:4400"
+    environment:
+      # Optional: FIGMA_TOKEN, GITHUB_TOKEN and GITHUB_REPOSITORY (owner/name) from your shell or a .env file.
+      FIGMA_TOKEN: ${FIGMA_TOKEN:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GITHUB_REPOSITORY: ${GITHUB_REPOSITORY:-}
+    volumes:
+      - ./exports:/app/exports
+      - ./references:/app/references

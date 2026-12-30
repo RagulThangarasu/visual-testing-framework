@@ -14,6 +14,7 @@ const ASSETS: Record<string, [file: string, type: string]> = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/styles.css': ['styles.css', 'text/css; charset=utf-8'],
+  '/hashout-logo.svg': ['hashout-logo.svg', 'image/svg+xml'],
 };
 const SECURITY_HEADERS = {
   'content-security-policy':
@@ -148,6 +149,8 @@ export function createApp(options: Options = {}) {
         return service.forgetToken();
       case 'POST /api/validate':
         return service.validate(await readJson(req));
+      case 'POST /api/versus':
+        return service.versus(await readJson(req));
       case 'POST /api/picture/check':
         return service.checkPictures(await readJson(req, 170_000_000));
       case 'POST /api/components/stories':
@@ -276,11 +279,14 @@ export function createApp(options: Options = {}) {
   const server = createServer((req, res) => void handle(req, res));
   return {
     service,
-    /** Listens on this computer only. Port 0 picks a free port. */
-    listen: (port: number) =>
+    /**
+     * Listens on this computer only. Port 0 picks a free port. Inside a container the address must be wider
+     * (HOST=0.0.0.0) for the published port to reach it; publish it on 127.0.0.1 only, as the README shows.
+     */
+    listen: (port: number, host = '127.0.0.1') =>
       new Promise<string>((resolve, reject) => {
         server.once('error', reject);
-        server.listen(port, '127.0.0.1', () => {
+        server.listen(port, host, () => {
           const address = server.address() as { port: number };
           resolve(`http://127.0.0.1:${address.port}`);
         });

@@ -530,6 +530,7 @@ test('a copy drawn bold on the page still has its component’s hover weight che
   const ribbon = spec.components.find((c) => c.id === '1:2')!;
   expect(ribbon.restFor?.hover?.fontWeight).toBe(400);
   expect(ribbon.hover?.fontWeight).toBe(700);
+  expect(ribbon.drawnHovered?.map((d) => d.property)).toEqual(['fontWeight']);
 });
 
 
@@ -553,4 +554,28 @@ test('holds the site to the designed hover weight even when the design keeps it 
   await context.close();
   const result = await validateSite(browser, design, spec, { url: site.url, scale: 1, ...capturePlan(spec.size, 1), level: 'standard', areas: ALL_AREAS, hidePopups: true, hide: [] });
   expect(result.checks!.rows.find((r) => r.property === 'Hover font weight')).toMatchObject({ ok: false, actual: '400 on hover, the same as at rest' });
+});
+
+test('hovers every link of a row and holds each to the hover drawn on the first', async ({ browser, site }) => {
+  const words = ['Learn about us', 'Partner with us'];
+  const at = (i: number) => box(20 + i * 180, 40, 160, 20);
+  const row = (id: string, type: string, name: string, bold: boolean): FigmaNode => ({
+    id, name, type, absoluteBoundingBox: box(0, 30, 400, 40),
+    children: words.map((word, i) => text(`${id}-${i}`, word, at(i), fill('#0042d7'), 16, bold && i === 0 ? 700 : 400)),
+  });
+  const set: FigmaNode = { id: '8:1', name: 'Ribbon', type: 'COMPONENT_SET', absoluteBoundingBox: box(0, 0, 400, 200), children: [row('8:2', 'COMPONENT', 'State=Default', false), row('8:3', 'COMPONENT', 'State=Hover', true)] };
+  const copy = { ...row('2:1', 'INSTANCE', 'Ribbon', false), componentProperties: { State: { type: 'VARIANT', value: 'Default' } } };
+  const page: FigmaNode = { id: '1:1', name: 'Home', type: 'FRAME', absoluteBoundingBox: box(0, 0, 400, 300), children: [copy] };
+  const spec = readSpec({ id: page.id, name: page.name, document: page }, { states: collectStates([page, set]) });
+  const html = `<!doctype html><body style="margin:0;font:400 16px/20px Arial"><style>a{position:absolute;top:40px;width:160px;color:#0042d7}.bold:hover{font-weight:700}</style>
+    <a class="bold" href="#a" style="left:20px">${words[0]}</a><a href="#b" style="left:200px">${words[1]}</a></body>`;
+  site.body = html;
+  const context = await browser.newContext({ ...browserSettings, viewport: { width: 400, height: 300 } });
+  const shot = await context.newPage();
+  await shot.setContent(html);
+  const design = await shot.screenshot();
+  await context.close();
+  const result = await validateSite(browser, design, spec, { url: site.url, scale: 1, ...capturePlan(spec.size, 1), level: 'standard', areas: ALL_AREAS, hidePopups: true, hide: [] });
+  const rows = result.checks!.rows.filter((r) => r.property.startsWith('Hover ')).map((r) => [r.element, r.property, r.ok, r.actual]);
+  expect(rows).toEqual(expect.arrayContaining([[words[0], 'Hover font weight', true, '700'], [words[1], 'Hover effect', false, 'Nothing changes on hover']]));
 });

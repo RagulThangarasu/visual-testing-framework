@@ -237,11 +237,17 @@ export function describeDesign(frame: { name: string; document: FigmaNode; style
       if (layer.componentId) placed.add(layer.componentId);
     }
     for (const link of layer.interactions ?? []) {
-      for (const action of (link.actions ?? []).filter(Boolean)) {
+      const actions = (link.actions ?? []).filter(Boolean);
+      const wait = link.trigger?.timeout ?? link.trigger?.delay;
+      // An action Figma wrote as null is listed as such, not dropped.
+      if (!actions.length) interactions.push({ layer: name, trigger: link.trigger?.type, unreadable: true });
+      for (const action of actions) {
         interactions.push({
           layer: name, trigger: link.trigger?.type, destination: action!.destinationId ?? undefined,
           transitionMs: action!.transition?.duration === undefined ? undefined : Math.round(action!.transition.duration * 1000),
           easing: action!.transition?.easing?.type,
+          transition: action!.transition?.type,
+          delayMs: wait === undefined ? undefined : Math.round(wait * 1000),
         });
       }
     }

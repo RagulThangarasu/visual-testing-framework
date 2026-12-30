@@ -15,6 +15,7 @@ import { crossChecker, PROPERTIES, shown, type Guide, type Property, type Typogr
 import { checkSpacing, describeRow, groupFindings, type Finding, type Placement, type Priority } from './findings.ts';
 import type { PageBox, PageSnapshot, PageText } from './inspect.ts';
 import type { Health } from './site.ts';
+import { extraBlocks, inSection, outOfOrder, placeSections, type PlacedSection } from './sections.ts';
 
 /** One value from the Figma export compared with the page, whether or not it matched. */
 export type Row = {
@@ -249,6 +250,274 @@ export function namedByPicture(text: string, images: { box: Rect; words?: string
 }
 const short = (text: string) => (text.length > 60 ? `${text.slice(0, 57)}…` : text);
 
+/** Room between two boxes, edge to edge; 0 when they touch or overlap. */
+const apart = (a: Rect, b: Rect) =>
+  Math.hypot(Math.max(0, a.x - b.x - b.width, b.x - a.x - a.width), Math.max(0, a.y - b.y - b.height, b.y - a.y - a.height));
+/** Matches `text` as whole words, not inside another word. */
+const wordsIn = (text: string) => new RegExp(`(?<![\\p{L}\\p{N}])${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'u');
+/** How far, on a page as wide as the design, a text can be from where the design puts it and still be that text. */
+const TEXT_REACH = 150;
+/** Further down or up than this, words that are only alike are another element (a footer link named like a menu item). */
+const TEXT_DRIFT = 600;
+/** How much larger one text may be than another, at most, and still be the same element in other words. */
+const SAME_SIZE = 1.1;
+/** Page texts each design text is weighed against when the texts are put in order. */
+const CANDIDATES = 6;
+/** The same, for nearly the same words: a menu label at 14px in Figma and 16px on the site, not a label and a heading. */
+const ALIKE_SIZE = 1.4;
+/** Letters enough for a text to be told apart from others: a sentence, not a label such as “IPO” or “More”. */
+const DISTINCT = 24;
+/**
+ * Whether two wordings are one distinctive text that changed, wherever it went: one says all of the other,
+ * or both start alike (a long address with its end changed). Short words far away are another element,
+ * however alike, like the same words are.
+ */
+function sameText(a: string, b: string) {
+  const [shorter, longer] = a.length <= b.length ? [a, b] : [b, a];
+  if (shorter.length < DISTINCT) return false;
+  let start = 0;
+  while (start < shorter.length && shorter[start] === longer[start]) start++;
+  return start >= DISTINCT || wordsIn(shorter).test(longer);
+}
+
+/**
+ * How far the page moved down at each height of the design, from pairs known to be the same text: between
+ * two of them, in proportion; above the first and below the last, as far as that one moved.
+ */
+function pageShift(pairs: { design: Rect; site: Rect }[]) {
+  const middle = (r: Rect) => r.y + r.height / 2;
+  const points = pairs.map((p) => ({ y: middle(p.design), dy: middle(p.site) - middle(p.design) })).sort((a, b) => a.y - b.y);
+  return (box: Rect): Rect => {
+    if (!points.length) return box;
+    const y = middle(box);
+    const next = points.findIndex((p) => p.y >= y);
+    const [a, b] = next === -1 ? [points.at(-1)!, points.at(-1)!] : next === 0 ? [points[0], points[0]] : [points[next - 1], points[next]];
+    const dy = b.y === a.y ? (a.dy + b.dy) / 2 : a.dy + ((y - a.y) / (b.y - a.y)) * (b.dy - a.dy);
+    return { ...box, y: box.y + dy };
+  };
+}
+
+export type TextMatch = { page: number; kind: 'exact' | 'part' | 'near' | 'position' };
+
+/**
+ * The page text that goes with each design text: the same words first (nearest wins, near its place), then a longer page
+ * text that several design layers side by side make up, then nearly the same words, and, when wording is
+ * not checked, other words in the same place.
+ */
+export function pairTexts(
+  designTexts: Pick<TextItem, 'text' | 'box' | 'positioned' | 'style'>[],
+  pageTexts: Pick<PageText, 'text' | 'box' | 'style'>[],
+  { words, positional, within = () => true }: {
+    words: boolean; positional: boolean;
+    /** Whether design text `d` may go with page text `p` at all: on a page of the design's width, in the same part of the page. */
+    within?: (d: number, p: number) => boolean;
+  },
+) {
+  const designKeys = designTexts.map((t) => key(t.text));
+  const pageKeys = pageTexts.map((t) => key(t.text));
+  const matches = new Map<number, TextMatch>();
+  const used = new Set<number>();
+  const pairs: [number, number, number][] = [];
+  designTexts.forEach((wanted, d) =>
+    pageTexts.forEach((found, p) => {
+      if (designKeys[d] === pageKeys[p] && within(d, p)) pairs.push([distance(wanted.box, found.box), d, p]);
+    }),
+  );
+  pairs.sort((a, b) => a[0] - b[0]);
+  /** Pairs the same words, nearest first, where `fits` allows. */
+  const take = (fits: (d: number, p: number) => boolean) => {
+    for (const [, d, p] of pairs) {
+      if (matches.has(d) || used.has(p) || !fits(d, p)) continue;
+      matches.set(d, { page: p, kind: 'exact' });
+      used.add(p);
+    }
+  };
+  /** Where each design place is on the page, judged by the texts already found by their words. */
+  // With no text near, by how far the whole page moved there (once known), not where the design draws it.
+  const following = () => follower([...matches].filter(([d]) => designTexts[d].positioned).map(([d, m]) => ({ design: designTexts[d].box, site: pageTexts[m.page].box })), (box) => along(box));
+  const height = (a: Rect, b: Rect) => Math.abs(a.y + a.height / 2 - b.y - b.height / 2);
+  /** Where the design puts a box once the page has moved as its long, distinct texts did; as drawn before any is found. */
+  let along = (box: Rect) => box;
+  if (!positional) take(() => true);
+  else {
+    // A long text said once in the design and once on the page is that text, wherever it went. Those
+    // texts show how far each part of the page moved: a section above grew, or one was taken out.
+    const count = (keys: string[]) => keys.reduce((n, k) => n.set(k, (n.get(k) ?? 0) + 1), new Map<string, number>());
+    const inDesign = count(designKeys);
+    const onPage = count(pageKeys);
+    take((d) => designKeys[d].length >= DISTINCT && inDesign.get(designKeys[d]) === 1 && onPage.get(designKeys[d]) === 1);
+    along = pageShift([...matches].filter(([d]) => designTexts[d].positioned).map(([d, m]) => ({ design: designTexts[d].box, site: pageTexts[m.page].box })));
+    // The same words far from there are another element: a card's “IPO” tag is not the footer's “IPO” link,
+    // even when the page got shorter and the footer came up to the card's height in the design.
+    take((d, p) => height(along(designTexts[d].box), pageTexts[p].box) <= TEXT_DRIFT);
+    // The rest where the texts around them went.
+    const moved = following();
+    take((d, p) => height(moved(designTexts[d].box), pageTexts[p].box) <= TEXT_DRIFT);
+  }
+  const placed = following();
+  // Where the page as a whole moved this text to, or where its neighbours went: one neighbour paired with
+  // the same words far away must not push the text out of its place. At another width the layout differs,
+  // so where a text is says nothing.
+  const spots = (wanted: Rect) => [along(wanted), placed(wanted)];
+  /** Whether a page text is within `reach` of where the design puts this one. */
+  const near = (wanted: Rect, found: Rect, reach: number) => !positional || spots(wanted).some((spot) => apart(spot, found) <= reach);
+  /** Whether a page text is at about the height on the page where the design puts this one. */
+  const level = (wanted: Rect, found: Rect) =>
+    !positional || spots(wanted).some((spot) => Math.abs(found.y + found.height / 2 - spot.y - spot.height / 2) <= TEXT_DRIFT);
+
+  // Several design layers may form one element on the page: "Get " and "started" are “Get started”. They
+  // are that only when they stand side by side in the design, together make up most of the page text, and,
+  // at the design's width, the page text is where they are. A word that merely appears in a paragraph
+  // elsewhere (a menu's “Investments” in “… across investments …”) is not a part of it.
+  designTexts.forEach((wanted, d) => {
+    if (matches.has(d) || designKeys[d].length < 3) return;
+    const line = wanted.style.lineHeight ?? (wanted.style.fontSize ?? 16) * 1.3;
+    const beside = designTexts
+      .map((_, o) => o)
+      .filter((o) => o !== d && !matches.has(o) && designKeys[o].length && apart(designTexts[o].box, wanted.box) <= line * 2);
+    if (!beside.length) return;
+    const whole = wordsIn(designKeys[d]);
+    const letters = (text: string) => text.replace(/[^\p{L}\p{N}]/gu, '').length;
+    const holder = pageTexts
+      .map((_, p) => p)
+      // A page text already taken by the design layer that says all of it is that layer's, not a part of another.
+      .filter((p) => !used.has(p) && within(d, p) && pageKeys[p].length > designKeys[d].length && whole.test(pageKeys[p]) && near(wanted.box, pageTexts[p].box, Math.max(TEXT_REACH, line * 2)))
+      .map((p) => {
+        const parts = beside.filter((o) => within(o, p) && wordsIn(designKeys[o]).test(pageKeys[p]));
+        const covered = [d, ...parts].reduce((sum, o) => sum + letters(designKeys[o]), 0) / Math.max(1, letters(pageKeys[p]));
+        return { p, parts, covered };
+      })
+      .filter(({ parts, covered }) => parts.length && covered >= 0.6)
+      .sort((a, b) => pageKeys[a.p].length - pageKeys[b.p].length || distance(wanted.box, pageTexts[a.p].box) - distance(wanted.box, pageTexts[b.p].box))[0];
+    if (!holder) return;
+    // Every layer it is made of is that one element, and is compared with it.
+    for (const o of [d, ...holder.parts]) matches.set(o, { page: holder.p, kind: 'part' });
+    used.add(holder.p);
+  });
+  // Nearly the same words. The design is read top to bottom against the page top to bottom, one text after
+  // the other: the pairs chosen are the best set that never crosses, so “Plan ahead” cannot take the site
+  // text that belongs to the item after it. Texts already paired by their words are fixed points: a pair
+  // that would cross one of them is another element.
+  const order = (boxes: Rect[]) => boxes.map((b, i) => i).sort((x, y) => boxes[x].y - boxes[y].y || boxes[x].x - boxes[y].x);
+  const rankOf = (boxes: Rect[]) => { const r = new Array<number>(boxes.length); order(boxes).forEach((i, n) => (r[i] = n)); return r; };
+  const dRank = rankOf(designTexts.map((t) => t.box));
+  const pRank = rankOf(pageTexts.map((t) => t.box));
+  const BAND = 40;
+  const crosses = (d: number, p: number) =>
+    [...matches].some(([d2, m]) => {
+      const a = designTexts[d2].box.y - designTexts[d].box.y;
+      const b = pageTexts[m.page].box.y - pageTexts[p].box.y;
+      return (a < -BAND && b > BAND) || (a > BAND && b < -BAND);
+    });
+  const alike: { score: number; d: number; p: number }[] = [];
+  designTexts.forEach((wanted, d) => {
+    if (matches.has(d)) return;
+    pageTexts.forEach((found, p) => {
+      if (used.has(p) || !within(d, p)) return;
+      // Words only alike, far from this place or at a very different size, are another element whose styles
+      // say nothing about this one: a 12px “STAY SAFER” label is not the 24px heading “Stay Money-Safe”.
+      const ratio = (found.style.fontSize ?? 0) / (wanted.style.fontSize || found.style.fontSize || 1);
+      const sized = ratio >= 1 / ALIKE_SIZE && ratio <= ALIKE_SIZE;
+      if (!sameText(designKeys[d], pageKeys[p]) && !(sized ? level(wanted.box, found.box) : near(wanted.box, found.box, TEXT_REACH))) return;
+      const score = similarity(designKeys[d], pageKeys[p]) - Math.min(0.1, distance(wanted.box, found.box) / 20_000);
+      if (score >= 0.55 && (!positional || !crosses(d, p))) alike.push({ score, d, p });
+    });
+  });
+  if (positional) {
+    // Best total, in order: a weighted longest increasing run over (design rank, page rank). A prefix-maximum
+    // tree keeps it fast on pages of thousands of texts, and each text keeps only its few best candidates.
+    const top = new Map<number, typeof alike>();
+    for (const c of alike) top.set(c.d, [...(top.get(c.d) ?? []), c]);
+    const kept = [...top.values()].flatMap((list) => list.sort((x, y) => y.score - x.score).slice(0, CANDIDATES));
+    kept.sort((x, y) => dRank[x.d] - dRank[y.d] || pRank[x.p] - pRank[y.p]);
+    const size = pageTexts.length + 1;
+    const tree = Array.from({ length: size + 1 }, () => ({ value: 0, at: -1 }));
+    /** The best chain ending at a page rank below `rank`. */
+    const before = (rank: number) => {
+      let result = { value: 0, at: -1 };
+      for (let i = rank; i > 0; i -= i & -i) if (tree[i].value > result.value) result = tree[i];
+      return result;
+    };
+    const record = (rank: number, value: number, at: number) => {
+      for (let i = rank + 1; i <= size; i += i & -i) if (value > tree[i].value) tree[i] = { value, at };
+    };
+    const total: number[] = [];
+    const from: number[] = [];
+    for (let i = 0; i < kept.length; ) {
+      // Texts of one design rank cannot follow each other: all look back before any is recorded.
+      let j = i;
+      while (j < kept.length && dRank[kept[j].d] === dRank[kept[i].d]) j++;
+      for (let k = i; k < j; k++) {
+        const prior = before(pRank[kept[k].p]);
+        total[k] = prior.value + kept[k].score;
+        from[k] = prior.at;
+      }
+      for (let k = i; k < j; k++) record(pRank[kept[k].p], total[k], k);
+      i = j;
+    }
+    let at = -1;
+    total.forEach((value, i) => { if (at < 0 || value > total[at]) at = i; });
+    for (; at >= 0; at = from[at]) {
+      matches.set(kept[at].d, { page: kept[at].p, kind: 'near' });
+      used.add(kept[at].p);
+    }
+  } else {
+    for (const { d, p } of alike.sort((x, y) => y.score - x.score)) {
+      if (matches.has(d) || used.has(p)) continue;
+      matches.set(d, { page: p, kind: 'near' });
+      used.add(p);
+    }
+  }
+  // When wording is not being checked, different words in the same place still show the design: a heading
+  // whose copy was rewritten. Only a text of about the same size in about the same place is that element.
+  // A button below a list item, or a footer link beside a footer heading, is another element, and comparing
+  // its look with the design's text would ask for changes nobody should make.
+  if (!words && positional) {
+    designTexts.forEach((wanted, d) => {
+      if (matches.has(d)) return;
+      const spot = placed(wanted.box);
+      const alike = (found: (typeof pageTexts)[number]) => {
+        const ratio = (found.style.fontSize ?? 0) / (wanted.style.fontSize || found.style.fontSize || 1);
+        return ratio >= 1 / SAME_SIZE && ratio <= SAME_SIZE && spots(wanted.box).some((box) => overlap(box, found.box) >= 0.2 || distance(box, found.box) < 60);
+      };
+      const nearest = pageTexts
+        .map((_, p) => p)
+        .filter((p) => !used.has(p) && within(d, p) && alike(pageTexts[p]) && !crosses(d, p))
+        .sort((a, b) => distance(spot, pageTexts[a].box) - distance(spot, pageTexts[b].box))[0];
+      if (nearest !== undefined) {
+        matches.set(d, { page: nearest, kind: 'position' });
+        used.add(nearest);
+      }
+    });
+  }
+  return { matches, used, designKeys, pageKeys };
+}
+
+/** Texts a part of the design needs before its absence from the site is reported as the part, not as its texts. */
+const SECTION_TEXTS = 3;
+
+/** The placed part of the page an item of the design is in: the one of its name whose box holds it. */
+function sectionAt(placed: PlacedSection[], name: string, box: Rect) {
+  const y = box.y + box.height / 2;
+  const named = placed.filter((s) => s.name === name);
+  return named.find((s) => y >= s.box.y - 1 && y <= s.box.y + s.box.height + 1) ?? named[0];
+}
+
+/** The design without the parts the site does not have: nothing in them is compared with other parts. */
+function withoutSections(spec: Spec, gone: PlacedSection[]): Spec {
+  const out = (item: { section: string; box?: Rect }) => gone.some((g) => g.name === item.section && (!item.box || sectionAt(gone, item.section, item.box) === g));
+  return {
+    ...spec,
+    texts: spec.texts.filter((t) => !out(t)),
+    boxes: spec.boxes.filter((b) => !out(b)),
+    images: spec.images.filter((i) => !out(i)),
+    looks: spec.looks.filter((l) => !out(l)),
+    components: spec.components.filter((c) => !out(c)),
+    layouts: spec.layouts.filter((l) => !out(l)),
+    interactions: spec.interactions.filter((i) => !out(i)),
+  };
+}
+
 /** `scale` is the number of image pixels per page pixel (2 for a 2x export). */
 /** What a picture of a design really holds. */
 export const PICTURE_AREAS: Area[] = ['content', 'color', 'health', 'pixels'];
@@ -286,67 +555,66 @@ export function runChecks(
     if (wants(row.area)) rows.push(row);
   };
 
-  // ---- text: exact matches first (nearest wins), then merged text, then near misses
-  const designKeys = spec.texts.map((t) => key(t.text));
-  const pageKeys = page.texts.map((t) => key(t.text));
-  const matches = new Map<number, { page: number; kind: 'exact' | 'part' | 'near' | 'position' }>();
-  const used = new Set<number>();
-  const pairs: [number, number, number][] = [];
-  spec.texts.forEach((wanted, d) =>
-    page.texts.forEach((found, p) => {
-      if (designKeys[d] === pageKeys[p]) pairs.push([distance(wanted.box, found.box), d, p]);
-    }),
-  );
-  for (const [, d, p] of pairs.sort((a, b) => a[0] - b[0])) {
-    if (matches.has(d) || used.has(p)) continue;
-    matches.set(d, { page: p, kind: 'exact' });
-    used.add(p);
-  }
-  spec.texts.forEach((wanted, d) => {
-    if (matches.has(d) || designKeys[d].length < 3) return;
-    const escaped = designKeys[d].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const whole = new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'u');
-    const holders = page.texts
-      .map((_, p) => p)
-      .filter((p) => pageKeys[p].length > designKeys[d].length && whole.test(pageKeys[p]))
-      .sort((a, b) => pageKeys[a].length - pageKeys[b].length || distance(wanted.box, page.texts[a].box) - distance(wanted.box, page.texts[b].box));
-    // Several design layers may form one element on the page.
-    if (holders.length && designKeys.filter((k) => pageKeys[holders[0]].includes(k)).length > 1) {
-      matches.set(d, { page: holders[0], kind: 'part' });
-      used.add(holders[0]);
-    }
-  });
-  spec.texts.forEach((wanted, d) => {
-    if (matches.has(d)) return;
-    let best: { p: number; score: number } | undefined;
-    page.texts.forEach((found, p) => {
-      if (used.has(p)) return;
-      const score = similarity(designKeys[d], pageKeys[p]) - Math.min(0.1, distance(wanted.box, found.box) / 20_000);
-      if (score >= 0.55 && (!best || score > best.score)) best = { p, score };
-    });
-    if (best) {
-      matches.set(d, { page: best.p, kind: 'near' });
-      used.add(best.p);
-    }
-  });
-  // When wording is not being checked, different words in the same place still show the design.
-  if (!words && positional) {
-    spec.texts.forEach((wanted, d) => {
-      if (matches.has(d)) return;
-      const alike = (found: PageText) => {
-        const ratio = (found.style.fontSize ?? 0) / (wanted.style.fontSize || found.style.fontSize || 1);
-        return ratio > 0.7 && ratio < 1.4 && (overlap(wanted.box, found.box) >= 0.2 || distance(wanted.box, found.box) < 60);
-      };
-      const nearest = page.texts
-        .map((_, p) => p)
-        .filter((p) => !used.has(p) && alike(page.texts[p]))
-        .sort((a, b) => distance(wanted.box, page.texts[a].box) - distance(wanted.box, page.texts[b].box))[0];
-      if (nearest !== undefined) {
-        matches.set(d, { page: nearest, kind: 'position' });
-        used.add(nearest);
+  // ---- parts of the page: where each part of the design is on the site, and which the site does not have.
+  // A text is then only compared with the site's text in its own part, never with a part that happens to
+  // stand where it is; a part not on the site is one finding, and nothing in it is compared at all.
+  let placedSections: PlacedSection[] = [];
+  let within: ((d: number, p: number) => boolean) | undefined;
+  /** The area a part of the page is reported in: its layout, or else its content. */
+  const sectionArea = (['size', 'content', 'spacing', 'alignment'] as Area[]).find(wants);
+  // A part is only worth telling apart when it holds several texts: a layer with one or two is a label or a
+  // button, and when its text is missing, that text is what is missing.
+  const parts = (spec.sections ?? []).filter((part) => spec.texts.filter((t) => t.section === part.name && t.box.y + t.box.height / 2 >= part.box.y - 1 && t.box.y + t.box.height / 2 <= part.box.y + part.box.height + 1).length >= (spec.live ? 1 : SECTION_TEXTS));
+  if (positional && !spec.approximate && parts.length) {
+    const first = pairTexts(spec.texts, page.texts, { words, positional });
+    const known = [...first.matches]
+      .filter(([d, m]) => (m.kind === 'exact' || m.kind === 'part') && spec.texts[d].positioned)
+      .map(([d, m]) => ({ section: spec.texts[d].section, design: spec.texts[d].box, site: page.texts[m.page].box }));
+    placedSections = placeSections(parts, spec.texts, known, [...page.texts, ...page.images]);
+    const missing = placedSections.filter((s) => s.found === 'missing');
+    placedSections.forEach((s, i) => {
+      // Artwork with no text of its own is not looked for here; its boxes and pictures are.
+      if (!sectionArea || s.found === 'beside') return;
+      const where = { area: sectionArea, element: s.name, section: s.name, design: s.box };
+      if (s.site) {
+        record({ ...where, property: 'Section is on the site', expected: 'In Figma', actual: `${Math.round(s.site.top)}px to ${Math.round(s.site.bottom)}px down the page`, ok: true });
+        return;
       }
+      const texts = spec.texts.filter((t) => sectionAt(placedSections, t.section, t.box) === s).length;
+      const before = placedSections.slice(0, i).reverse().find((p) => p.site);
+      const after = placedSections.slice(i + 1).find((p) => p.site);
+      const between = before && after ? ` between “${short(before.name)}” and “${short(after.name)}”` : before ? ` after “${short(before.name)}”` : after ? ` before “${short(after.name)}”` : '';
+      record({
+        ...where, property: 'Section is missing', expected: 'In Figma', actual: 'Not on the site', ok: false,
+        reason: `This part of the Figma design${texts ? `, with ${texts} text${texts > 1 ? 's' : ''},` : ''} is not on the site${between}: none of its texts were found there, and the site has nothing in its place. Nothing in it was compared with other parts of the page.`,
+      });
     });
+    // A part whose only texts found are ones the page repeats (“Learn more”) may have been found in the wrong place.
+    const said = (list: { text: string }[], text: string) => list.filter((t) => key(t.text) === key(text)).length;
+    const sure = (s: PlacedSection) =>
+      [...first.matches].some(([d, m]) => m.kind === 'exact' && sectionAt(placedSections, spec.texts[d].section, spec.texts[d].box) === s &&
+        said(spec.texts, spec.texts[d].text) === 1 && said(page.texts, spec.texts[d].text) === 1);
+    if (sectionArea) {
+      const ordered = placedSections.filter(sure);
+      const onSite = [...ordered].filter((s) => s.site).sort((a, b) => a.site!.top - b.site!.top);
+      for (const s of outOfOrder(ordered)) {
+        const after = (list: PlacedSection[]) => { const at = list.indexOf(s); return at > 0 ? `After “${short(list[at - 1].name)}”` : 'First'; };
+        const wanted = after(ordered.filter((o) => o.site));
+        record({
+          area: sectionArea, element: s.name, section: s.name, design: s.box,
+          site: { x: 0, y: s.site!.top, width: s.box.x + s.box.width, height: s.site!.bottom - s.site!.top },
+          property: 'Section order', expected: wanted, actual: after(onSite), ok: false,
+          reason: `The site has this part, but in another place in the order of the page. Figma: ${wanted.toLowerCase().replace(/“.*”/, () => wanted.match(/“.*”/)![0])}. What is inside it was compared with the same part, wherever it stands.`,
+        });
+      }
+    }
+    if (missing.length) spec = withoutSections(spec, missing);
+    const own = spec.texts.map((t) => sectionAt(placedSections, t.section, t.box));
+    within = (d, p) => inSection(own[d], page.texts[p].box);
   }
+
+  // ---- text: which page text goes with each design text
+  const { matches, used, designKeys, pageKeys } = pairTexts(spec.texts, page.texts, { words, positional, within });
 
   // How far content has moved down, from the texts already known. A banner or a
   // taller header pushes everything, and "the same place" moves with it.
@@ -379,8 +647,15 @@ export function runChecks(
           .map((found, p) => ({ found, p }))
           .filter(({ found, p }) => !used.has(p) && Math.abs(found.box.x - wanted.box.x) <= 24 &&
             Math.min(Math.abs(found.box.y - wanted.box.y), Math.abs(found.box.y - spot.y)) <= 80 &&
-            Math.abs((found.style.fontSize ?? 0) - (wanted.style.fontSize ?? 0)) <= 1)
-          .sort((a, b) => distance(wanted.box, a.found.box) - distance(wanted.box, b.found.box))[0]
+            Math.abs((found.style.fontSize ?? 0) - (wanted.style.fontSize ?? 0)) <= 1 &&
+            // Read in order: not across a text already paired further up or down.
+            ![...matches.values()].some((m, i) => {
+              const other = spec.texts[[...matches.keys()][i]].box;
+              const a = other.y - wanted.box.y;
+              const b = page.texts[m.page].box.y - found.box.y;
+              return (a < -40 && b > 40) || (a > 40 && b < -40);
+            }))
+          .sort((a, b) => distance(spot, a.found.box) - distance(spot, b.found.box))[0]
       : undefined;
     if (instead) {
       used.add(instead.p);
@@ -407,13 +682,18 @@ export function runChecks(
     record({ ...at, area: 'content', property: differs ? 'Wording' : 'Text', expected: wanted.text, actual: differs ? found.text : wanted.text, ok: !differs });
     const style = guide?.style(wanted);
     if (guide && !style) guide.other(wanted, found);
+    // Compared by its place, not its words: say which words the site has, so nobody looks for the design's.
+    const letters = (text: string) => key(text).replace(/[^\p{L}\p{N}]/gu, '');
+    const worded = match.kind !== 'exact' && match.kind !== 'part' && letters(found.text) !== letters(wanted.text)
+      ? `The site has other words in this place: “${short(found.text)}”, where Figma has “${short(wanted.text)}”. The site value is read from that text.`
+      : '';
     for (const [area, property, expected, actual, ok] of textStyles(wanted, found, spec.approximate)) {
       // Sizes normally change with the screen; family, weight and colour should not.
       if (!positional && !['Font', 'Font weight', 'Text colour'].includes(property)) continue;
       const named = PROPERTIES.includes(property as Property) ? (property as Property) : undefined;
       const set = style && named ? style[({ Font: 'fontFamily', 'Font size': 'fontSize', 'Font weight': 'fontWeight', 'Line height': 'lineHeight', 'Letter spacing': 'letterSpacing' } as const)[named]] : undefined;
       if (!style || !named || set === undefined) {
-        record({ ...at, area, property, expected, actual, ok });
+        record({ ...at, area, property, expected, actual, ok, reason: ok || !worded ? undefined : `${worded} Figma sets ${property.toLowerCase()} to ${expected}; it shows ${actual}.` });
         continue;
       }
       // The guide decides what the text should look like, whatever this page's design uses.
@@ -422,7 +702,7 @@ export function runChecks(
       const right = named === 'Font' ? sameFamily(truth, actual) : Math.abs(parseFloat(truth) - parseFloat(actual)) <= { 'Font size': 0.5, 'Font weight': 0, 'Line height': 1.5, 'Letter spacing': 0.25 }[named];
       record({
         ...at, area, property, expected: truth, actual, ok: right, layer: style.layer, file: 'Typography guide',
-        reason: right ? undefined : `The typography guide sets ${property.toLowerCase()} to ${truth} for the style “${style.name}”. The site shows ${actual}.${expected === truth ? '' : ` This page’s Figma layer uses ${expected}.`}`,
+        reason: right ? undefined : `The typography guide sets ${property.toLowerCase()} to ${truth} for the style “${style.name}”. The site shows ${actual}.${expected === truth ? '' : ` This page’s Figma layer uses ${expected}.`}${worded ? ` ${worded}` : ''}`,
       });
     }
     if (match.kind === 'exact' && positional) {
@@ -445,6 +725,18 @@ export function runChecks(
     const dy = b.y + b.height / 2 - a.y - a.height / 2;
     placements.push({ element, section: wanted.section, design: a, site: b, dx: offsets[edge], dy, edge });
   });
+
+  // ---- a part of the site that no part of the design stands for: one finding, outlined on the site
+  if (sectionArea && placedSections.length) {
+    for (const block of extraBlocks(placedSections, page.texts, used)) {
+      const more = block.texts.length - 1;
+      record({
+        area: sectionArea, element: short(block.heading), section: 'Not in Figma', property: 'Section is not in Figma', site: block.box,
+        expected: 'Not in Figma', actual: `“${short(block.heading)}”${more ? ` and ${more} more text${more > 1 ? 's' : ''}` : ''}`, ok: false,
+        reason: `The site has a block here, ${Math.round(block.box.y)}px down the page, that no part of the Figma design stands for: ${block.texts.slice(0, 4).map((t) => `“${short(t)}”`).join(', ')}${block.texts.length > 4 ? ', …' : ''}.`,
+      });
+    }
+  }
 
   // Content that moved is looked for where its neighbouring text went as well.
   /** Design places whose place on the page is known. */
@@ -695,16 +987,24 @@ export function runChecks(
         ),
       ].slice(0, 50);
 
-  for (const row of rows) describeRow(row);
-  // Where the page copy and its component disagree, the difference says so.
+  // A copy drawn in its hover look is not what the site should show at rest: the component's resting
+  // value is. The hover value is held to the site by the hover check.
   for (const component of spec.components) {
-    const [was, becomes] = [component.restFor?.hover?.fontWeight, component.hover?.fontWeight];
-    if (!was || !becomes || was === becomes || !component.text) continue;
-    for (const row of rows) {
-      if (row.ok || row.property !== 'Font weight' || row.expected !== String(becomes) || row.actual !== String(was) || key(row.element) !== key(component.text)) continue;
-      row.reason = `${row.reason ?? ''} Check with the designer: this copy is ${becomes} on the page, but its component is ${was} at rest and ${becomes} on hover.`.trim();
+    for (const { property, rest, hover } of component.drawnHovered ?? []) {
+      if (!component.text) continue;
+      const name = { fontWeight: 'Font weight', textColor: 'Text colour', underline: 'Underline' }[property];
+      const show = (style: typeof rest) => (property === 'fontWeight' ? String(style.fontWeight) : property === 'textColor' ? hex(style.textColor!) : style.underline ? 'Yes' : 'No');
+      for (const row of rows) {
+        if (row.ok || row.property !== name || row.file === 'Typography guide' || row.expected !== show(hover) || row.actual !== show(rest)) continue;
+        if (key(row.element) !== key(component.text) || !row.design || !overlap(row.design, component.box)) continue;
+        row.ok = true;
+        row.expected = show(rest);
+        row.reason = `Figma draws this copy in its hover look (${show(hover)}). Its component is ${show(rest)} at rest, which the site matches.`;
+      }
     }
   }
+  for (const row of rows) describeRow(row);
+
   /** Worth showing when there is a guide, or something of the design is not on the site. */
   function typographyResult(): Typography | undefined {
     if (!guide) return;

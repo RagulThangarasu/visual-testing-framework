@@ -26,6 +26,8 @@ export type SiteOptions = {
   profile?: string;
   /** Screenshot one pixel per page pixel, whatever the device's density. */
   cssPixels?: boolean;
+  /** Wait until everything has arrived, however late, before anything is read. */
+  thorough?: boolean;
   /** The window is on screen: go slowly enough for a person to follow. */
   watch?: boolean;
   /** Also hover over buttons, links and these design components, and list animations. */
@@ -82,11 +84,36 @@ const scrollThrough = (page: Page, wait: number) =>
     await pause();
   }, wait);
 
+/**
+ * Scrolls until the page stops growing, then waits for every image, font and request.
+ * Returns what still had not arrived when the time ran out.
+ */
+async function loadCompletely(page: Page): Promise<string[]> {
+  const arrived = () => page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {});
+  await arrived();
+  let height = 0;
+  // A page that loads more as it is scrolled gets up to four passes.
+  for (let pass = 0; pass < 4; pass++) {
+    await page.evaluate(() => {
+      for (const el of Array.from(document.querySelectorAll<HTMLImageElement | HTMLIFrameElement>('img[loading="lazy"], iframe[loading="lazy"]'))) el.loading = 'eager';
+    });
+    await scrollThrough(page, 250);
+    await arrived();
+    const now = await page.evaluate(() => document.documentElement.scrollHeight);
+    if (now === height) break;
+    height = now;
+  }
+  const late = await page
+    .waitForFunction(() => document.fonts.status === 'loaded' && Array.from(document.images).every((img) => !img.currentSrc || img.complete), undefined, { timeout: 20_000 })
+    .then(() => false, () => true);
+  return late ? ['Some images or fonts were still loading after waiting for them'] : [];
+}
+
 /** Screen pixels per page pixel on the device being imitated. */
 const browserDensity = (device: { deviceScaleFactor?: number }) => device.deviceScaleFactor ?? 1;
 
 export async function captureSite(browser: Browser, options: SiteOptions) {
-  const { url, viewport, fullPage, scale, onStep, inspect, hidePopups = true, hide = [], profile, cssPixels, watch, motion: wanted, clicks } = options;
+  const { url, viewport, fullPage, scale, onStep, inspect, thorough, hidePopups = true, hide = [], profile, cssPixels, watch, motion: wanted, clicks } = options;
   const device = profile ? profileSettings(profile) : browserSettings;
   const context = await browser.newContext({
     ...device,
@@ -125,7 +152,8 @@ export async function captureSite(browser: Browser, options: SiteOptions) {
     await hideOverlays(page, overlays);
 
     onStep?.('Waiting for the page to finish loading');
-    if (fullPage || watch) {
+    const unfinished = thorough ? await loadCompletely(page) : [];
+    if (!thorough && (fullPage || watch)) {
       onStep?.('Scrolling through the page');
       await scrollThrough(page, watch ? 350 : 120);
       await idle(page);
@@ -138,7 +166,7 @@ export async function captureSite(browser: Browser, options: SiteOptions) {
         timer = setTimeout(() => done(['some images or fonts were still loading']), 10_000);
       }),
     ]).finally(() => clearTimeout(timer));
-    const warnings = problems.slice(0, 5).map((p) => `Loading problem, ${p}`);
+    const warnings = [...unfinished, ...problems.slice(0, 5).map((p) => `Loading problem, ${p}`)];
 
     const asked = new URL(url);
     const landed = new URL(page.url());
@@ -176,7 +204,11 @@ export async function captureSite(browser: Browser, options: SiteOptions) {
         if (moving) onStep?.('Watching animations while the page loads and scrolls');
         await page.emulateMedia({ reducedMotion: 'no-preference' });
         if (moving) try {
-          await page.reload({ timeout: 30_000 });
+          // Some sites drop the connection on a reload, which leaves the browser's own error page; opening the address again works.
+          await page.reload({ timeout: 30_000 }).catch(async () => {
+            await page.waitForTimeout(1_000);
+            await page.goto(url, { timeout: 30_000 });
+          });
           await idle(page);
           await hideOverlays(page, overlays);
           await scrollThrough(page, watch ? 450 : 200);
@@ -193,8 +225,10 @@ export async function captureSite(browser: Browser, options: SiteOptions) {
             `The mouse could not stay on ${forced} element${forced > 1 ? 's' : ''}${watch ? ' (keep your own pointer away from the test window)' : ''}, so the browser switched ${forced > 1 ? 'their' : 'its'} hover on instead`,
           );
         }
-      } catch {
-        warnings.push('Hover effects and animations could not be tested on this page');
+      } catch (error) {
+        // Say why: a page that closed or timed out is not the same as one with nothing to test.
+        const why = error instanceof Error ? error.message.split('\n')[0].slice(0, 160) : '';
+        warnings.push(`Hover effects and animations could not be tested on this page${why ? `: ${why}` : ''}`);
       }
     }
     if (watch) await page.waitForTimeout(1_500); // a last look before the window closes

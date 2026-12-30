@@ -23,7 +23,7 @@ export type ApprovedAnimation = { key: string; label: string; name: string; dura
 export type ApprovedClick = { key: string; label: string; result: string; changes: string[]; window?: { opened: boolean } };
 /** Something a person looked at and said is not working as it should. */
 export type Rejected = { key: string; label: string; kind: 'element' | 'click'; seen: string };
-export type Approved = { elements: ApprovedElement[]; animations: ApprovedAnimation[]; clicks?: ApprovedClick[]; rejected?: Rejected[] };
+export type Approved = { /** Seen on another live page, built with other tags and class names: its elements are found by their words. */ live?: boolean; elements: ApprovedElement[]; animations: ApprovedAnimation[]; clicks?: ApprovedClick[]; rejected?: Rejected[] };
 
 /** The parts of a click's outcome that stay the same from one visit to the next. */
 export const clickText = (c: { result: string; changes: string[]; window?: { opened: boolean } }) =>
@@ -38,6 +38,24 @@ export const elementText = (e: { changes: ApprovedElement['changes'] }) =>
 export const kindOf = (label: string) => label.split(' “')[0];
 /** The same element: the same words, on the same kind of element. A menu link is not a button that reads alike. */
 export const sameElement = (a: { key: string; label: string }, b: { key: string; label: string }) => a.key === b.key && kindOf(a.label) === kindOf(b.label);
+
+/** The words of an element's key, which is its tag and its words. */
+export const wordsOf = (key: string) => key.slice(key.indexOf('|') + 1).replace(/\s+/g, ' ').trim();
+/** Each element of one live page with the one of the same words on another; every one is used once. */
+export function pairByWords<A extends { key: string }, B extends { key: string }>(wanted: A[], found: B[]): Map<A, B> {
+  const free = new Set(found);
+  const pairs = new Map<A, B>();
+  for (const same of [(a: A, b: B) => a.key === b.key, (a: A, b: B) => wordsOf(a.key) === wordsOf(b.key)]) {
+    for (const a of wanted) {
+      const b = pairs.has(a) || !wordsOf(a.key) ? undefined : [...free].find((other) => same(a, other));
+      if (b) {
+        pairs.set(a, b);
+        free.delete(b);
+      }
+    }
+  }
+  return pairs;
+}
 
 /** What was seen of one element, state by state; untested states are left out. */
 export function observed(element: Hovered): ApprovedElement {

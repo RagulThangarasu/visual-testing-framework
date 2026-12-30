@@ -34,6 +34,12 @@ export type Interaction = {
   /** Milliseconds. */
   duration?: number;
   easing?: string;
+  /** How the screen changes: SMART_ANIMATE, DISSOLVE, MOVE_IN... */
+  kind?: string;
+  /** Milliseconds a timed step waits (AFTER_TIMEOUT), or a hover waits before it acts. */
+  delay?: number;
+  /** Figma listed this trigger but exported no action for it, so what it does is not known. */
+  unreadable?: boolean;
 };
 
 const round = (n: number) => Math.round(n * 100) / 100;
@@ -230,14 +236,23 @@ export function stateStyles(rest: FigmaNode, other: FigmaNode, opacity = 1): [St
 
 /** Prototype links and transitions set on a layer. */
 export function interactionsOf(node: FigmaNode): Interaction[] {
-  const found: Interaction[] = (node.interactions ?? []).flatMap((i) =>
-    (i.actions ?? []).filter(Boolean).map((action) => ({
-      trigger: i.trigger?.type ?? 'UNKNOWN',
+  const found: Interaction[] = (node.interactions ?? []).flatMap((i): Interaction[] => {
+    const trigger = i.trigger?.type ?? 'UNKNOWN';
+    // Seconds in the file; the timed step's wait and a hover's delay.
+    const wait = i.trigger?.timeout ?? i.trigger?.delay;
+    const delay = wait === undefined ? undefined : Math.round(wait * 1000);
+    const actions = (i.actions ?? []).filter(Boolean);
+    // Figma writes an action it cannot describe as null: say so, instead of acting as if there were none.
+    if (!actions.length) return [{ trigger, unreadable: true }];
+    return actions.map((action) => ({
+      trigger,
       destination: action!.destinationId ?? undefined,
       duration: action!.transition?.duration === undefined ? undefined : Math.round(action!.transition.duration * 1000),
       easing: action!.transition?.easing?.type,
-    })),
-  );
+      kind: action!.transition?.type,
+      delay,
+    }));
+  });
   // Older files describe a transition on the layer itself.
   if (!found.length && node.transitionNodeID) {
     found.push({ trigger: 'ON_CLICK', destination: node.transitionNodeID, duration: node.transitionDuration, easing: node.transitionEasing });

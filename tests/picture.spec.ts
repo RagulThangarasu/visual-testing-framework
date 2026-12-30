@@ -1,6 +1,6 @@
 /** A PNG checked against a site by how they look. */
 import { chromium, expect, test as base } from '@playwright/test';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -44,49 +44,139 @@ base('the same page passes', async () => {
   expect(comparePicture(picture, picture)).toMatchObject({ verdict: 'passed', shifts: [], bands: [], diffPixels: 0 });
 });
 
-base('in the browser: drop a PNG, give the site, see where they differ and open the report', async ({ page }) => {
-  const site = createServer((_req, res) => res.writeHead(200, { 'content-type': 'text/html' }).end(html(0, '#cc2222')));
+base('in the browser: give the Stage and Prod URLs, choose a device and what to check, see the differences', async ({ page }) => {
+  base.setTimeout(90_000);
+  const site = createServer((req, res) => res.writeHead(200, { 'content-type': 'text/html' }).end(req.url === '/prod' ? html() : html(0, '#cc2222').replace('Second paragraph', 'Another paragraph')));
   await new Promise<void>((done) => site.listen(0, '127.0.0.1', done));
   const folder = mkdtempSync(path.join(tmpdir(), 'picture-'));
   const app = createApp({ exportDir: folder, launch: headlessLauncher() });
   const address = await app.listen(0);
   try {
-    const file = path.join(folder, 'home.png');
-    writeFileSync(file, await shot(html()));
+    const origin = `127.0.0.1:${(site.address() as AddressInfo).port}`;
     await page.goto(`${address}/#picture`);
-    await page.getByLabel('Design pictures (PNG)').setInputFiles(file);
-    await expect(page.getByLabel('Screen width for home.png')).toHaveValue('400');
-    await page.getByLabel('Site address').fill(`http://127.0.0.1:${(site.address() as AddressInfo).port}/`);
-    await page.getByRole('button', { name: 'Compare with site' }).click();
-    await expect(page.getByRole('heading', { name: 'Reports' })).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByRole('img', { name: 'Your picture' })).toBeVisible();
-    // Zoom: the pictures grow with + and come back with Fit.
-    const pictureBox = page.locator('.shot').first();
-    const before = (await pictureBox.boundingBox())!.width;
-    await page.getByRole('button', { name: 'Zoom in' }).click();
-    await expect(page.locator('.zoom .level')).toHaveText('150%');
-    await expect.poll(async () => (await pictureBox.boundingBox())!.width).toBeGreaterThan(before * 1.4);
-    await page.getByRole('button', { name: 'Fit' }).click();
-    await expect.poll(async () => Math.round((await pictureBox.boundingBox())!.width)).toBe(Math.round(before));
-    await page.getByRole('button', { name: 'Zoom out' }).click();
-    await expect(page.locator('.zoom .level')).toHaveText('75%');
-    // Each marked area has a comment beside the picture, with a line to its box.
-    await page.getByRole('button', { name: 'Differences', exact: true }).click();
-    await expect(page.locator('.note').first()).toContainText('These pixels differ');
-    await expect.poll(() => page.locator('.leaders path').count()).toBe(await page.locator('.note').count());
-    const report = await page.getByRole('link', { name: 'View report' }).getAttribute('href');
-    const body = await (await page.request.get(new URL(report!, address).href)).text();
-    for (const text of ['Picture check: home.png', 'Where they differ', 'does not name fonts, colours or sizes']) expect(body).toContain(text);
+    await page.getByLabel('Stage URL').fill(`http://${origin}/`);
+    await page.getByLabel('Prod URL').fill(`http://${origin}/prod`);
+    await page.getByRole('button', { name: 'Compare', exact: true }).click();
+    await expect(page.getByRole('alert')).toHaveText('Choose at least one device');
+    await page.getByRole('checkbox', { name: 'Select Desktop 1440 × 900' }).check();
+    await page.getByRole('button', { name: 'Compare', exact: true }).click();
+    await expect(page.getByRole('heading', { name: /report/i }).first()).toBeVisible({ timeout: 60_000 });
+  } finally {
+    await app.close();
+    site.closeAllConnections();
+    site.close();
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
 
-    // Reports can be removed from Results, and then are gone from the app: the link no longer opens them.
-    await page.getByRole('button', { name: 'Results', exact: true }).click();
-    await expect(page.getByRole('list', { name: 'Results' }).getByRole('listitem')).toHaveCount(1);
-    page.once('dialog', (dialog) => dialog.accept());
-    await page.getByRole('button', { name: /^Remove the report for/ }).click();
-    await expect(page.getByText('No checks yet')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Clear all reports' })).toBeDisabled();
-    expect((await page.request.get(new URL(report!, address).href)).status()).toBe(404);
-    expect(await (await page.request.get(`${address}/api/results`)).json()).toEqual([]);
+base('compares two live pages, naming what differs on the Stage page', async () => {
+  const site = createServer((req, res) => res.writeHead(200, { 'content-type': 'text/html' }).end(req.url === '/prod' ? html() : html(0, '#cc2222').replace('Second paragraph', 'Another paragraph')));
+  await new Promise<void>((done) => site.listen(0, '127.0.0.1', done));
+  const folder = mkdtempSync(path.join(tmpdir(), 'picture-'));
+  const app = createApp({ exportDir: folder, launch: headlessLauncher() });
+  const origin = `http://127.0.0.1:${(site.address() as AddressInfo).port}`;
+  try {
+    const { suiteId } = app.service.versus({ url: `${origin}/`, reference: `${origin}/prod`, areas: ['content', 'typography', 'color', 'pixels'] });
+    await app.service.idle();
+    const [item] = app.service.suite(suiteId).items;
+    expect(item).toMatchObject({ status: 'done', versus: true, verdict: 'failed' });
+    const rows = app.service.run(item.runId).checks!.rows;
+    expect(rows.filter((r) => !r.ok).map((r) => r.expected)).toContain('Second paragraph, further down.');
+    expect(rows.some((r) => r.ok && r.property === 'Font size')).toBe(true);
+    expect(JSON.stringify(rows.map((r) => r.reason ?? ''))).not.toContain('Figma');
+    // The same page on both sides has nothing to report.
+    const same = app.service.versus({ url: `${origin}/prod`, reference: `${origin}/prod` });
+    await app.service.idle();
+    expect(app.service.run(app.service.suite(same.suiteId).items[0].runId).checks!.rows.filter((r) => !r.ok)).toEqual([]);
+  } finally {
+    await app.close();
+    site.closeAllConnections();
+    site.close();
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+base('goes component by component: missing, in another order, and compared with its own counterpart', async () => {
+  // Each part is pulled up over the one before it, as cards under a banner are.
+  const part = (name: string, color = '#111111') => `<section style="height:260px;margin-bottom:-60px;padding:20px;color:${color}"><h2>${name}</h2><p>${name} is explained in this line.</p><p>${name} has more to say here.</p></section>`;
+  const pages: Record<string, string> = {
+    '/prod': ['Welcome', 'Products', 'Customers', 'Awards', 'Contact'].map((n) => part(n)).join(''),
+    '/': [part('Welcome'), part('Customers', '#cc2222'), part('Awards'), part('Products')].join(''),
+  };
+  const site = createServer((req, res) => res.writeHead(200, { 'content-type': 'text/html' }).end(`<!doctype html><body style="margin:0;font:16px/24px Arial"><main>${pages[req.url!] ?? ''}</main>`));
+  await new Promise<void>((done) => site.listen(0, '127.0.0.1', done));
+  const folder = mkdtempSync(path.join(tmpdir(), 'picture-'));
+  const app = createApp({ exportDir: folder, launch: headlessLauncher() });
+  const origin = `http://127.0.0.1:${(site.address() as AddressInfo).port}`;
+  try {
+    const { suiteId } = app.service.versus({ url: `${origin}/`, reference: `${origin}/prod`, areas: ['content', 'color', 'size'] });
+    await app.service.idle();
+    const { rows, findings } = app.service.run(app.service.suite(suiteId).items[0].runId).checks!;
+    const wrong = rows.filter((r) => !r.ok);
+    expect(wrong.filter((r) => r.property === 'Section is missing').map((r) => r.element)).toEqual(['Contact']);
+    // One part moved is one finding, outlined where it stands on both pages.
+    const moved = wrong.filter((r) => r.property === 'Section order');
+    expect(moved.map((r) => [r.element, r.expected, r.actual])).toEqual([['Products', 'After “Welcome”', 'After “Awards”']]);
+    expect(moved[0].site!.y).toBeGreaterThan(moved[0].design!.y);
+    // Every part is compared with the same part, so only the recoloured one has wrong colours.
+    expect([...new Set(wrong.filter((r) => r.property === 'Text colour').map((r) => r.section))]).toEqual(['Customers']);
+    expect(wrong.filter((r) => r.area === 'content')).toEqual([]);
+    expect(findings.map((f) => f.title)).toContain('Section is in a different order: “Products”');
+  } finally {
+    await app.close();
+    site.closeAllConnections();
+    site.close();
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+base('reads a rolling counter as its number, and leaves out what nobody sees', async () => {
+  const reel = (digit: number) => `<div style="overflow:hidden;height:40px;width:24px;position:relative"><div style="position:absolute;top:${digit * -40}px">${[...'0123456789'].map((d) => `<span style="display:block;height:40px;line-height:40px">${d}</span>`).join('')}</div></div>`;
+  const page = (counter: string, gap: string, extra = '') => `<!doctype html><body style="margin:0;overflow-x:hidden;font:16px/24px Arial"><main><section style="height:200px"><h2>Numbers</h2><div style="display:flex">${counter}M+</div><p>customers${gap}in the world</p></section>${extra}</main>`;
+  const site = createServer((req, res) => res.writeHead(200, { 'content-type': 'text/html' })
+    .end(req.url === '/prod' ? page(reel(2) + reel(0) + reel(5), '<br>', '<div style="position:absolute;left:3000px;top:20px">Second slide of three</div><p>|</p>') : page('205', ' ')));
+  await new Promise<void>((done) => site.listen(0, '127.0.0.1', done));
+  const folder = mkdtempSync(path.join(tmpdir(), 'picture-'));
+  const app = createApp({ exportDir: folder, launch: headlessLauncher() });
+  const origin = `http://127.0.0.1:${(site.address() as AddressInfo).port}`;
+  try {
+    const { suiteId } = app.service.versus({ url: `${origin}/`, reference: `${origin}/prod`, areas: ['content'] });
+    await app.service.idle();
+    const run = app.service.run(app.service.suite(suiteId).items[0].runId);
+    expect(run.checks!.rows.filter((r) => !r.ok)).toEqual([]);
+    expect(run.checks!.rows.map((r) => r.expected)).toContain('205M+');
+    expect(run.warnings.join()).toContain('1 text on the Prod page is out of sight');
+  } finally {
+    await app.close();
+    site.closeAllConnections();
+    site.close();
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+base('compares hover link by link, though the two pages use other tags and class names', async () => {
+  const page = (link: string, hover: string) => `<!doctype html><style>a,button{color:#111111;font:16px Arial;border:0;background:none;margin:10px}${hover}</style><body><main><h1>Links</h1>${link}</main>`;
+  let visits = 0;
+  const site = createServer((req, res) => {
+    // The second visit to Prod, which is the reload, is cut off, as some sites do.
+    if (req.url === '/prod' && ++visits === 2) return void req.socket.destroy();
+    res.writeHead(200, { 'content-type': 'text/html' }).end(req.url === '/prod'
+    ? page('<a class="x1" href="#a">Read the blog</a><a class="x2" href="#b">Get started</a>', 'a:hover{color:#cc2222}')
+    : page('<button class="btn">Read the blog</button><a class="cta" href="#b">Get started</a>', '.btn:hover{color:#cc2222}'));
+  });
+  await new Promise<void>((done) => site.listen(0, '127.0.0.1', done));
+  const folder = mkdtempSync(path.join(tmpdir(), 'picture-'));
+  const app = createApp({ exportDir: folder, launch: headlessLauncher() });
+  const origin = `http://127.0.0.1:${(site.address() as AddressInfo).port}`;
+  try {
+    const { suiteId } = app.service.versus({ url: `${origin}/`, reference: `${origin}/prod`, areas: ['interaction'] });
+    await app.service.idle();
+    const run = app.service.run(app.service.suite(suiteId).items[0].runId);
+    const hover = run.checks!.rows.filter((r) => r.property.startsWith('Hover ('));
+    expect(hover.map((r) => [/blog/i.test(r.element), r.ok])).toEqual([[true, true], [false, false]]);
+    expect(run.warnings.join()).not.toContain('Hover');
+    expect(visits).toBeGreaterThan(2);
+    expect(run.warnings.join()).not.toContain('opened again');
   } finally {
     await app.close();
     site.closeAllConnections();
@@ -124,33 +214,6 @@ base('a picture can be given as the address of an image or of a page, local or n
     await app.close();
     server.closeAllConnections();
     server.close();
-    rmSync(folder, { recursive: true, force: true });
-  }
-});
-
-base('in the browser: add the picture by its address instead of a file', async ({ page }) => {
-  const png = await shot(html());
-  const site = createServer((req, res) => {
-    if (req.url === '/design.png') res.writeHead(200, { 'content-type': 'image/png' }).end(png);
-    else res.writeHead(200, { 'content-type': 'text/html' }).end(html(0, '#cc2222'));
-  });
-  await new Promise<void>((done) => site.listen(0, '127.0.0.1', done));
-  const folder = mkdtempSync(path.join(tmpdir(), 'picture-'));
-  const app = createApp({ exportDir: folder, launch: headlessLauncher() });
-  const address = await app.listen(0);
-  const origin = `http://127.0.0.1:${(site.address() as AddressInfo).port}`;
-  try {
-    await page.goto(`${address}/#picture`);
-    await page.getByLabel('Or the address of a picture or page').fill(`${origin}/design.png`);
-    await page.getByRole('button', { name: 'Add address' }).click();
-    await expect(page.getByText('From an address: read when the check starts')).toBeVisible();
-    await page.getByLabel('Site address').fill(origin);
-    await page.getByRole('button', { name: 'Compare with site' }).click();
-    await expect(page.getByRole('heading', { name: 'Reports' })).toBeVisible({ timeout: 30_000 });
-  } finally {
-    await app.close();
-    site.closeAllConnections();
-    site.close();
     rmSync(folder, { recursive: true, force: true });
   }
 });

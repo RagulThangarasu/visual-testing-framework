@@ -376,8 +376,11 @@ test('checks nothing that the Figma data does not describe', async ({ browser, s
     return check(browser, site.url, spec, ALL_AREAS, { figmaOnly: true, clicks: [] });
   };
   const { checks, motion } = await run();
-  // Hover is tried on the designed button and arrow only; clicks on designed controls only.
-  expect(motion!.hovered.map((h) => h.label.split(' ')[0]).sort()).toEqual(['a#more', 'button#next']);
+  // Hover is tried on every control, the designed ones and the others; clicks on designed controls only.
+  const hoveredLabels = motion!.hovered.map((h) => h.label.split(' ')[0]);
+  expect(hoveredLabels).toEqual(expect.arrayContaining(['a#more', 'button#next', 'button#other']));
+  // What Figma does not describe is seen, never judged: it gets no row of its own.
+  expect(checks!.rows.filter((r) => r.element.includes('Not designed'))).toEqual([]);
   expect(motion!.clicks!.map((c) => c.label)).not.toContainEqual(expect.stringContaining('Not designed'));
   expect(motion!.clicks!.find((c) => c.label.includes('Cookie preferences'))).toMatchObject({ window: { opened: true } });
   expect(motion!.clicks!.some((c) => c.label.includes('Next slide'))).toBe(true);
