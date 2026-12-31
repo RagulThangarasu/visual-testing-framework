@@ -6,6 +6,7 @@ import { ALL_AREAS } from '../lib/areas.ts';
 import { readSpec, type FigmaNode, type Spec } from '../lib/baseline.ts';
 import { collectStates } from '../lib/looks.ts';
 import { captureSite } from '../lib/site.ts';
+import { businessReport } from '../server/report.ts';
 import { validateSite } from '../lib/validate-site.ts';
 
 const rgb = (hex: string) => ({ r: parseInt(hex.slice(1, 3), 16) / 255, g: parseInt(hex.slice(3, 5), 16) / 255, b: parseInt(hex.slice(5), 16) / 255 });
@@ -418,4 +419,24 @@ test('checks nothing that the Figma data does not describe', async ({ browser, s
 
   const wrong = await run({ arrowHover: '#78d9e8' });
   expect(wrong.checks!.rows.find((r) => r.property.startsWith('Hover') && r.element === 'Arrow')).toMatchObject({ ok: false });
+});
+
+test('lists alt text beside a Figma design, without changing the result', async ({ browser, site }) => {
+  const spec = specOf([text('2:1', 'Hello', box(20, 20, 100, 20))]);
+  const drawn = `data:image/png;base64,${blank(40, 40, 90).toString('base64')}`;
+  const page = (alt: string) => `<title>t</title><p style="position:absolute;left:20px;top:20px;margin:0;font:16px/20px Arial;color:#111">Hello</p><img src="${drawn}" ${alt} style="position:absolute;left:200px;top:200px">`;
+  const run = async (alt: string) => {
+    site.body = page(alt);
+    return check(browser, site.url, spec, ALL_AREAS, { figmaOnly: true });
+  };
+  const [without, named] = [await run(''), await run('alt="A grey square"')];
+  expect(without.alt!.map((r) => r.property)).toEqual(['Alt text is missing']);
+  expect(named.alt!.map((r) => [r.property, r.ok])).toEqual([['Alt text', true]]);
+  expect([without.verdict, without.checks!.counts]).toEqual([named.verdict, named.checks!.counts]);
+  const report = businessReport({
+    url: site.url, checkedAt: new Date().toISOString(), design: { exportName: 'e', frameName: 'Page' }, verdict: without.verdict, checks: without.checks!, warnings: [],
+    designPng: blank(800, 600), stagePng: without.stage, scale: 1, alt: without.alt, altCounts: false,
+  });
+  expect(report).toContain('Alt text: 1 missing, 0 empty, 0 with alt text');
+  expect(report).toContain('does not change the result');
 });

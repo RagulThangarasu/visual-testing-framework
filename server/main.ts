@@ -1,9 +1,10 @@
 /** Starts the web app: npm run ui */
 import { createApp } from './app.ts';
 import { macKeychain } from '../lib/keychain.ts';
+import { ghSignIn } from './github-sign-in.ts';
 
 const port = Number(process.env.PORT ?? 4400);
-const app = createApp({ figmaToken: process.env.FIGMA_TOKEN || undefined, keychain: macKeychain(), githubKeychain: macKeychain('github'), githubToken: process.env.GITHUB_TOKEN || undefined, githubRepo: process.env.GITHUB_REPOSITORY || undefined });
+const app = createApp({ figmaToken: process.env.FIGMA_TOKEN || undefined, keychain: macKeychain(), githubKeychain: macKeychain('github'), githubSignIn: ghSignIn(), githubToken: process.env.GITHUB_TOKEN || undefined, githubRepo: process.env.GITHUB_REPOSITORY || undefined });
 
 try {
   console.log(`Visual Compare is running at ${await app.listen(port, process.env.HOST || undefined)}`);

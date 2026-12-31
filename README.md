@@ -19,7 +19,7 @@ Open http://127.0.0.1:4400. Restart the app after changing its code.
 | Side menu | What it is for |
 |---|---|
 | **Pages** | One row per page: its desktop, tablet and mobile designs, its stage address, **Check**, and **Run check** for all selected pages |
-| **Components** | Component checks, on a page of your site, in Storybook or on separate pages |
+| **Components** (not in the menu; open `/#components`) | Component checks, on a page of your site, in Storybook or on separate pages |
 | **Results** | The checks run since the app started |
 | **Figma connection** | The saved token, and the plugin for when the API limit is used up |
 | **Devices** | Which screens each page is checked on |
@@ -254,6 +254,8 @@ Every picture the page shows is judged on any screen size, also when the design 
 | Image is missing or somewhere else / Picture looks different | In the design, not on the page (a picture that only moved is found) | Must fix |
 | Pixelated image | The file is enlarged more than 1.15 times | Must fix |
 | Stretched image | Its shape differs from the file by more than 5% | Must fix |
+| Alt text is missing (Picture check only) | The image has no `alt`, or it is all that a link or button holds and has no words. Images hidden from screen readers are left out | Should fix |
+| Alt text is empty (Image vs site only) | `alt=""`, which is right for decoration. Listed for you to decide; it does not change the result | Minor |
 | Image bigger / smaller than in the design | Its area differs by more than 20% | Must fix |
 | Soft on high-resolution screens | Sharp enough only on ordinary screens | Should fix |
 | Oversized image file | Far more pixels than a high-resolution screen needs, or over 1 MB | Should fix |
@@ -518,9 +520,15 @@ The same commands work locally: `npm run review -- check|approve|reject --base-u
 
 The check can also decide the pull request:
 
-- **In the app**, open **GitHub pull requests** in the side menu. Give the repository (`owner/name`) and a token (fine-grained with *Pull requests: read and write* on that repository, or a classic token with the `repo` scope). The open pull requests are listed. Give the address where one is running and press **Check**: every page that has a design and a saved address is checked there, keeping its path. The result says whether the pull request can be approved. **Approve pull request** or **Request changes** posts a review on GitHub with the summary of what matches and what to fix. By default a pull request is approved only when every screen matches Figma or has its differences approved (see above); anything else is rejected.
+- **In the app**, open **GitHub pull requests** in the side menu. Four steps follow each other:
+  1. **Connect GitHub.** Press **Connect GitHub**, copy the code, and enter it on GitHub. The page goes on by itself. This needs the [GitHub CLI](https://cli.github.com) installed; the account `gh` uses in your terminal is not used or changed. Without it, use a token (fine-grained with *Pull requests: read and write*, or a classic token with the `repo` scope). Then choose the repository; the last one is remembered. The list starts with the open pull requests of your repositories, each with the address it runs at, or its GitHub link when it gives none. Choose one to open its repository and that pull request together; you can also search by title, number or address.
+  2. **Latest pull request.** The newest open pull request is opened, with the components its files belong to (folders named `components`, `blocks`, `sections`, `widgets` or `stories`, and `*.stories.*` files) and the address it runs at. That is read from its deployments, checks, description and comments, and filled in under step 4; a `Test URLs: Before / After` description uses the *After* address. Addresses of another version, such as `main` or production, are listed but never chosen for you. Choose another from the list, or press **Get the latest**.
+  3. **Connect Figma.** Sign in if you have not, and import the page or library that holds the component. Each pull request starts without a design: ones imported earlier are not chosen for you. Components of the same name are matched (`HeroBanner` in code is `Hero Banner` in Figma). Press **Clear design** to start again with another; the cleared one stays under **Stored data**.
+  4. **Validate the components against Figma.** Only the components of the pull request are compared, on the page at the preview address, or on their own in Storybook. Nothing of a chosen component on the page is reported as *Component not found*, never as a match. If shared styles changed too, **Check every saved page** checks every page that has a design and a saved address, keeping its path.
+
+  The result says whether the pull request should be approved. **Approve pull request** or **Request changes** posts a review with the summary, for the commit that was read. Nothing is posted until you press one.
 - **In GitHub Actions**, `visual-review.yml` does the same on every pull request: success approves it, a failed check requests changes. Turn on *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests*, or the review cannot be posted.
-- GitHub does not let anyone approve their own pull request, so the account behind the token must be someone else. The token is held until the app stops, or kept in the macOS Keychain if you ask; it is only sent to api.github.com. You can also start the app with `GITHUB_TOKEN` and `GITHUB_REPOSITORY` set.
+- GitHub does not let anyone approve their own pull request, so the account behind the token must be someone else. The sign-in is held until the app stops, or kept in the macOS Keychain if you leave that ticked; it is only sent to GitHub. You can also start the app with `GITHUB_TOKEN` and `GITHUB_REPOSITORY` set.
 
 ## Running in Docker
 
@@ -611,9 +619,34 @@ Component states from shared libraries need API access to the library file; when
 
 In the plugin window, "Export every page of this file" makes one download per page (pages with more than 25 frames are split). Each file has its page name, the file's named styles and components, and what that page left out (hidden frames, other layers). Add every file in Visual Compare; each page becomes its own export with `library.json`, `coverage.json` and per-frame JSON.
 
+## Image vs site
+
+To check a site against an image alone, with no Figma token, JSON or CSS: open **Picture check**, choose **Image vs site**, upload the image (PNG, JPG or WebP; up to 6, one for each screen width), type the **Prod URL**, choose what to check and the devices, then **Compare with image**. The image is always the source and the page is held to it.
+
+The result starts with **At a glance**: the page's sections from top to bottom, each *Needs fixing*, *Small differences* or *Matches*, the findings to look at first, and what most likely has one cause (a font, an indent). Each comment is measured by looking for the site's own words and pictures in the image, so words that only the site has are named; words that only the image has are pointed at, never read. The report and its summary image start the same way, followed by each section side by side and every differing area.
+
+Above the two pictures of **Side by side**, a slider goes from the major issues to the small ones: each step marks one more issue on both pictures (red for major, amber for small), goes to it and says what it is.
+
+Every check (Image vs site, Stage vs Prod and Figma) has an **Alt text** list, in the result and in the reports: images with no alt text, with empty alt text, and with their alt text. Against Figma it is for information and does not change the result.
+
+| Check | What it finds |
+|---|---|
+| Images on the site | Images that do not load, are pixelated, stretched or oversized, or have no alt text |
+| Background colours | Backgrounds and plain areas that look different |
+| Position | Content that sits higher or lower than in the image |
+| Missing and added parts | What only the image or only the site has |
+| Page health | Broken images, script errors, sideways scrolling |
+| Visual match | Text, icons and photos that look different |
+
+Each difference is named, in the result and in the report: **Spacing**, **Alignment**, **Line height**, **Font size**, **Font**, **Font or wording**, **Line break or wording**, **Text colour**, **Background colour**, **Image**, **Icon, border or shape**, **Missing on the site**, **Extra on the site**, **Text smoothing only**, or **Compare by eye** where text stands on a picture and nothing can be measured. The page says which text or image stands there, and the same piece is looked for in your image, so the message says for example how many pixels it sits further left. Expected values are never read from the image; when measuring cannot tell two causes apart, the message names both.
+
+An image does not hold words, fonts or hover, so they are not offered here: use **Stage vs Prod** or a page with a Figma design.
+
+An image can only be laid over a screen of its own width, so chosen screens of another width are named and left out. With no screen chosen, each image is checked at its own width. For an image saved at 2x, type half of its width.
+
 ## Stage vs Prod
 
-For two live pages, without a Figma token or JSON: open **Picture check**, give the **Stage URL** (localhost works) and the **Prod URL**, choose what to check and the devices and browsers, then **Compare**. Both pages are first loaded completely (lazy images, content that arrives on scroll, fonts and requests), with banners and hidden areas handled the same way. Prod is then the reference: its wording, images, fonts, colours, spacing, alignment, hover, focus and animations, page health and look are checked on Stage. A site that refuses a browser without a window is opened in one.
+For two live pages, without a Figma token or JSON: open **Picture check**, choose **Stage vs Prod**, give the **Stage URL** (localhost works) and the **Prod URL**, choose what to check and the devices and browsers, then **Compare**. Both pages are first loaded completely (lazy images, content that arrives on scroll, fonts and requests), with banners and hidden areas handled the same way. Prod is then the reference: its wording, images, fonts, colours, spacing, alignment, hover, focus and animations, page health and look are checked on Stage. A site that refuses a browser without a window is opened in one.
 
 ## Design values come from Figma only
 

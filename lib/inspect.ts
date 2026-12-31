@@ -16,6 +16,8 @@ export type PageText = {
   sentence?: number;
   /** On the page, but out of sight: another slide of a carousel, or a panel beside the screen. */
   unseen?: boolean;
+  /** Where each word of a longer text stands. */
+  words?: { text: string; box: Rect }[];
   style: {
     fontFamily?: string;
     fontSize?: number;
@@ -89,6 +91,20 @@ export async function inspectPage(page: Page): Promise<PageSnapshot> {
     };
 
     const texts: { element: Element; key: string; item: unknown }[] = [];
+    const wordsIn = (element: Element) => {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      const words: { text: string; box: ReturnType<typeof rect> }[] = [];
+      while (walker.nextNode()) {
+        for (const found of walker.currentNode.textContent!.matchAll(/[^\s\u200b-\u200d\ufeff]+/g)) {
+          const range = document.createRange();
+          range.setStart(walker.currentNode, found.index);
+          range.setEnd(walker.currentNode, found.index + found[0].length);
+          const box = range.getBoundingClientRect();
+          if (box.width > 0) words.push({ text: found[0], box: rect(box) });
+        }
+      }
+      return words;
+    };
     /** Counters that roll to their number hold every digit; only the one standing in the opening is read. */
     const reels = new Set(Array.from(document.querySelectorAll('body *')).filter((el) =>
       el.children.length >= 10 && el.parentElement && getComputedStyle(el.parentElement).overflowY !== 'visible' &&
@@ -263,8 +279,10 @@ export async function inspectPage(page: Page): Promise<PageSnapshot> {
       const box = rect(reel ? bounds : range.getBoundingClientRect());
       const lines = text.split('\n').map((line) => line.trim()).filter(Boolean);
       const sentence = lines.length > 1 && Array.from(element.children).every((c) => c.tagName === 'BR' || getComputedStyle(c).display === 'inline') ? texts.length : undefined;
+      // As the box, these are of the whole element, however many lines it is broken into.
+      const words = reel ? [] : wordsIn(element);
       for (const line of lines) {
-        texts.push({ element, key: line, item: { text: line, box, positioned: lines.length === 1, style: textStyle, sentence, unseen: !onScreen || bounds.left >= innerWidth || undefined } });
+        texts.push({ element, key: line, item: { text: line, box, positioned: lines.length === 1, style: textStyle, sentence, unseen: !onScreen || bounds.left >= innerWidth || undefined, words: words.length > 2 ? words : undefined } });
       }
     }
 

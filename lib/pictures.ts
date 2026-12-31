@@ -23,6 +23,8 @@ export type Picture = {
   choices: boolean;
   /** Screen pixels per page pixel while it was loaded. */
   density: number;
+  /** What a screen reader is told, for an image it does not skip on purpose. `linked`: it is all that its link or button holds. */
+  alt?: { text?: string; linked: boolean };
 };
 
 const MAX_PICTURES = 150;
@@ -44,6 +46,15 @@ export const readPictures = (page: Page): Promise<Picture[]> =>
       });
     const bytes = (src: string) => (performance.getEntriesByName(src)[0] as PerformanceResourceTiming | undefined)?.encodedBodySize || undefined;
     const waiting: Promise<void>[] = [];
+    const named = (e: Element) => (e.getAttribute('aria-label') ?? '').trim() ||
+      (e.getAttribute('aria-labelledby') ?? '').split(/\s+/).map((id) => (id && document.getElementById(id)?.textContent) || '').join(' ').trim() || (e.getAttribute('title') ?? '').trim();
+    const altOf = (image: Element): Picture['alt'] => {
+      // Hidden from screen readers on purpose, so it needs no words.
+      if (image.closest('[aria-hidden="true"]') || /^(presentation|none)$/.test(image.getAttribute('role') ?? '')) return undefined;
+      const link = image.closest('a[href], button, [role="link"], [role="button"]');
+      const others = link ? [...link.querySelectorAll('img')].some((i) => i !== image && i.alt.trim()) || [...link.querySelectorAll('svg')].some((s) => named(s) || s.querySelector('title')?.textContent?.trim()) : false;
+      return { text: named(image) || image.getAttribute('alt')?.trim(), linked: Boolean(link && !link.textContent?.trim() && !named(link) && !others) };
+    };
     const add = (element: Element, src: string, fit: string, choices: boolean, broken: boolean) => {
       if (found.length >= most) return;
       const r = element.getBoundingClientRect();
@@ -58,6 +69,7 @@ export const readPictures = (page: Page): Promise<Picture[]> =>
         src: src ? new URL(src, location.href).href : undefined,
         box: { x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height },
         shown, fit, choices, density: devicePixelRatio,
+        alt: replaced ? altOf(element) : undefined,
       };
       found.push(picture);
       if (broken || !src) return;
@@ -138,4 +150,28 @@ export function judgePictures(pictures: Picture[], screen = 1): Row[] {
     }
     return problems.length ? problems : [good];
   });
+}
+
+/** An image that screen readers skip. That is right for decoration, so a person decides. */
+export const ALT_EMPTY = 'Alt text is empty';
+
+/** Whether each image has words for people who cannot see it. */
+export function judgeAlt(pictures: Picture[]): Row[] {
+  return pictures.flatMap(({ alt, name, box }) => {
+    if (!alt) return [];
+    const row = (property: string, expected: string, actual: string, ok = false): Row => ({ area: 'image', element: name, section: 'Images on the site', property, expected, actual, ok, site: box });
+    if (alt.text) return [row('Alt text', 'A description', `“${alt.text.length > 300 ? `${alt.text.slice(0, 299).trimEnd()}…` : alt.text}”`, true)];
+    if (alt.linked) return [row('Alt text is missing', 'Words that say where the link or button leads', 'The image is all this link or button holds, so a screen reader has nothing to say')];
+    if (alt.text === undefined) return [row('Alt text is missing', 'An alt attribute that describes the image, or alt="" if it is only decoration', 'The image has no alt attribute')];
+    return [row(ALT_EMPTY, 'A description, unless the image is only decoration', 'alt="", so screen readers skip the image')];
+  });
+}
+
+/** Of the rows about alt text: the images without it, those that say they are decoration, and those that have it. */
+export function sortAlt(rows: Row[]) {
+  return {
+    missing: rows.filter((r) => !r.ok && r.property !== ALT_EMPTY),
+    empty: rows.filter((r) => !r.ok && r.property === ALT_EMPTY),
+    present: rows.filter((r) => r.ok),
+  };
 }

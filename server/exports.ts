@@ -845,6 +845,21 @@ export function createExportStore(root: string) {
       tidy(into);
     },
 
+    /** The names of the components placed in some frames, as Figma has them. */
+    componentNames(id: string, frames: string[]) {
+      const names = new Set<string>();
+      for (const frame of open(id).frames) {
+        if (frame.picture || !frames.includes(frame.id)) continue;
+        try {
+          const file = JSON.parse(readFileSync(path.join(folder(id), frame.folder, 'components.json'), 'utf8')) as { components: { name: string }[] };
+          for (const c of file.components) names.add(c.name);
+        } catch {
+          // a frame without a components file adds none
+        }
+      }
+      return [...names].sort((a, b) => a.localeCompare(b));
+    },
+
     /** The components of one page's Figma designs, listed for each viewport. */
     components(id: string, pageKey?: string) {
       const known = states(id);

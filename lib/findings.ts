@@ -258,7 +258,7 @@ export function groupFindings({
     // What the picture file or its size says; a picture compared with Figma has only “as designed”.
     const measured = !content && i.expected !== 'Shown as designed';
     findings.push({
-      priority: /^(Oversized|Soft)/.test(i.property) ? 'should' : 'must',
+      priority: /^(Oversized|Soft|Alt text)/.test(i.property) ? 'should' : 'must',
       area: i.area,
       title: `${differs ? 'Wording differs' : i.property}: ${quote(i.element)}`,
       detail: differs ? changedWords(i.expected, i.actual) : measured ? `${i.actual}. Expected: ${i.expected}` : undefined,
@@ -305,9 +305,14 @@ export function groupFindings({
     findings.push({ priority: 'must', area: i.area, title: `No window opens: ${quote(i.element)}`, expected: i.expected, actual: i.actual, places: [placeOf(i)] });
   }
 
+  // A chosen component the page has nothing of.
+  for (const i of issues.filter((i) => i.property === 'Component')) {
+    findings.push({ priority: 'must', area: i.area, title: `Component not found on the page: ${quote(i.element)}`, detail: i.reason, places: [placeOf(i)] });
+  }
+
   // The same wrong style in many places is one decision.
   const styles = new Map<string, Issue[]>();
-  for (const i of issues.filter((i) => STYLE_AREAS.includes(i.area) && i.property !== 'Opens a window')) {
+  for (const i of issues.filter((i) => STYLE_AREAS.includes(i.area) && i.property !== 'Opens a window' && i.property !== 'Component')) {
     const key = [i.property, i.expected, i.actual].join('\n');
     styles.set(key, [...(styles.get(key) ?? []), i]);
   }

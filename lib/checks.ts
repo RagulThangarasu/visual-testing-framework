@@ -5,7 +5,8 @@ import { hex, type Rect, type Rgba, type Spec, type TextItem } from './baseline.
 import { animationKey, observed, type Approved } from './approved.ts';
 import { checkLooks, checkStates, type Verified } from './effects.ts';
 import { checkLayouts, type Anchor } from './layout.ts';
-import { judgePictures } from './pictures.ts';
+import { componentsOnly, holder } from './only.ts';
+import { ALT_EMPTY, judgeAlt, judgePictures } from './pictures.ts';
 import { findExtras, takeInventory, type Extra, type Item } from './inventory.ts';
 import { sameColor } from './looks.ts';
 import { distance, follower, key, normalise, overlap, placeable, sameFamily } from './match.ts';
@@ -56,6 +57,8 @@ export type Checks = {
   /** Every check that ran, by area and property, and every area that did not run, with why. */
   coverage: Coverage[];
   extraText: string[];
+  /** Set when only these components were checked. */
+  only?: string[];
   /** Design texts with no counterpart on the page, so nothing about them was compared. */
   unchecked: string[];
   /** On the page but not in the design. */
@@ -522,6 +525,27 @@ function withoutSections(spec: Spec, gone: PlacedSection[]): Spec {
 /** What a picture of a design really holds. */
 export const PICTURE_AREAS: Area[] = ['content', 'color', 'health', 'pixels'];
 
+/** Faults of the page itself. `shown`: the image checks already list each broken picture. */
+export function healthRows(health: Health, shown: boolean): Row[] {
+  const rows: Row[] = [];
+  const page_ = { section: 'Whole page', area: 'health' as const };
+  const fits = health.pageWidth <= health.viewportWidth + 1;
+  rows.push({
+    ...page_, element: fits ? 'Page width' : health.overflowing[0] ?? 'Page width', property: 'Sideways scrolling',
+    expected: `Fits ${health.viewportWidth}px`, actual: fits ? 'Fits' : `${health.pageWidth}px wide: ${health.overflowing.join(', ')}`, ok: fits,
+  });
+  if (!health.brokenImages.length) rows.push({ ...page_, element: 'All images', property: 'Images load', expected: 'Load', actual: 'Loaded', ok: true });
+  // With the image checks on, each broken picture is already shown there.
+  for (const src of shown ? [] : health.brokenImages) {
+    rows.push({ ...page_, element: src.split('/').pop() || src, property: 'Broken image', expected: 'Loads', actual: src, ok: false });
+  }
+  if (!health.scriptErrors.length) rows.push({ ...page_, element: 'Scripts', property: 'No script errors', expected: 'None', actual: 'None', ok: true });
+  for (const error of health.scriptErrors) {
+    rows.push({ ...page_, element: error, property: 'Script error', expected: 'None', actual: error, ok: false });
+  }
+  return rows;
+}
+
 export function runChecks(
   spec: Spec,
   page: PageSnapshot,
@@ -530,7 +554,9 @@ export function runChecks(
   scale = 1,
   level: Level = 'standard',
   chosen: Area[] = ALL_AREAS,
-  { positional = true, health, motion, approved, density = 1, figmaOnly = false, typography }: {
+  { positional = true, health, motion, approved, density = 1, figmaOnly = false, typography, only }: {
+    /** Report on these components of the design alone, by their Figma names. */
+    only?: string[];
     /** When given, the fonts of text with one of its styles are expected to be as it sets them. */
     typography?: Guide;
     positional?: boolean; health?: Health; motion?: Motion; approved?: Approved; density?: number;
@@ -538,6 +564,8 @@ export function runChecks(
     figmaOnly?: boolean;
   } = {},
 ): Checks {
+  /** The whole design, before the parts the site does not have are taken out of it. */
+  const drawn = spec;
   // A design read from a picture has its words, colours and look, but its sizes, fonts and spacing are
   // guesses. A guess is never held against the live site: only what the picture really shows is compared.
   const known = spec.approximate ? chosen.filter((a) => PICTURE_AREAS.includes(a)) : chosen;
@@ -890,6 +918,9 @@ export function runChecks(
     .filter((r) => !figmaOnly || designed.some((box) => overlap(box, r.site!) >= 0.5))
     .forEach(record);
 
+  // Neither Figma nor its design says anything about alt text, so it is judged between live pages only.
+  if (spec.live) judgeAlt(page.pictures ?? []).filter((r) => r.property !== ALT_EMPTY).forEach(record);
+
   // ---- gradients, shadows and blurs
   if (positional) {
     checkLooks({
@@ -957,21 +988,7 @@ export function runChecks(
 
   // ---- faults on the page itself
   if (health && !figmaOnly) {
-    const page_ = { section: 'Whole page', area: 'health' as const };
-    const fits = health.pageWidth <= health.viewportWidth + 1;
-    record({
-      ...page_, element: fits ? 'Page width' : health.overflowing[0] ?? 'Page width', property: 'Sideways scrolling',
-      expected: `Fits ${health.viewportWidth}px`, actual: fits ? 'Fits' : `${health.pageWidth}px wide: ${health.overflowing.join(', ')}`, ok: fits,
-    });
-    if (!health.brokenImages.length) record({ ...page_, element: 'All images', property: 'Images load', expected: 'Load', actual: 'Loaded', ok: true });
-    // With the image checks on, each broken picture is already shown there.
-    for (const src of broken ? [] : health.brokenImages) {
-      record({ ...page_, element: src.split('/').pop() || src, property: 'Broken image', expected: 'Loads', actual: src, ok: false });
-    }
-    if (!health.scriptErrors.length) record({ ...page_, element: 'Scripts', property: 'No script errors', expected: 'None', actual: 'None', ok: true });
-    for (const error of health.scriptErrors) {
-      record({ ...page_, element: error, property: 'Script error', expected: 'None', actual: error, ok: false });
-    }
+    healthRows(health, broken).forEach(record);
   }
 
   // ---- text on the page that the design does not have
@@ -1003,6 +1020,24 @@ export function runChecks(
       }
     }
   }
+  // A check of some components says nothing of the rest of the page. One the page has nothing of is said so:
+  // no compared value must never look like a match.
+  if (only) {
+    const held = holder(drawn, only);
+    rows.splice(0, rows.length, ...rows.filter((r) => r.design && held(r.design)));
+    for (const name of only) {
+      const uses = drawn.components.filter((c) => c.name === name);
+      const own = holder(drawn, [name]);
+      if (!uses.length || rows.some((r) => own(r.design!))) continue;
+      const [use] = uses;
+      const words = uses.find((c) => c.text)?.text;
+      rows.push({
+        area: areas[0], element: name, section: use.section, property: 'Component', ok: false, design: use.box, layer: { id: use.id, name: use.node },
+        expected: 'On the page', actual: 'Nothing to compare',
+        reason: words ? `Figma has this component with the text “${words.slice(0, 60)}”. Nothing of it was found on the page.` : 'Nothing on the page could be matched with this component, so none of its values were compared.',
+      });
+    }
+  }
   for (const row of rows) describeRow(row);
 
   /** Worth showing when there is a guide, or something of the design is not on the site. */
@@ -1012,6 +1047,7 @@ export function runChecks(
     return typography || found.rows.length || found.absent.length || found.fonts.length ? found : undefined;
   }
   rows.sort((a, b) => ALL_AREAS.indexOf(a.area) - ALL_AREAS.indexOf(b.area) || (a.design?.y ?? 0) - (b.design?.y ?? 0));
+  const shownSpec = only ? componentsOnly(spec, only) : spec;
   const summary = Object.fromEntries(
     ALL_AREAS.map((area) => {
       const own = rows.filter((r) => r.area === area);
@@ -1041,20 +1077,21 @@ export function runChecks(
     .map(({ ok: _, ...row }) => ({ ...row, severity: row.area === 'content' || row.area === 'image' ? 'error' : 'warning' }));
   const findings = groupFindings({
     issues,
-    extraText,
+    extraText: only ? [] : extraText,
     level,
     positions: [
-      ...(wants('spacing') ? spacing.findings : []),
-      ...(wants('alignment') ? placements.filter((p) => Math.abs(p.dx) > tolerance.position) : []),
+      ...(wants('spacing') && !only ? spacing.findings : []),
+      ...(wants('alignment') && !only ? placements.filter((p) => Math.abs(p.dx) > tolerance.position) : []),
     ],
   });
   const counts = { must: 0, should: 0, minor: 0 };
   for (const finding of findings) counts[finding.priority]++;
   return {
     typography: typographyResult(),
-    findings, counts, level, areas, positional, rows, issues: issues.slice(0, MAX_ISSUES), totalIssues: issues.length, summary, coverage, extraText, unchecked,
-    extras: figmaOnly ? undefined : findExtras({ spec, page, areas, positional, motion, extraText, verified, approved }),
-    inventory: takeInventory({ spec, page, rows, areas, positional, motion, moved, screenWidth: Math.round(stage.width / scale), chosen, findable: found }),
+    findings, counts, level, areas, positional, rows, issues: issues.slice(0, MAX_ISSUES), totalIssues: issues.length, summary, coverage, only, extraText: only ? [] : extraText,
+    unchecked: only ? unchecked.filter((text) => shownSpec.texts.some((t) => t.text.startsWith(text.replace(/…$/, '')))) : unchecked,
+    extras: figmaOnly || only ? undefined : findExtras({ spec, page, areas, positional, motion, extraText, verified, approved }),
+    inventory: takeInventory({ spec: shownSpec, page, rows, areas, positional, motion, moved, screenWidth: Math.round(stage.width / scale), chosen, findable: found }),
     motion: motion && wants('interaction')
       ? {
           touch: motion.touch,

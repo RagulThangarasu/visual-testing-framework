@@ -7,6 +7,8 @@ import { InputError } from './errors.ts';
 export const MAX_PIXELS = 50_000_000;
 /** An area narrower and lower than this, in pixels, is not listed. */
 const SPECK = 12;
+/** At most this many areas are listed, largest first. */
+export const MOST_REGIONS = 30;
 
 export type Size = { width: number; height: number };
 export type Region = Size & {
@@ -108,7 +110,7 @@ function findRegions(flags: Uint8Array, width: number, height: number): Region[]
  * Unlike a regression check, images of different sizes are still compared: any
  * part that exists in only one of them counts as a difference.
  */
-export function compareWithDesign(design: Buffer, stage: Buffer) {
+export function compareWithDesign(design: Buffer, stage: Buffer, most = MOST_REGIONS) {
   const a = PNG.sync.read(design);
   const b = PNG.sync.read(stage);
   const width = Math.max(a.width, b.width);
@@ -160,7 +162,7 @@ export function compareWithDesign(design: Buffer, stage: Buffer) {
     designSize: { width: a.width, height: a.height },
     stageSize: { width: b.width, height: b.height },
     regionCount: regions.length,
-    regions: regions.slice(0, 30),
+    regions: regions.slice(0, most),
     diffImage: PNG.sync.write(picture),
   };
 }

@@ -3,9 +3,10 @@
  * pictures, which can also be saved as a PDF or as one summary image.
  */
 import { outcome } from '../lib/typography.ts';
+import { sortAlt } from '../lib/pictures.ts';
 import type { Browser } from '@playwright/test';
 import { PNG } from 'pngjs';
-import { ALL_AREAS, AREAS, describeScope } from '../lib/areas.ts';
+import { type Area, ALL_AREAS, AREAS, describeScope } from '../lib/areas.ts';
 import { CATEGORIES } from '../lib/devices.ts';
 import type { Rect } from '../lib/baseline.ts';
 import type { Checks, Row } from '../lib/checks.ts';
@@ -14,6 +15,8 @@ import type { Motion } from '../lib/motion.ts';
 import { COUNTED, type Extra, type Item, type Status } from '../lib/inventory.ts';
 import type { Verdict } from '../lib/design.ts';
 import type { PictureComparison } from '../lib/align.ts';
+import { countIssues } from '../lib/issues.ts';
+import { marksOf, sayOverview, type Finding as SectionFinding, type Overview, type SectionResult } from '../lib/overview.ts';
 
 const VERDICTS: Record<Verdict, [symbol: string, title: string, css: string]> = {
   passed: ['✓', 'Ready to release', 'passed'],
@@ -137,6 +140,7 @@ export type SuiteItem = {
   screenshot?: Buffer;
   /** For a picture check: the share of pixels that differ. */
   difference?: number;
+  alt?: Row[];
 };
 
 /** One page comparing every device and browser. */
@@ -144,7 +148,7 @@ export function crossBrowserReport(suite: {
   kind: 'screens' | 'components' | 'pages';
   url: string;
   checkedAt: string;
-  settings: { areas: Checks['areas']; level: Checks['level'] };
+  settings: { areas: Checks['areas']; level: Checks['level']; only?: string[] };
   items: SuiteItem[];
 }): string {
   const components = suite.kind === 'components';
@@ -192,6 +196,7 @@ export function crossBrowserReport(suite: {
       <p><span class="chip ${tone}">${title}</span></p>
       <p class="where">Compared with “${escape(item.frameName)}” (${item.target.viewport.width} × ${item.target.viewport.height})${item.positional ? '' : '. No design at this width: wording, fonts, text colours and hover only'}</p>
       ${!item.checks && item.difference !== undefined ? `<p><b>${(Math.floor((1 - item.difference) * 1000) / 10).toFixed(1)}% of pixels match</b></p>` : ''}
+      ${item.alt ? `<p><b>Alt text:</b> ${escape(sayAlt(item.alt))}</p>${list('Without alt text', sortAlt(item.alt).missing.map((r) => r.element))}` : ''}
       ${item.error ? `<p>${escape(item.error)}</p>` : ''}
       ${list('Page health', health.map((f) => f.title))}
       ${list('Only in this browser', item.onlyHere)}
@@ -217,11 +222,32 @@ table{width:100%;border-collapse:collapse;margin:18px 0}th,td{padding:8px;text-a
 </style>
 <main>
 <h1>${title_}</h1>
-<p class="muted">${pages ? `${groups.length} page${groups.length > 1 ? 's' : ''}` : escape(suite.url)}<br>Checked ${escape(when)} · ${escape(describeScope(suite.settings.areas, suite.settings.level))}</p>
+<p class="muted">${pages ? `${groups.length} page${groups.length > 1 ? 's' : ''}` : escape(suite.url)}<br>Checked ${escape(when)} · ${escape(describeScope(suite.settings.areas, suite.settings.level))}${suite.settings.only ? ` · Only ${escape(suite.settings.only.join(', '))}` : ''}</p>
 <table><tr><th>${components ? 'Component' : 'Screen'}</th><th>Browser</th><th>Result</th><th>Must</th><th>Should</th><th>Minor</th></tr>${rows}</table>
 ${groups.map((g) => `<h2>${escape(g.name)}</h2>${g.items.map(card).join('')}`).join('')}
 <p class="muted">Screens and browsers are emulated with Playwright on one computer, not tested on physical devices.</p>
 </main></html>`;
+}
+
+/** The alt text of a page's images in a few words. */
+function sayAlt(rows: Row[]) {
+  const { missing, empty, present } = sortAlt(rows);
+  return rows.length ? `${missing.length} missing, ${empty.length} empty, ${present.length} with alt text` : 'no images that need it';
+}
+
+/** Every image of the site with its alt text: first those without it, each shown. */
+function altSection(rows: Row[] | undefined, stage: PNG, scale: number, counts = true) {
+  if (!rows) return '';
+  const { missing, empty, present } = sortAlt(rows);
+  const tag = (tone: string, label: string) => `<span class="${tone}" style="display:inline-block;padding:1px 9px;border-radius:99px;font-size:11.5px;font-weight:700">${label}</span>`;
+  const shown = [...missing.map((r) => [r, 'failed', 'Missing'] as const), ...empty.map((r) => [r, 'review', 'Empty'] as const)].map(([r, tone, label], i) => {
+    const crop = r.site && i < MAX_IMAGE_PICTURES ? closeUp(stage, r.site, scale) : undefined;
+    return `<tr><td>${crop ? `<img src="${crop}" alt="${escape(r.element)}">` : ''}</td><td>${tag(tone, label)}<br><b>${escape(r.element)}</b></td><td>${escape(r.actual)}<br><span class="muted">Expected: ${escape(r.expected)}</span></td></tr>`;
+  });
+  return `<section><h2>Alt text: ${sayAlt(rows)}</h2>
+    <p class="muted">What a screen reader says for each image of the site. Images hidden from screen readers and CSS backgrounds are not listed.${counts ? '' : ' Shown for information: Figma says nothing about alt text, so it does not change the result.'}</p>
+    ${shown.length ? `<table class="small pictures">${shown.join('')}</table>` : ''}
+    ${present.length ? `<table class="small"><tr><th>Image</th><th>Alt text</th></tr>${present.map((r) => `<tr><td>${escape(r.element)}</td><td>${escape(r.actual)}</td></tr>`).join('')}</table>` : ''}</section>`;
 }
 
 /** At most this many image problems are shown with their picture. */
@@ -229,7 +255,8 @@ const MAX_IMAGE_PICTURES = 40;
 
 /** Every picture that is missing, broken, blurred, distorted or the wrong size, each shown. */
 function imageSection(rows: Row[], stage: PNG, scale: number) {
-  const own = rows.filter((r) => r.area === 'image');
+  // Alt text has a section of its own.
+  const own = rows.filter((r) => r.area === 'image' && !r.property.startsWith('Alt text'));
   if (!own.length) return '';
   const bad = own.filter((r) => !r.ok);
   const lines = bad
@@ -408,6 +435,9 @@ export type ReportInput = {
   stagePng: Buffer;
   scale: number;
   evidence?: Motion;
+  /** The alt text of every image on the site, and whether missing alt text counts in the result. */
+  alt?: Row[];
+  altCounts?: boolean;
   /** The pixel match, and without the areas that differ only because content changed a block's height. */
   pixels?: { ratio: number; withoutContent: number; areas: number };
   /** Where the design came from, so that each value can be looked up in Figma. */
@@ -579,8 +609,9 @@ export function businessReport(run: ReportInput): string {
     ['Figma frame', figmaLink(fileKey, run.source?.nodeId, escape(run.design.frameName))],
     ...(run.source ? [['Figma file', `${escape(run.source.fileName)} <span class="muted">(exported ${escape(date(run.source.exportedAt))})</span>`] as [string, string]] : []),
     ...(run.screen ? [['Screen', escape(`${run.screen.device}, ${run.screen.browser}`)] as [string, string]] : []),
-    ['Checked', escape(`${when} · ${describeScope(checks.areas, checks.level)}`)],
+    ['Checked', escape(`${when} · ${describeScope(checks.areas, checks.level)}${checks.only ? ` · Only ${checks.only.join(', ')}` : ''}`)],
     ['Values compared', `${checks.rows.length}: ${matched} match, ${checks.rows.length - matched} differ`],
+    ...(run.alt ? [['Alt text', escape(sayAlt(run.alt))] as [string, string]] : []),
     ...(run.pixels?.areas
       ? [['Pixel match', escape(`${(Math.floor((1 - run.pixels!.ratio) * 1000) / 10).toFixed(1)}%, or ${(Math.floor((1 - run.pixels!.withoutContent) * 1000) / 10).toFixed(1)}% without ${run.pixels!.areas} area${run.pixels!.areas > 1 ? 's' : ''} that differ only because content changed a block’s height`)] as [string, string]]
       : []),
@@ -644,6 +675,7 @@ ${coverageSection(checks.coverage)}
 </section>
 ${numbered.length ? `<section class="sheet"><h2>Differences, close up</h2>${numbered.map(detail).join('')}</section>` : ''}
 ${minor.length ? `<section class="sheet"><h2>Minor differences (${minor.length})</h2>${minor.map(detail).join('')}</section>` : ''}
+${altSection(run.alt, stage, scale, run.altCounts)}
 ${imageSection(checks.rows, stage, scale)}
 ${beyond ? extrasSection(extras) : ''}
 ${typographySection(checks.typography)}
@@ -658,9 +690,56 @@ ${valuesSection(checks.rows)}
 </html>`;
 }
 
-/** The report of a picture checked against a site: where they look different, and nothing else. */
+/** The things a picture check can look at, as they are named on its form. */
+const PICTURE_CHECKS: Partial<Record<Area, string>> = {
+  image: 'images on the site', color: 'background colours', spacing: 'position', size: 'missing and added parts', health: 'page health', pixels: 'visual match',
+};
+
+function healthSection(rows: Row[]) {
+  const own = rows.filter((r) => r.area === 'health');
+  if (!own.length) return '';
+  return `<section><h2>Page health</h2><table>${own.map((r) => `<tr><td><span class="${r.ok ? 'good' : 'state'}">${r.ok ? '✓' : '✕'} ${escape(r.property)}</span></td><td>${escape(r.ok ? r.actual : r.element)}${r.ok || r.actual === r.element ? '' : `<br>${escape(r.actual)}`}</td></tr>`).join('')}</table></section>`;
+}
+
+const SECTION_STATUS: Record<SectionResult['status'], [title: string, css: string]> = {
+  major: ['Needs fixing', 'failed'], minor: ['Small differences', 'review'], same: ['Matches', 'passed'],
+};
+const statusTag = (status: SectionResult['status']) => `<span class="tag ${SECTION_STATUS[status][1]}">${SECTION_STATUS[status][0]}</span>`;
+
+/** A section of a page, with its findings outlined and numbered as in the list beside it. */
+function sectionPicture(label: string, image: PNG, section: SectionResult, side: 'at' | 'site') {
+  const part = section[side];
+  // A section can be far taller than wide; the first screens of it are enough to know it by.
+  const height = Math.min(part.height, image.height - part.y, Math.round(image.width * 1.1));
+  if (height < 1) return '';
+  const percent = (n: number, of: number) => `${Math.max(0, Math.min(100, (n / of) * 100)).toFixed(2)}%`;
+  const marks = marksOf(section, side).flatMap(({ box, label: number }) => {
+    if (box.y + box.height <= part.y || box.y >= part.y + height) return [];
+    const top = Math.max(part.y, box.y);
+    const bottom = Math.min(part.y + height, box.y + box.height);
+    return [`<i class="mark" style="left:${percent(box.x, image.width)};top:${percent(top - part.y, height)};width:${percent(Math.min(box.width, image.width - box.x), image.width)};height:${percent(bottom - top, height)}"><b>${number}</b></i>`];
+  });
+  return `<figure><figcaption>${label}</figcaption><div class="marked"><img src="${inline(region(image, { x: 0, y: part.y, width: image.width, height }, 720))}" alt="${label}">${marks.join('')}</div></figure>`;
+}
+
+const sectionFinding = (f: SectionFinding) =>
+  `<li>${f.major ? '<b class="state">' : '<b>'}${escape(f.title)}</b> ${escape(f.comment)}${f.places.length > 1 ? `<br><span class="muted">Also: ${f.places.slice(1, 9).map((p) => escape(p.name)).join(' · ')}${f.places.length > 9 ? ` and ${f.places.length - 9} more` : ''}</span>` : ''}</li>`;
+
+function overviewSummary(overview: Overview) {
+  const { sections, top, patterns } = overview;
+  return `<h2>At a glance</h2><p>${escape(sayOverview(overview))}</p>
+${top.length ? `<h3>Look at these first</h3><ol class="named">${top.map((t) => { const f = sections[t.section].findings[t.finding]; return `<li><b>${escape(f.title)}</b> <span class="muted">(${escape(sections[t.section].name)})</span><br>${escape(f.comment)}</li>`; }).join('')}</ol>` : ''}
+${patterns.length ? `<h3>Likely one cause</h3><ul class="named">${patterns.map((p) => `<li>${escape(p)}</li>`).join('')}</ul>` : ''}
+<h3>Sections, from top to bottom</h3><table>${sections.map((s, i) => `<tr><td>${i + 1}. ${escape(s.name)}</td><td>${statusTag(s.status)}</td><td class="muted">${escape(s.findings.map((f) => f.title).join(', ')) || 'As in your image'}</td></tr>`).join('')}</table>`;
+}
+
+const sectionDetails = ({ sections }: Overview, design: PNG, stage: PNG) =>
+  sections.some((s) => s.findings.length) ? `<h2>Section by section</h2>${sections.map((s, i) => (s.findings.length ? `<article class="part"><h3>${i + 1}. ${escape(s.name)} ${statusTag(s.status)}</h3>
+<div class="pair">${sectionPicture('Your image', design, s, 'at')}${sectionPicture('Site', stage, s, 'site')}</div><ol class="named">${s.findings.map(sectionFinding).join('')}</ol></article>` : '')).join('')}` : '';
+
+/** The report of a picture checked against a site: where they look different, and faults of the site itself. */
 export function pictureReport(run: {
-  url: string; checkedAt: string; name: string; result: PictureComparison; warnings: string[]; designPng: Buffer; stagePng: Buffer; scale: number;
+  url: string; checkedAt: string; name: string; result: PictureComparison; areas: Area[]; faults: Row[]; alt?: Row[]; warnings: string[]; designPng: Buffer; stagePng: Buffer; scale: number;
 }): string {
   const design = PNG.sync.read(run.designPng);
   const stage = PNG.sync.read(run.stagePng);
@@ -672,16 +751,13 @@ export function pictureReport(run: {
       // Close-ups take page pixels; the regions are in picture pixels.
       const box = (b: Rect) => ({ x: b.x / scale, y: b.y / scale, width: b.width / scale, height: b.height / scale });
       const figure = (label: string, src?: string) => (src ? `<figure><figcaption>${label}</figcaption><img src="${src}" alt="${label}"></figure>` : '');
-      return `<article><h3>${i + 1}. ${css(r.width)} × ${css(r.height)}px, ${css(r.y)}px from the top and ${css(r.x)}px from the left</h3>
-        <div class="pair">${figure('Your picture', closeUp(design, box(r), scale))}${figure('Site', closeUp(stage, box(r.site), scale))}</div></article>`;
+      return `<article><h3>${i + 1}. ${escape((r.issues ?? []).map((x) => x.title).join(', ') || 'Difference')}</h3>${r.issues?.length ? `<ul class="named">${r.issues.map((x) => `<li><b>${escape(x.title)}</b>${x.element ? ` in “${escape(x.element)}”` : ''}: ${escape(x.detail)}</li>`).join('')}</ul>` : ''}<p class="muted">${css(r.width)} × ${css(r.height)}px, ${css(r.y)}px from the top and ${css(r.x)}px from the left of your image</p>
+        <div class="pair">${figure('Your image', closeUp(design, box(r), scale))}${figure('Site', closeUp(stage, box(r.site), scale))}</div></article>`;
     })
     .join('');
-  const moved = result.shifts
-    .map((s) => `<li>From ${css(s.y)}px down the picture, the site sits <b>${Math.abs(css(s.by))}px ${s.by > 0 ? 'lower' : 'higher'}</b>${Math.abs(s.by) < 2 ? ' (back in place)' : ''}.</li>`)
-    .join('');
-  const bands = result.bands
-    .map((b) => `<li>A band ${css(b.height)}px tall, ${css(b.y)}px from the top, is only ${b.only === 'site' ? 'on the site' : 'in your picture'}.</li>`)
-    .join('');
+  // The movements themselves are not listed. When nothing else explains the verdict, it is said in one line.
+  const onlyMoved = !areas && result.shifts.length + result.bands.length > 0;
+  const named = countIssues(result.regions);
   const whole = (label: string, image: PNG) =>
     `<figure class="whole"><figcaption>${label}</figcaption><img src="${inline(region(image, { x: 0, y: 0, width: image.width, height: image.height }, 760))}" alt="${label}"></figure>`;
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -694,19 +770,27 @@ main{max-width:860px;margin:0 auto;padding:24px}h1{margin:0;font-size:26px}h2{ma
 .verdict{margin:16px 0;padding:14px 18px;border-radius:12px;font-size:21px;font-weight:700}
 .passed{background:#e4f5ec;color:#12693f}.review{background:#fdf0d5;color:#855200}.failed{background:#fdeaed;color:#ab1f36}
 .pair,.pages{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}.pair figure,.pages figure{flex:1;min-width:260px}
-article{padding:14px 0;border-bottom:1px solid #e2e0ef;break-inside:avoid}.whole img{max-height:900px;margin:0 auto}@media print{main{padding:0}}
+.counts{display:flex;flex-wrap:wrap;gap:8px}.counts span{padding:4px 10px;border:1px solid #d9d7ea;border-radius:99px;font-size:12.5px}.named{margin:0 0 8px;padding-left:20px}
+article{padding:14px 0;border-bottom:1px solid #e2e0ef;break-inside:avoid}.whole img{max-height:900px;margin:0 auto}table{width:100%;border-collapse:collapse}td{padding:8px;border-bottom:1px solid #e2e0ef;vertical-align:top}.pictures img{max-width:190px;max-height:130px}.state{color:#ab1f36;font-weight:700}.good{color:#12693f;font-weight:700}
+.tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:11.5px;font-weight:700;white-space:nowrap}.named li{margin-bottom:6px}.marked{position:relative}.part figcaption{margin-bottom:18px}.mark{position:absolute;border:2px solid #e60046;border-radius:3px}.mark b{position:absolute;left:-2px;bottom:100%;min-width:17px;padding:0 4px;background:#e60046;color:#fff;font:700 10px/15px system-ui,sans-serif;text-align:center}.part .pair{margin-bottom:10px}
+@media print{main{padding:0}}
 </style>
 <main>
 <div id="snapshot">
 <h1>Picture check: ${escape(run.name)}</h1>
 <p class="muted">${escape(run.url)}<br>Checked ${escape(date(run.checkedAt))}</p>
 <div class="verdict ${tone}">${symbol} ${verdict}</div>
-<p><b>${(Math.floor((1 - result.diffRatio) * 1000) / 10).toFixed(1)}% of pixels match</b>, after lining up content that had moved. Picture ${css(result.designSize.width)} × ${css(result.designSize.height)}px, site ${css(result.stageSize.width)} × ${css(result.stageSize.height)}px.</p>
-<p class="muted">This compares how the two look. It does not name fonts, colours or sizes: use a Figma check for those. Text drawn by a browser is never pixel-for-pixel the same as in Figma.</p>
+<p>Checked: ${run.areas.map((a) => PICTURE_CHECKS[a]).filter(Boolean).join(', ')}.</p>
+<p>${run.areas.includes('pixels') ? `<b>${(Math.floor((1 - result.diffRatio) * 1000) / 10).toFixed(1)}% of pixels match</b>, after lining up content that had moved. ` : ''}Your image is ${css(result.designSize.width)} × ${css(result.designSize.height)}px, the site ${css(result.stageSize.width)} × ${css(result.stageSize.height)}px.</p>
+<p class="muted">Your image is the source: the site is held to it. Each difference is measured between the image and the site. Values such as a font or a colour are those of the site; the exact expected ones are not in an image: use a Figma check for those.</p>
+${run.alt ? `<p><b>Alt text:</b> ${escape(sayAlt(run.alt))}.</p>` : ''}
+${result.overview ? overviewSummary(result.overview) : ''}
 </div>
-${moved || bands ? `<h2>Content that moved</h2><ul>${moved}${bands}</ul>` : ''}
-${areas ? `<h2>Where they differ (${result.regionCount > result.regions.length ? `largest ${result.regions.length} of ${result.regionCount}` : result.regions.length} areas)</h2>${areas}` : '<h2>No differing areas</h2>'}
-<h2>Whole page</h2><div class="pages">${whole('Your picture', design)}${whole('Site', stage)}</div>
+${altSection(run.alt, stage, scale)}
+${result.overview ? sectionDetails(result.overview, design, stage) : ''}
+${areas ? `<h2>Where they differ (${result.regionCount > result.regions.length ? `largest ${result.regions.length} of ${result.regionCount}` : result.regions.length} areas)</h2>${named.length ? `<p class="counts">${named.map(([title, n]) => `<span><b>${n}</b> ${escape(title)}</span>`).join('')}</p>` : ''}${areas}` : `<h2>No differing areas</h2>${onlyMoved ? '<p>Some content is at another height than in your image.</p>' : ''}`}
+${imageSection(run.faults, stage, scale)}${healthSection(run.faults)}
+<h2>Whole page</h2><div class="pages">${whole('Your image', design)}${whole('Site', stage)}</div>
 ${run.warnings.length ? `<h2>Notes</h2><ul>${run.warnings.map((w) => `<li>${escape(w)}</li>`).join('')}</ul>` : ''}
 </main></html>`;
 }

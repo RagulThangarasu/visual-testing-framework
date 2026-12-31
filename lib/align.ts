@@ -2,16 +2,55 @@
  * A picture checked against a site. Content that sits a few pixels lower would
  * make everything under it look different, so the rows of the two are lined up
  * first, and the movement is reported on its own. Only where the pictures differ
- * is said: no colour, font or size is ever read out of a picture.
+ * is said, and what the issue is (issues.ts): no colour, font or size is ever read out of a picture.
  */
 import { PNG } from 'pngjs';
-import type { Level } from './areas.ts';
-import { compareWithDesign, type Region, type Verdict } from './design.ts';
+import { REVIEW_MAX_DIFF_RATIO } from '../targets.ts';
+import type { Rect } from './baseline.ts';
+import type { Area, Level } from './areas.ts';
+import type { PageSnapshot } from './inspect.ts';
+import { explainAreas } from './issues.ts';
+import { overviewOf } from './overview.ts';
+import { compareWithDesign, MOST_REGIONS, type Region, type Verdict } from './design.ts';
 
 /** From this height of the picture down, the site sits `by` pixels lower (or higher, when negative). */
 export type Shift = { y: number; by: number };
 /** A band of content that only one of the two has. `y` is in that one's own pixels. */
 export type Band = { y: number; height: number; only: 'picture' | 'site' };
+
+/** What an area of difference is: something one side lacks, a background in another colour, or simply not the same. */
+export type Kind = 'missing' | 'extra' | 'colour' | 'different' | 'spacing';
+/** The check each kind belongs to. Content that sits higher or lower belongs to spacing. */
+const KIND_AREA: Record<Kind, Area> = { missing: 'size', extra: 'size', colour: 'color', different: 'pixels', spacing: 'spacing' };
+/** What a picture can answer about how a site looks. */
+export const LOOK_AREAS: Area[] = ['color', 'spacing', 'size', 'pixels'];
+
+/**
+ * Whether nothing is drawn in an area: a flat colour or a smooth gradient, with no
+ * edges of text, icons or photos. The rim is left out, as it touches what is next to it.
+ */
+function isPlain(image: PNG, box: { x: number; y: number; width: number; height: number }): boolean {
+  const rim = Math.min(box.width, box.height) >= 12 ? 3 : 0;
+  const right = Math.min(image.width, box.x + box.width - rim) - 2;
+  const bottom = Math.min(image.height, box.y + box.height - rim) - 2;
+  let total = 0;
+  let edges = 0;
+  for (let y = Math.max(0, box.y + rim); y < bottom; y++) {
+    for (let x = Math.max(0, box.x + rim); x < right; x++, total++) {
+      const at = (y * image.width + x) * 4;
+      const beside = at + 8;
+      const below = at + image.width * 8;
+      for (let c = 0; c < 3; c++) {
+        const here = image.data[at + c];
+        if (Math.abs(here - image.data[beside + c]) > 20 || Math.abs(here - image.data[below + c]) > 20) {
+          edges++;
+          break;
+        }
+      }
+    }
+  }
+  return edges <= total * 0.005;
+}
 
 const BUCKETS = 32;
 /**
@@ -130,7 +169,7 @@ function bandsOf(only: Band['only'], length: number, missing: (y: number) => boo
   return found;
 }
 
-export function comparePicture(picture: Buffer, site: Buffer, level: Level = 'standard') {
+export function comparePicture(picture: Buffer, site: Buffer, level: Level = 'standard', areas: Area[] = LOOK_AREAS, about?: { page?: PageSnapshot; scale: number }) {
   const notice = NOTICE[level];
   const a = PNG.sync.read(picture);
   const b = PNG.sync.read(site);
@@ -169,8 +208,53 @@ export function comparePicture(picture: Buffer, site: Buffer, level: Level = 'st
     ...bandsOf('site', b.height, (y) => !used[y] && !stretched[y]),
   ];
 
-  const { diffImage, verdict, regions, ...compared } = compareWithDesign(picture, PNG.sync.write(redrawn));
-  const moved: Verdict = verdict === 'passed' && (shifts.length || bands.length) ? 'review' : verdict;
+  const { diffImage, verdict, regions, regionCount: _all, ...compared } = compareWithDesign(picture, PNG.sync.write(redrawn), Infinity);
+  const wants = (area: Area) => areas.includes(area);
+  const named = regions
+    .map((r) => {
+      const inPicture = !isPlain(a, r);
+      const onSite = !isPlain(redrawn, r);
+      const kind: Kind = inPicture && onSite ? 'different' : inPicture ? 'missing' : onSite ? 'extra' : 'colour';
+      return { ...r, kind };
+    })
+    .filter((r) => wants(KIND_AREA[r.kind]));
+  if (!wants('spacing')) shifts.length = 0;
+  if (!wants('size')) bands.length = 0;
+  const listedRegions = named.slice(0, MOST_REGIONS);
+  // How much higher or lower the picture has what stands in these rows of the site: the middle of what each row says.
+  const back = new Int32Array(b.height).fill(-1);
+  match.forEach((j, i) => { if (j >= 0) back[j] = i; });
+  const movedBy = (top: number, bottom: number) => {
+    const offsets: number[] = [];
+    for (let j = Math.max(0, Math.floor(top)); j < Math.min(b.height, bottom); j++) if (back[j] >= 0 && !left.plain[back[j]]) offsets.push(back[j] - j);
+    if (offsets.length) return offsets.sort((p, q) => p - q)[offsets.length >> 1];
+    // Rows only the site has say nothing themselves; what they stand under does.
+    for (let j = Math.min(b.height - 1, Math.max(0, Math.floor(top))); j >= 0; j--) if (back[j] >= 0) return back[j] - j;
+    return 0;
+  };
+  const explained = about && explainAreas(named, { picture: a, site: b, level, ...about, movedBy });
+  const inImage = (box: { x: number; y: number; width: number; height: number }) => {
+    const scale = about!.scale;
+    const x = Math.max(0, Math.round(box.x * scale));
+    const y = Math.max(0, Math.round(box.y * scale));
+    return { x, y, width: Math.round(box.width * scale), height: Math.round(box.height * scale) };
+  };
+  const moves = wants('spacing') && explained ? explained.moved.map(({ at, box, issues }) => ({ ...inImage(at), pixels: 0, kind: 'spacing' as Kind, issues, site: inImage(box) })) : [];
+  const siteOf = (r: Rect) => ({ x: r.x, y: nearest[Math.min(a.height - 1, r.y)] ?? r.y, width: r.width, height: r.height });
+  const overview = explained && overviewOf({
+    blocks: about?.page?.blocks ?? [], looked: explained.looked, areas, scale: about!.scale,
+    regions: named.map((r, i) => ({ x: r.x, y: r.y, width: r.width, height: r.height, kind: r.kind, site: siteOf(r), issues: explained.named[i] })),
+    picture: { width: a.width, height: a.height }, site: { width: b.width, height: b.height },
+    toPicture: (y) => Math.min(a.height, Math.max(0, y + movedBy(y, y + 1))),
+  });
+  const listed = named.length + moves.length + shifts.length + bands.length > 0;
+  const share = named.reduce((sum, r) => sum + r.pixels, 0) / (a.width * a.height);
+  const judged: Verdict = LOOK_AREAS.every(wants)
+    ? verdict === 'passed' && (moves.length || shifts.length || bands.length) ? 'review' : verdict
+    // Only what was asked for counts.
+    : !listed ? 'passed' : share > REVIEW_MAX_DIFF_RATIO ? 'failed' : 'review';
+  // A small part that is gone or replaced can be few pixels, and still matters.
+  const moved: Verdict = judged === 'passed' && overview?.sections.some((s) => s.status === 'major') ? 'review' : judged;
   return {
     ...compared,
     verdict: moved,
@@ -180,10 +264,10 @@ export function comparePicture(picture: Buffer, site: Buffer, level: Level = 'st
     shifts,
     bands,
     /** Each area where the picture has it, and where that is on the site's own screenshot. */
-    regions: regions.map((r) => {
-      const top = nearest[Math.min(a.height - 1, r.y)] ?? r.y;
-      return { ...r, site: { x: r.x, y: top, width: r.width, height: r.height } as Omit<Region, 'pixels'> };
-    }),
+    regionCount: named.length + moves.length,
+    regions: [...listedRegions.map((r, i) => ({ ...r, issues: explained?.named[i], site: siteOf(r) as Omit<Region, 'pixels'> })), ...moves.slice(0, MOST_REGIONS)],
+    /** The page section by section, when the page itself could be read. */
+    overview,
     diffImage,
   };
 }

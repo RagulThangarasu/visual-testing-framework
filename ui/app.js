@@ -138,10 +138,10 @@ const LEVELS = [
 ];
 
 /** For example "Design only · Standard". */
-function scopeText({ areas, level }) {
+function scopeText({ areas, level, only }) {
   const preset = PRESETS.find(([, , list]) => sameAreas(list, areas));
   const what = preset ? preset[1] : areas.map((id) => AREA_NAMES[id]).filter(Boolean).join(', ');
-  return `${what} · ${LEVELS.find(([id]) => id === level)[1]}`;
+  return `${what} · ${LEVELS.find(([id]) => id === level)[1]}${only ? ` · Only ${only.join(', ')}` : ''}`;
 }
 
 const state = {
@@ -167,6 +167,7 @@ const state = {
   areas: savedAreas(),
   hidePopups: recall('popups', 'hide') === 'hide',
   hide: recall('hide', ''),
+  pictureMode: recall('picture-mode', 'image') === 'versus' ? 'versus' : 'image',
   priority: 'all',
   deviceMode: recall('devices', 'designs') === 'chosen' ? 'chosen' : 'designs',
   targets: savedTargets(),
@@ -972,8 +973,9 @@ function libraryDesigns() {
 
 // ---------------------------------------------------------------- side menu and panels
 
-const MENU = [['pages', 'Pages'], ['components', 'Components'], ['picture', 'Picture check'], ['results', 'Results']];
-const SETUP = [['figma', 'Figma connection'], ['typography', 'Typography guide'], ['devices', 'Devices'], ['github', 'GitHub pull requests'], ['settings', 'Check settings'], ['storage', 'Stored data']];
+// Components is left out on purpose; its screen still opens at #components.
+const MENU = [['pages', 'Pages'], ['github', 'GitHub pull requests'], ['picture', 'Picture check'], ['results', 'Results']];
+const SETUP = [['figma', 'Figma connection'], ['typography', 'Typography guide'], ['devices', 'Devices'], ['settings', 'Check settings'], ['storage', 'Stored data']];
 
 function menu() {
   const here = ['result', 'suite'].includes(state.screen) ? 'results' : state.screen;
@@ -992,6 +994,8 @@ const openImport = () => set({ dialog: 'import', imported: false, link: '', erro
 function closeDialog() {
   if (state.dialog === 'component') return set({ dialog: undefined, componentOpen: undefined });
   state.inFigma = undefined; // designs may have changed
+  // A design imported during the pull request flow is the one to compare with.
+  if (state.screen === 'github' && state.pull) loadDesigns(state.imported ? state.export?.id : undefined);
   set({ dialog: undefined, imported: false, error: '', shotNote: '' });
   if (state.screen === 'components') loadExports();
 }
@@ -1815,7 +1819,7 @@ const STATE_NAMES = [['', 'Default'], ['hover', 'Hover'], ['focus', 'Focus'], ['
 function row(frame) {
   const words = frame.name.split('/').map(plain);
   const state_ = words.length > 1 ? ({ hover: 'hover', focus: 'focus', pressed: 'pressed', active: 'pressed' })[words.at(-1)] : undefined;
-  state.rows[frame.id] ??= { include: true, storyId: '', state: state_ ?? '', address: '', selector: '' };
+  state.rows[frame.id] ??= { include: !inPull() || !state.only?.length || state.only.includes(frame.name), storyId: '', state: state_ ?? '', address: inPull() ? state.url : '', selector: '' };
   return state.rows[frame.id];
 }
 const designedFrames = () => state.export.frames.filter((f) => f.design && !f.picture);
@@ -1838,6 +1842,9 @@ function findStories(event) {
   });
 }
 
+/** The same check on both screens; on the pull request's it also belongs to that pull request. */
+const runComponents = (route, what) => (inPull() ? checkPull(what) : api(route, { method: 'POST', json: what }));
+
 async function testComponents() {
   if (state.busy) return;
   const mine = state;
@@ -1849,16 +1856,13 @@ async function testComponents() {
   });
   set({ busy: true, error: '' });
   try {
-    const { suiteId } = await api('/api/components/run', {
-      method: 'POST',
-      json: {
-        exportId: state.export.id,
-        storybook: state.source === 'pages' ? undefined : state.stories.storybook,
-        items,
-        browsers: state.browsers,
-        level: state.level,
-        showBrowser: state.showBrowser,
-      },
+    const { suiteId } = await runComponents('/api/components/run', {
+      exportId: state.export.id,
+      storybook: state.source === 'pages' ? undefined : state.stories.storybook,
+      items,
+      browsers: state.browsers,
+      level: state.level,
+      showBrowser: state.showBrowser,
     });
     if (mine !== state) return;
     showSuite(suiteId);
@@ -2073,6 +2077,18 @@ function viewportChooser(plan) {
   );
 }
 
+/** The addresses the pull request gives, one press from the field. */
+function previewChooser() {
+  const { previews } = state.pull;
+  // Nothing to choose between when the only address is already in the field.
+  if (!previews.length || (previews.length === 1 && previews[0].url === state.url)) return null;
+  return h('div', { class: 'addresses', role: 'group', 'aria-label': 'Addresses from the pull request' },
+    h('b', { class: 'small' }, 'Found in the pull request'),
+    previews.map(({ url, from, other }) =>
+      h('button', { type: 'button', class: 'address', 'aria-pressed': String(url === state.url), onclick: () => set({ url, error: '' }) },
+        h('span', {}, url), h('span', { class: other ? 'tag should' : 'tag minor' }, other && !from.startsWith('another') ? `another version, from ${from}` : other ? from : `from ${from}`))));
+}
+
 /** Checks the components where they are used: on the real page, with no Storybook needed. */
 function sitePageForm() {
   const plan = viewportPlan();
@@ -2081,14 +2097,16 @@ function sitePageForm() {
     h(
       'form',
       { class: 'stack', novalidate: true, onsubmit: checkComponentsOnPage },
+      inPull() && onlyChooser(),
       viewportChooser(plan),
       h(
         'label',
         { class: 'field' },
         'Page address',
-        h('input', { type: 'url', value: state.url, placeholder: 'https://staging.example.com/page', oninput: (e) => (state.url = e.target.value) }),
-        h('small', {}, 'Each viewport opens this page and compares it with that viewport’s own Figma data.'),
+        h('input', { type: 'url', value: state.url, placeholder: inPull() ? 'https://preview.example.com/page or http://localhost:3000/page' : 'https://staging.example.com/page', oninput: (e) => (state.url = e.target.value) }),
+        h('small', {}, inPull() && 'Where the pull request is running. ', 'Each viewport opens this page and compares it with that viewport’s own Figma data.'),
       ),
+      inPull() && previewChooser(),
       h(
         'p',
         { class: 'summary' },
@@ -2105,6 +2123,7 @@ function sitePageForm() {
           { type: 'submit', class: 'btn primary', disabled: state.busy || !chosenViewports.length },
           state.busy ? 'Starting…' : chosenViewports.length ? `Check components on ${plural(chosenViewports.length, 'viewport')}` : 'Check components',
         ),
+        inPull() && state.pull.shared && h('button', { type: 'button', class: 'btn', disabled: state.busy, title: 'Every page with a design and a saved address, at the address above', onclick: checkSavedPages }, 'Check every saved page'),
       ),
     ),
   ];
@@ -2176,6 +2195,29 @@ function isolatedForm() {
 
 const componentForm = () => [figmaComponents(), sourceChooser(), state.source === 'site' ? sitePageForm() : isolatedForm()];
 
+/** Which components of the design are checked: those of the pull request, and any the person adds. */
+function onlyChooser() {
+  const { names = [], matches = {} } = currentDesign() ?? {};
+  const only = state.only ?? [];
+  const choose = (next) => set({ only: names.filter((name) => next.includes(name)), error: '' });
+  const absent = Object.keys(matches).filter((name) => !matches[name].length);
+  const listed = names.filter((name) => only.includes(name) || Object.values(matches).some((found) => found.includes(name)));
+  const rest = names.filter((name) => !listed.includes(name));
+  return h(
+    'fieldset',
+    { class: 'scope' },
+    h('legend', {}, 'Components to validate'),
+    listed.length > 0 &&
+      h('div', { class: 'browser-ticks' }, listed.map((name) =>
+        h('label', { class: 'pill' }, h('input', { type: 'checkbox', 'aria-label': `Validate ${name}`, checked: only.includes(name), onchange: (e) => choose(e.target.checked ? [...only, name] : only.filter((n) => n !== name)) }), name))),
+    absent.length > 0 && h('p', { class: 'muted small' }, `No component of this name in the design: ${absent.join(', ')}. Choose the one that matches below, or import its design in step 3.`),
+    rest.length > 0 &&
+      h('label', { class: 'field' }, 'Add a component from the design',
+        h('select', { onchange: (e) => e.target.value && choose([...only, e.target.value]) }, h('option', { value: '' }, 'Choose…'), rest.map((name) => h('option', { value: name }, name)))),
+    h('p', { class: 'small', role: 'status' }, only.length ? `Only ${only.join(', ')} ${only.length === 1 ? 'is' : 'are'} compared. The rest of the page is left out.` : 'None is chosen, so every component on the page is compared.'),
+  );
+}
+
 async function checkComponentsOnPage(event) {
   event.preventDefault();
   if (state.busy) return;
@@ -2183,18 +2225,17 @@ async function checkComponentsOnPage(event) {
   if (!viewports.length) return;
   set({ busy: true, error: '' });
   try {
-    const { suiteId } = await api('/api/pages/validate', {
-      method: 'POST',
-      json: {
-        pages: [{ exportId: state.export.id, page: currentPage().key, url: state.url }],
-        components: true,
-        viewports,
-        // The shared settings, narrowed to what belongs to components.
-        ...checkSettings(),
-        areas: COMPONENT_PAGE_AREAS,
-      },
+    const { suiteId } = await runComponents('/api/pages/validate', {
+      pages: [{ exportId: state.export.id, page: currentPage().key, url: state.url }],
+      components: true,
+      viewports,
+      // The shared settings, narrowed to what belongs to components.
+      ...checkSettings(),
+      areas: COMPONENT_PAGE_AREAS,
+      ...(inPull() && state.only?.length ? { only: state.only } : {}),
     });
-    showSuite(suiteId, true);
+    // A pull request is decided on the summary, so that is what opens.
+    showSuite(suiteId, !inPull());
   } catch (error) {
     set({ busy: false, error: error.message });
   }
@@ -2446,11 +2487,10 @@ function componentsView() {
 
 // ---------------------------------------------------------------- picture check
 
-/** PNGs and a site address, compared by how they look. */
 /** What can be compared between two live pages. */
 const VERSUS_CHECKS = [
   ['content', 'Wording', 'Every text on Prod is on Stage, with the same words'],
-  ['image', 'Images', 'Present, the same picture, sharp and in shape'],
+  ['image', 'Images', 'Present, the same picture, sharp, in shape, with alt text'],
   ['typography', 'Fonts', 'Family, size, weight, line height, letter spacing'],
   ['color', 'Colours', 'Text colours'],
   ['spacing', 'Spacing', 'Distances between texts'],
@@ -2484,12 +2524,171 @@ async function checkVersus(event) {
   }
 }
 
-function pictureView() {
+/** An image as the source: the site is held to how it looks. */
+const MAX_SHOTS = 6;
+
+/** Any image the browser can show becomes a PNG, which is what is compared. */
+async function asPng(file) {
+  if (file.type === 'image/png') return file;
+  const bitmap = await createImageBitmap(file);
+  const canvas = document.createElement('canvas');
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  canvas.getContext('2d').drawImage(bitmap, 0, 0);
+  const blob = await new Promise((done) => canvas.toBlob(done, 'image/png'));
+  if (!blob) throw new Error('not converted');
+  return new File([blob], file.name, { type: 'image/png' });
+}
+
+/** The screen an image was made for: its width, unless it was saved at two or three times its size. */
+function screenOf(name, width) {
+  const times = Number(name.match(/@([1-4](?:\.\d+)?)x/i)?.[1]) || (width > 2200 ? 2 : 1);
+  return String(Math.round(width / times));
+}
+
+async function takeShots(files) {
+  const shots = [...(state.shots ?? [])];
+  for (const given of files) {
+    if (!given.type.startsWith('image/')) return set({ error: `${given.name}: choose an image (PNG, JPG or WebP)` });
+    let shot;
+    try {
+      const file = await asPng(given);
+      const { width, height } = await createImageBitmap(file);
+      shot = { file, name: given.name, width, height, screen: screenOf(given.name, width) };
+    } catch {
+      return set({ error: `${given.name}: the image is damaged or not one this browser can open` });
+    }
+    if (shot.file.size > 40_000_000) return set({ error: `${given.name}: each image must be smaller than 40 MB` });
+    const same = shots.findIndex((s) => s.name === given.name);
+    if (same >= 0) shots[same] = shot;
+    else shots.push(shot);
+  }
+  if (shots.length > MAX_SHOTS) return set({ error: `Choose at most ${MAX_SHOTS} images at a time` });
+  // The site address may have been typed meanwhile, so only the images change.
+  set({ shots, error: '' });
+}
+
+const base64 = (file) =>
+  new Promise((done, fail) => {
+    const reader = new FileReader();
+    reader.onload = () => done(String(reader.result).split(',')[1]);
+    reader.onerror = () => fail(new Error(`${file.name} could not be read`));
+    reader.readAsDataURL(file);
+  });
+
+/** What an image can answer by itself. */
+const IMAGE_CHECKS = [
+  ['image', 'Images on the site', 'They load, are sharp and in shape, and have alt text'],
+  ['color', 'Background colours', 'Backgrounds and plain areas look like the image'],
+  ['spacing', 'Position', 'Nothing sits higher or lower than in the image'],
+  ['size', 'Missing and added parts', 'What is in the image is on the site, and nothing more'],
+  ['health', 'Page health', 'Broken images, script errors, sideways scrolling'],
+  ['pixels', 'Visual match', 'Text, icons and photos look the same as in the image'],
+];
+const imageAreas = () => {
+  const saved = recall('image-areas', '').split(',').filter(Boolean);
+  return IMAGE_CHECKS.map(([id]) => id).filter((id) => !saved.length || saved.includes(id));
+};
+
+/** Which chosen screens an image can be laid over: only those of its own width. */
+function shotScreens() {
+  const chosen = chosenTargets();
+  if (!chosen.length) return h('p', { class: 'muted small' }, 'None chosen: each image is checked at its own width, desktop in Chrome, tablet and mobile in Safari.');
+  const widths = (state.shots ?? []).map((s) => Number(s.screen));
+  const missed = widths.length ? chosen.filter((t) => !widths.some((w) => Math.abs(t.viewport.width - w) <= devices.sameWidth)) : [];
+  return missed.length > 0 && h('p', { class: 'warning' }, `Not checked, as no image is as wide as the screen: ${missed.map((t) => `${t.device} · ${t.browser}`).join(', ')}. Add an image of that width.`);
+}
+
+async function checkShots(event) {
+  event.preventDefault();
+  const url = (state.shotUrl ?? '').trim();
+  if (!state.shots?.length) return set({ error: 'Upload an image first' });
+  if (!url) return set({ error: 'Type the Prod URL' });
+  if (!state.imageAreas.length) return set({ error: 'Choose at least one thing to check' });
+  // Together they must fit in one request.
+  if (state.shots.reduce((sum, s) => sum + s.file.size, 0) > 120_000_000) return set({ error: 'The images are larger than 120 MB together. Check fewer at a time' });
+  set({ busy: true, error: '' });
+  try {
+    const pictures = await Promise.all(state.shots.map(async (s) => ({ name: s.name, width: Number(s.screen), data: await base64(s.file) })));
+    const { level, hidePopups, showBrowser, hide } = checkSettings();
+    const chosen = chosenTargets();
+    const targets = chosen.length ? chosen.map((t) => ({ id: t.id, custom: t.custom && { ...t.custom, browser: t.browser } })) : undefined;
+    const { suiteId } = await api('/api/picture/check', { method: 'POST', json: { url, pictures, targets, areas: state.imageAreas, level, hidePopups, showBrowser, hide } });
+    showSuite(suiteId, true);
+  } catch (error) {
+    set({ busy: false, error: error.message });
+  }
+}
+
+function imageForm() {
+  state.imageAreas ??= imageAreas();
+  const shots = state.shots ?? [];
+  return h(
+    'form',
+    { class: 'card pad stack versus', 'aria-label': 'Compare image vs site', novalidate: true, onsubmit: checkShots },
+    heading('Compare image vs site'),
+    dropZone(
+      'Source images', 'image/*',
+      shots.length ? 'Add another image' : 'Drop your image here, or click to choose',
+      'PNG, JPG or WebP of how the page should look. The image is the source: the site is checked against it. Add one for each screen width.',
+      takeShots, true,
+    ),
+    shots.map((shot, index) =>
+      h(
+        'div',
+        { class: 'shot-row' },
+        h('div', {}, h('strong', {}, shot.name), h('p', { class: 'muted small' }, `${shot.width} × ${shot.height}px`)),
+        h('label', { class: 'field' }, 'Screen width (px)', h('input', {
+          type: 'number', min: 240, max: 4000, value: shot.screen, 'aria-label': `Screen width for ${shot.name}`,
+          oninput: (e) => (shot.screen = e.target.value),
+        })),
+        h('button', { type: 'button', class: 'btn', 'aria-label': `Remove ${shot.name}`, onclick: () => set({ shots: shots.filter((_, i) => i !== index), error: '' }) }, 'Remove'),
+      ),
+    ),
+    shots.length > 0 && h('p', { class: 'muted small' }, 'The site is opened at this width. For an image saved at 2x, type half of its width.'),
+    h('label', { class: 'field' }, 'Prod URL (the page to compare with the image)', h('input', { type: 'text', required: true, value: state.shotUrl ?? '', placeholder: 'https://www.example.com/page', oninput: (e) => (state.shotUrl = e.target.value) })),
+    h('h3', {}, 'What to check'),
+    h('div', { class: 'areas-grid' },
+      IMAGE_CHECKS.map(([id, name, help]) =>
+        tickBox(name, help, state.imageAreas.includes(id), (e) => {
+          const areas = IMAGE_CHECKS.map(([a]) => a).filter((a) => (a === id ? e.target.checked : state.imageAreas.includes(a)));
+          remember('image-areas', areas.join(','));
+          set({ imageAreas: areas, error: '' });
+        })),
+    ),
+    h('h3', {}, 'Devices and browsers'),
+    shotScreens(),
+    deviceChooser(),
+    h('h3', {}, 'Options'),
+    compareOptions(),
+    alert(state.error),
+    h('button', { type: 'submit', class: 'btn primary', disabled: state.busy }, state.busy ? 'Starting…' : 'Compare with image'),
+  );
+}
+
+const tickBox = (label, help, checked, onchange) =>
+  h('label', { class: 'level' }, h('input', { type: 'checkbox', checked, onchange }), h('span', {}, h('strong', {}, label), help && h('span', { class: 'muted small' }, help)));
+
+/** How the pages are opened and judged, for both kinds of comparison. */
+function compareOptions() {
+  return [
+    tickBox('Strict', 'List smaller differences in position and size', state.level === 'strict', (e) => {
+      remember('level', e.target.checked ? 'strict' : 'standard');
+      set({ level: e.target.checked ? 'strict' : 'standard' });
+    }),
+    tickBox('Hide cookie banners and pop-ups', '', state.hidePopups, (e) => {
+      remember('popups', e.target.checked ? 'hide' : 'keep');
+      set({ hidePopups: e.target.checked });
+    }),
+    h('label', { class: 'field' }, 'Also hide areas that always change (optional)', h('textarea', { rows: 2, value: state.hide, placeholder: '.carousel\n#ad', oninput: (e) => (remember('hide', e.target.value), (state.hide = e.target.value)) })),
+    windowsSwitch(),
+  ];
+}
+
+function versusForm() {
   state.versusAreas ??= versusAreas();
   const address = (label, key, placeholder) =>
     h('label', { class: 'field' }, label, h('input', { type: 'text', required: true, value: state[key] ?? '', placeholder, oninput: (e) => (state[key] = e.target.value) }));
-  const tick = (label, help, checked, onchange) =>
-    h('label', { class: 'level' }, h('input', { type: 'checkbox', checked, onchange }), h('span', {}, h('strong', {}, label), help && h('span', { class: 'muted small' }, help)));
   return [
     h(
       'form',
@@ -2499,7 +2698,7 @@ function pictureView() {
       address('Prod URL (the page that is correct)', 'prodUrl', 'https://www.example.com/about'),
       h('h3', {}, 'What to check'),
       h('div', { class: 'areas-grid' }, VERSUS_CHECKS.map(([id, name, help]) =>
-        tick(name, help, state.versusAreas.includes(id), (e) => {
+        tickBox(name, help, state.versusAreas.includes(id), (e) => {
           const areas = VERSUS_CHECKS.map(([a]) => a).filter((a) => (a === id ? e.target.checked : state.versusAreas.includes(a)));
           remember('versus-areas', areas.join(','));
           set({ versusAreas: areas, error: '' });
@@ -2507,36 +2706,75 @@ function pictureView() {
       h('h3', {}, 'Devices and browsers'),
       deviceChooser(),
       h('h3', {}, 'Options'),
-      tick('Strict', 'List smaller differences in position and size', state.level === 'strict', (e) => {
-        remember('level', e.target.checked ? 'strict' : 'standard');
-        set({ level: e.target.checked ? 'strict' : 'standard' });
-      }),
-      tick('Hide cookie banners and pop-ups', '', state.hidePopups, (e) => {
-        remember('popups', e.target.checked ? 'hide' : 'keep');
-        set({ hidePopups: e.target.checked });
-      }),
-      h('label', { class: 'field' }, 'Also hide areas that always change (optional)', h('textarea', { rows: 2, value: state.hide, placeholder: '.carousel\n#ad', oninput: (e) => (remember('hide', e.target.value), (state.hide = e.target.value)) })),
-      windowsSwitch(),
+      compareOptions(),
       alert(state.error),
       h('button', { type: 'submit', class: 'btn primary', disabled: state.busy }, state.busy ? 'Starting…' : 'Compare'),
     ),
   ];
 }
 
-/** What is said besides the marked areas: what moved, and what only one side has. */
-function movedCard({ shifts, bands }, scale, designName) {
-  const css = (n) => Math.round(n / scale);
-  if (!shifts?.length && !bands?.length) return;
+/** What the site is compared with: an uploaded image, or another live page. */
+function pictureView() {
+  const mode = state.pictureMode;
+  const choice = (id, label) =>
+    h('button', { type: 'button', 'aria-pressed': String(mode === id), onclick: () => (remember('picture-mode', id), set({ pictureMode: id, error: '' })) }, label);
+  return [
+    h('div', { class: 'views compare-with', role: 'group', 'aria-label': 'Compare with' }, choice('image', 'Image vs site'), choice('versus', 'Stage vs Prod')),
+    mode === 'versus' ? versusForm() : imageForm(),
+  ];
+}
+
+/** What is wrong in an area of an image check, in the standard messages. */
+const areaIssues = (r, most = 9) =>
+  (r.issues ?? []).slice(0, most).map((x) =>
+    h('span', { class: 'item' }, h('strong', {}, x.title), h('span', { class: 'muted small' }, `${x.element ? `“${x.element}”: ` : ''}${x.detail}`)));
+
+/** How often each issue was found. */
+function issueCounts(regions) {
+  const counts = new Map();
+  for (const r of regions) for (const { title } of r.issues ?? []) counts.set(title, (counts.get(title) ?? 0) + 1);
+  return counts.size > 0 && h('p', { class: 'issue-counts', 'aria-label': 'Issues found' }, [...counts].sort((a, b) => b[1] - a[1]).map(([title, n]) => h('span', { class: 'tag minor' }, `${title}: ${n}`)));
+}
+
+const SECTION_STATUS = { major: ['must', 'Needs fixing'], minor: ['should', 'Small differences'], same: ['match', 'Matches'] };
+
+/** The page section by section: what to look at first, and what is wrong in each part. */
+function overviewCard({ sections, top, patterns }, showPlace, pairOf) {
+  const tag = (status) => h('span', { class: `tag ${SECTION_STATUS[status][0]}` }, SECTION_STATUS[status][1]);
+  const count = (status) => sections.filter((s) => s.status === status).length;
+  const place = (p, title) => ({ label: title, at: p.at, site: p.site });
+  const item = (f, about) =>
+    h('button', { type: 'button', class: 'finding', onclick: () => showPlace(place(f.places[0], f.title)) },
+      h('span', {}, h('strong', {}, f.title), about && h('span', { class: 'muted small' }, ` · ${about}`)),
+      h('span', { class: 'small' }, f.comment));
+  return h(
+    'section',
+    { class: 'card pad stack overview', 'aria-label': 'At a glance' },
+    h('div', {}, h('h3', {}, 'At a glance'), h('p', { class: 'muted small' }, 'The page from top to bottom, held to your image. Click a comment to see it on both pictures.')),
+    h('p', { class: 'overview-counts' }, ['major', 'minor', 'same'].map((s) => count(s) > 0 && h('span', { class: `tag ${SECTION_STATUS[s][0]}` }, `${plural(count(s), 'section')} ${{ major: 'to fix', minor: 'with small differences', same: 'as in your image' }[s]}`))),
+    top.length > 0 && [h('h4', {}, 'Look at these first'), h('ol', { class: 'findings' }, top.map((t) => h('li', {}, item(sections[t.section].findings[t.finding], sections[t.section].name))))],
+    patterns.length > 0 && [h('h4', {}, 'Likely one cause'), h('ul', { class: 'patterns' }, patterns.map((p) => h('li', {}, p)))],
+    h('h4', {}, 'Section by section'),
+    h('div', { class: 'parts' }, sections.map((s, i) =>
+      h('details', { class: 'part' },
+        h('summary', {}, h('strong', {}, `${i + 1}. ${s.name}`), tag(s.status), h('span', { class: 'muted small' }, s.findings.map((f) => f.title).join(', ') || 'As in your image')),
+        s.findings.length > 0 && pairOf(s),
+        h('ol', { class: 'findings' }, s.findings.map((f) =>
+          h('li', {}, item(f),
+            f.places.length > 1 && h('div', { class: 'places' }, h('span', { class: 'muted small' }, 'Also here:'),
+              f.places.slice(1, 13).map((p) => h('button', { type: 'button', class: 'chip', title: p.detail, onclick: () => showPlace(place(p, f.title)) }, p.name))))))))),
+  );
+}
+
+/** Broken images, script errors and sideways scrolling, found while checking a site against an image. */
+function healthCard(rows) {
+  if (!rows.length) return;
+  const bad = rows.filter((r) => !r.ok);
   return h(
     'details',
-    { class: 'help', open: shifts.length + bands.length <= 6 },
-    h('summary', {}, `Content that moved (${shifts.length + bands.length})`),
-    h(
-      'ul',
-      {},
-      shifts.map((s) => h('li', {}, `From ${css(s.y)}px down ${designName}, the site sits ${Math.abs(css(s.by))}px ${s.by > 0 ? 'lower' : 'higher'}.`)),
-      bands.map((b) => h('li', {}, `A band ${css(b.height)}px tall, ${css(b.y)}px from the top, is only ${b.only === 'site' ? 'on the site' : `in ${designName}`}.`)),
-    ),
+    { class: 'help', open: bad.length > 0 },
+    h('summary', {}, bad.length ? `Page health: ${plural(bad.length, 'problem')}` : 'Page health: no problems'),
+    h('ul', {}, rows.map((r) => h('li', {}, h('strong', {}, `${r.ok ? '✓' : '✕'} ${r.property}`), `: ${r.ok || r.element === r.actual ? r.actual : `${r.element}, ${r.actual}`}`))),
   );
 }
 
@@ -3103,6 +3341,23 @@ async function exportPages() {
   });
 }
 
+const figmaSignIn = () =>
+  figmaConnected
+    ? h(
+        'div',
+        { class: 'connected' },
+        h('span', {}, figmaRemembered ? '✓ Signed in. Kept in your Mac’s Keychain' : '✓ Signed in until the app stops'),
+        h('button', { type: 'button', class: 'link', onclick: signOut }, 'Sign out'),
+      )
+    : h(
+        'form',
+        { class: 'stack', onsubmit: connectFigma },
+        h('label', { class: 'field', title: 'Figma → Settings → Security → Personal access tokens, read access to file content' }, 'Figma access token', h('input', { type: 'password', autocomplete: 'off', value: state.token ?? '', oninput: (e) => (state.token = e.target.value) })),
+        canRemember && h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked: state.remember !== false, onchange: (e) => (state.remember = e.target.checked) }), 'Keep me signed in on this Mac (Keychain)'),
+        h('p', { class: 'small muted' }, 'Use a token, never your Figma password. Create it in Figma: Settings → Security → Personal access tokens.'),
+        h('button', { type: 'submit', class: 'btn primary', disabled: state.busy }, 'Connect'),
+      );
+
 function connectSection() {
   const list = state.figmaPages;
   const picked = state.picked ?? [];
@@ -3111,21 +3366,7 @@ function connectSection() {
       'section',
       { class: 'card pad stack narrow', 'aria-label': 'Sign in to Figma' },
       h('h3', {}, '1. Sign in'),
-      figmaConnected
-        ? h(
-            'div',
-            { class: 'connected' },
-            h('span', {}, figmaRemembered ? '✓ Signed in. Kept in your Mac’s Keychain' : '✓ Signed in until the app stops'),
-            h('button', { type: 'button', class: 'link', onclick: signOut }, 'Sign out'),
-          )
-        : h(
-            'form',
-            { class: 'stack', onsubmit: connectFigma },
-            h('label', { class: 'field', title: 'Figma → Settings → Security → Personal access tokens, read access to file content' }, 'Figma access token', h('input', { type: 'password', autocomplete: 'off', value: state.token ?? '', oninput: (e) => (state.token = e.target.value) })),
-            canRemember && h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked: state.remember !== false, onchange: (e) => (state.remember = e.target.checked) }), 'Keep me signed in on this Mac (Keychain)'),
-            h('p', { class: 'small muted' }, 'Use a token, never your Figma password. Create it in Figma: Settings → Security → Personal access tokens.'),
-            h('button', { type: 'submit', class: 'btn primary', disabled: state.busy }, 'Connect'),
-          ),
+      figmaSignIn(),
     ),
     h(
       'section',
@@ -3310,6 +3551,31 @@ function cropOf(address, size, box, scale) {
   });
 }
 
+/** The alt text of every image on the site: those without it first, each shown. */
+function altCard(rows, address, size, scale, showPlace, informs) {
+  const kinds = [
+    ['Missing', 'must', rows.filter((r) => !r.ok && r.property !== 'Alt text is empty')],
+    ['Empty', 'should', rows.filter((r) => r.property === 'Alt text is empty')],
+    ['Has alt text', 'match', rows.filter((r) => r.ok)],
+  ];
+  const [missing, empty, present] = kinds.map(([, , list]) => list.length);
+  const line = ([label, tone, list]) =>
+    list.map((r) =>
+      h('li', {},
+        r.site ? cropOf(address, size, r.site, scale) : h('span', { class: 'crop none' }),
+        h('span', {},
+          h('span', { class: `tag ${tone}` }, label),
+          r.site ? h('button', { type: 'button', class: 'link', onclick: (e) => showPlace(r, e.currentTarget) }, r.element) : h('strong', {}, r.element),
+          h('span', { class: 'small' }, r.actual),
+          !r.ok && h('span', { class: 'muted small' }, `Expected: ${r.expected}`))));
+  return h('section', { class: 'card pictures', 'aria-label': 'Alt text' },
+    h('div', { class: 'card-head' },
+      h('h3', {}, rows.length ? `Alt text: ${missing} missing, ${empty} empty, ${present} with alt text` : 'Alt text: no images that need it'),
+      h('p', { class: 'muted small' }, `What a screen reader says for each image of the site. Images hidden from screen readers and CSS backgrounds are not listed.${informs ? ' Shown for information: Figma says nothing about alt text, so it does not change the result.' : ''}`)),
+    missing + empty > 0 && h('ul', {}, line(kinds[0]), line(kinds[1])),
+    present > 0 && h('details', { class: 'help' }, h('summary', {}, `Images with alt text (${present})`), h('ul', {}, line(kinds[2]))));
+}
+
 /** Every picture that is missing, broken, blurred, distorted or the wrong size, each shown. */
 function picturesCard(rows, address, size, scale, showPlace) {
   if (!rows.length) return;
@@ -3321,7 +3587,7 @@ function picturesCard(rows, address, size, scale, showPlace) {
     h(
       'div',
       { class: 'card-head' },
-      h('h3', {}, bad.length ? `Images: ${plural(bad.length, 'problem')}` : 'Images: no problems'),
+      h('h3', {}, `Images: ${bad.length ? plural(bad.length, 'problem') : 'no problems'}`),
       h('p', { class: 'muted small' }, `Missing, not loading, different, pixelated, stretched, oversized, or not the designed size. ${plural(rows.length - bad.length, 'check')} passed.`),
     ),
     kinds.length > 0 && h('p', { class: 'extracted' }, kinds.map((kind) => h('span', { class: 'tag must' }, `${bad.filter((r) => r.property === kind).length} × ${kind}`))),
@@ -3847,7 +4113,8 @@ const REVIEW_TEXT = {
 /** Approve or reject what differs from Figma. The decision is saved in references/approvals.json, which is committed, so GitHub sees it. */
 function reviewCard(run) {
   const review = run.review;
-  if (!review || review.state === 'clean') return null;
+  // A decision is kept with the Figma design, which an image or a live page does not have.
+  if (!review || review.state === 'clean' || !run.design.exportId) return null;
   const decide = async (body) => {
     try {
       const saved = await api('/api/review', { method: 'POST', json: { id: run.id, ...body } });
@@ -3900,9 +4167,53 @@ function resultView(run) {
       const at = (side === 'site' && r.site) || r;
       return h('div', { class: areaClass(at, size), 'data-area': i, style: place(at, size) }, h('span', {}, String(i + 1)));
     });
-  const designName = run.versus ? 'Prod page' : run.visualOnly ? 'Your picture' : 'Figma design';
-  /** Marks the chosen issue; with no layer data, every differing area is marked. */
+  const designName = run.versus ? 'Prod page' : run.visualOnly ? 'Your image' : 'Figma design';
+  // The issues of a picture check from major to small, and how many of them are marked.
+  const ranked = (result.overview?.ranked ?? []).map(({ section, finding }) => ({ ...result.overview.sections[section].findings[finding], part: result.overview.sections[section].name }));
+  const majors = ranked.filter((f) => f.major).length;
+  let shownIssues = majors || ranked.length;
+  let atIssue; // the issue the slider stopped at
+  /** Every issue's boxes, made once: the slider only shows and hides them, so that it moves without delay. */
+  let issueMarks = [];
+  const issueBoxes = (size, side) => {
+    const boxes = new Map();
+    ranked.forEach((f, i) => {
+      for (const [n, p] of f.places.slice(0, 12).entries()) {
+        const rect = side === 'site' ? p.site : p.at;
+        const key = [rect.x, rect.y, rect.width, rect.height].join();
+        const box = boxes.get(key) ?? { rect, issues: [] };
+        // The number stands once for an issue, as it would cover the text beside its other places.
+        if (!box.issues.some((x) => x.i === i)) box.issues.push({ i, major: f.major, named: n === 0 });
+        boxes.set(key, box);
+      }
+    });
+    const made = [...boxes.values()].map(({ rect, issues }) => {
+      const label = h('span', {});
+      return { issues, label, state: '', element: h('div', { class: `${areaClass(rect, size)} issue`, style: place(rect, size) }, label) };
+    });
+    made.forEach(paintIssue);
+    issueMarks.push(...made);
+    return made.map((m) => m.element);
+  };
+  /** Shows a box when one of its issues is up to the slider. One text can have several, so its box carries all their numbers. */
+  function paintIssue(mark) {
+    const on = mark.issues.filter((x) => x.i < shownIssues);
+    const label = on.some((x) => x.named) ? on.map((x) => x.i + 1).join(', ') : '';
+    const major = on.some((x) => x.major);
+    const current = on.some((x) => x.i === atIssue);
+    const state = [on.length > 0, label, major, current].join('|');
+    if (state === mark.state) return;
+    mark.state = state;
+    mark.element.hidden = !on.length;
+    mark.element.classList.toggle('small-issue', !major);
+    mark.element.classList.toggle('selected', current);
+    mark.element.classList.toggle('current', current);
+    mark.label.hidden = !label;
+    mark.label.textContent = label;
+  }
+  /** Marks the chosen issue; with no layer data, every issue up to the slider, or every differing area, is marked. */
   const marks = (size, side) => {
+    if (!focus && ranked.length) return [issueBoxes(size, side), selected !== undefined && areaBoxes(size, side)[selected]];
     if (!focus) return !checks && areaBoxes(size, side);
     const ours = side === 'site' ? 'Site' : run.versus ? 'Prod' : 'Figma';
     const value = side === 'site' ? focus.actual : focus.expected;
@@ -3914,7 +4225,7 @@ function resultView(run) {
     // A text too long for a label is in the list below.
     // Say what is measured, so a button's size, its padding and a text's font size are never mistaken for one another.
     const what = focus.property ? ` ${focus.property.toLowerCase()}` : '';
-    const label = value && value.length <= 40 ? `${ours}${what}: ${value}` : ours;
+    const label = focus.named ? value : value && value.length <= 40 ? `${ours}${what}: ${value}` : ours;
     const spacing = focus.gap?.[side];
     if (spacing) {
       const [a, b] = spacing;
@@ -3946,6 +4257,71 @@ function resultView(run) {
   const panes = h('div', { class: 'panes' });
   const range = h('input', { type: 'range', min: 0, max: 100, value: state.wipe, oninput: (e) => wipe(Number(e.target.value)) });
   const rangeBox = h('label', { class: 'range' }, 'Divider', range);
+
+  const issueNote = h('p', { class: 'issue-note', role: 'status' });
+  const issueRange = h('input', { type: 'range', min: 1, max: Math.max(1, ranked.length), step: 'any', value: shownIssues, 'aria-label': 'Issues shown, from major to small',
+    // The handle follows the hand; the issue changes when it passes the next one.
+    oninput: (e) => showIssues(Math.round(Number(e.target.value))),
+    onchange: (e) => (e.target.value = shownIssues),
+    onkeydown: (e) => {
+      const to = { ArrowRight: shownIssues + 1, ArrowUp: shownIssues + 1, ArrowLeft: shownIssues - 1, ArrowDown: shownIssues - 1, PageUp: shownIssues + 5, PageDown: shownIssues - 5, Home: 1, End: ranked.length }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      const count = Math.min(ranked.length, Math.max(1, to));
+      e.target.value = count;
+      showIssues(count);
+    } });
+  const issueCount = h('b', {});
+  const issueBar = h('div', { class: 'card issue-bar' },
+    h('div', { class: 'range' }, h('span', {}, 'Major'), issueRange, h('span', {}, 'Small'), issueCount), issueNote);
+
+  function sayIssues() {
+    const f = ranked[atIssue];
+    issueCount.textContent = `${shownIssues} of ${plural(ranked.length, 'issue')}`;
+    issueRange.setAttribute('aria-valuetext', `${shownIssues} of ${ranked.length}${f ? `: ${f.title}` : ''}`);
+    issueNote.replaceChildren(...(f
+      ? [h('span', { class: `tag ${f.major ? 'must' : 'should'}` }, f.major ? 'Major' : 'Small'), h('strong', {}, `${atIssue + 1}. ${f.title}`), h('span', { class: 'muted' }, f.part), h('span', {}, f.comment)]
+      : [h('span', { class: 'muted' }, `${majors} major (red) and ${ranked.length - majors} small (amber). Move the slider to go through them, the most important first.`)]));
+  }
+
+  /** Marks the issues up to this one, and goes to it on both pictures. */
+  function showIssues(count) {
+    if (count === shownIssues && atIssue === count - 1) return;
+    shownIssues = count;
+    atIssue = count - 1;
+    if (focus || selected !== undefined) {
+      // Another place was marked; the issues take its place again.
+      focus = undefined;
+      selected = undefined;
+      issueMarks = [];
+      [...panes.querySelectorAll('.shot')].forEach((shot, i) => {
+        shot.querySelectorAll('.box').forEach((box) => box.remove());
+        shot.append(...issueBoxes(i ? stageSize : designSize, i ? 'site' : 'design'));
+      });
+    } else issueMarks.forEach(paintIssue);
+    sayIssues();
+    // The pictures keep still while the slider moves, and go to the issue once it rests.
+    clearTimeout(resting);
+    resting = setTimeout(goToIssue, 140);
+  }
+
+  let resting;
+  let going; // the pictures are being moved, each to its own place, so neither follows the other
+  function goToIssue() {
+    const f = ranked[atIssue];
+    if (!f || !panes.isConnected || state.view !== 'side') return;
+    clearTimeout(going);
+    going = setTimeout(() => (going = undefined), 700);
+    for (const [i, scroller] of [...panes.querySelectorAll('.scroller')].entries()) {
+      const shot = scroller.querySelector('.shot');
+      const [rect, size] = i ? [f.places[0].site, stageSize] : [f.places[0].at, designSize];
+      const left = shot.offsetLeft + ((rect.x + rect.width / 2) / size.width) * shot.offsetWidth - scroller.clientWidth / 2;
+      const top = shot.offsetTop + (rect.y / size.height) * shot.offsetHeight - scroller.clientHeight / 3;
+      const far = Math.abs(top - scroller.scrollTop) > scroller.clientHeight * 2;
+      // A long way is gone at once: gliding past a whole page is slow and shows nothing.
+      scroller.scrollTo({ left, top, behavior: far || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    }
+  }
 
   function wipe(value) {
     state.wipe = value;
@@ -3990,7 +4366,9 @@ function resultView(run) {
       ? [said, found.length > 2 && h('span', { class: 'muted small' }, `and ${found.length - 2} more under “What to fix”`)]
       : photos.length
         ? h('span', { class: 'item' }, h('strong', {}, 'A picture is here, and it looks different'), h('span', { class: 'muted small' }, `It may be another photo, crop or version than in the design: ${trim(photos[0].element, 40)}.`))
-        : h('span', { class: 'item' }, h('strong', {}, 'These pixels differ'), h('span', { class: 'muted small' }, run.visualOnly ? 'A picture check shows where, and does not read fonts or colours.' : 'No wording, font, colour or size check points to this spot.'));
+        : run.visualOnly && r.issues?.length
+          ? areaIssues(r, 3)
+          : h('span', { class: 'item' }, h('strong', {}, 'These pixels differ'), h('span', { class: 'muted small' }, 'No wording, font, colour or size check points to this spot.'));
     return h(
       'button',
       { type: 'button', class: 'note', 'data-area': i, onclick: () => showArea(i) },
@@ -4097,6 +4475,7 @@ function resultView(run) {
   }
 
   function draw() {
+    issueMarks = [];
     panes.className = state.view === 'side' ? 'panes two' : 'panes';
     if (state.view === 'side') {
       panes.replaceChildren(
@@ -4107,6 +4486,7 @@ function resultView(run) {
       const [a, b] = panes.querySelectorAll('.scroller');
       for (const [from, to] of [[a, b], [b, a]]) {
         from.addEventListener('scroll', () => {
+          if (going) return;
           if (Math.abs(to.scrollTop - from.scrollTop) > 1) to.scrollTop = from.scrollTop;
           if (Math.abs(to.scrollLeft - from.scrollLeft) > 1) to.scrollLeft = from.scrollLeft;
         });
@@ -4137,6 +4517,8 @@ function resultView(run) {
       wipe(state.wipe);
     }
     rangeBox.hidden = state.view !== 'slider';
+    issueBar.hidden = state.view !== 'side' || !ranked.length;
+    sayIssues();
     applyZoom();
     viewButtons.forEach(([id, button]) => button.setAttribute('aria-pressed', String(id === state.view)));
     mark();
@@ -4176,8 +4558,8 @@ function resultView(run) {
     return { width, height };
   };
 
-  /** One side of an area, cut out of its screenshot by position. */
-  function crop(kind, label, size, rect, view) {
+  /** One side of an area, cut out of its screenshot by position, with the area or the numbered places in it outlined. */
+  function crop(kind, label, size, rect, view, boxes) {
     const within = (at, length, total) => Math.min(Math.max(0, at), Math.max(0, total - length));
     const x = within(rect.x + rect.width / 2 - view.width / 2, view.width, size.width);
     const y = within(rect.height > view.height ? rect.y : rect.y + rect.height / 2 - view.height / 2, view.height, size.height);
@@ -4192,7 +4574,7 @@ function resultView(run) {
         'span',
         { class: 'area-crop', style: { aspectRatio: `${view.width} / ${view.height}`, maxWidth: `${widest}px` } },
         h('img', { src: image(kind, run.id), alt: '', loading: 'lazy', draggable: 'false', style: { width: percent(size.width, view.width), left: percent(-x, view.width), top: percent(-y, view.height) } }),
-        h('span', { class: 'outline', style: { left: percent(rect.x - x, view.width), top: percent(rect.y - y, view.height), width: percent(rect.width, view.width), height: percent(rect.height, view.height) } }),
+        (boxes ?? [rect]).map((r) => h('span', { class: 'outline', style: { left: percent(r.x - x, view.width), top: percent(r.y - y, view.height), width: percent(r.width, view.width), height: percent(r.height, view.height) } }, boxes && h('b', {}, r.label))),
       ),
     );
   }
@@ -4206,14 +4588,33 @@ function resultView(run) {
         'span',
         { class: 'about' },
         h('b', {}, String(i + 1)),
+        run.visualOnly && areaIssues(r),
         h('span', {}, `${css(r.width)} × ${css(r.height)} px`),
         h('span', { class: 'muted small' }, `${css(r.x)} from left, ${css(r.y)} from top`),
         r.content && h('span', { class: 'tag match', title: r.content }, 'Content-driven'),
         r.content && h('span', { class: 'muted small' }, r.content),
       ),
-      h('span', { class: 'pair' }, crop('design', run.versus ? 'Prod' : run.visualOnly ? 'Your picture' : 'Figma', designSize, r, view), crop('stage', 'Site', stageSize, r.site ?? r, view)),
+      h('span', { class: 'pair' }, crop('design', run.versus ? 'Prod' : run.visualOnly ? 'Your image' : 'Figma', designSize, r, view), crop('stage', 'Site', stageSize, r.site ?? r, view)),
     );
   });
+
+  /** Marks one place of the overview on both pictures; its boxes are in screenshot pixels, those of a check in page pixels. */
+  const showOverviewPlace = ({ label, at, site }) => showPlace({ design: inCss(at), site: inCss(site), expected: label, actual: label, named: true });
+  /** A section of the page as both have it, with what is wrong in it numbered as in the list. */
+  const sectionPair = (section) => {
+    const view = { width: union.width, height: Math.min(Math.max(section.at.height, section.site.height), union.width) };
+    // Findings of one text share its box, so it carries all their numbers.
+    const boxes = (side) => {
+      const marks = new Map();
+      section.findings.forEach((f, i) => {
+        const box = f.places[0][side];
+        const key = JSON.stringify(box);
+        marks.set(key, { ...box, label: marks.has(key) ? `${marks.get(key).label}, ${i + 1}` : String(i + 1) });
+      });
+      return [...marks.values()];
+    };
+    return h('span', { class: 'pair' }, crop('design', 'Your image', designSize, section.at, view, boxes('at')), crop('stage', 'Site', stageSize, section.site, view, boxes('site')));
+  };
 
   // ---- ranked findings
   const issueList = h('ul', { class: 'issues' });
@@ -4286,7 +4687,7 @@ function resultView(run) {
   const metric = (label, value, share) =>
     h('div', { class: 'card' }, h('dt', {}, label), h('dd', {}, value, share !== undefined && meter(share)));
   const size = (s) => `${css(s.width)} × ${css(s.height)}`;
-  const compared = (area) => !checks || checks.areas.includes(area);
+  const compared = (area) => (run.visualOnly ? run.settings.areas : checks?.areas)?.includes(area) ?? true;
   const scores = () =>
     AREAS.filter(([id]) => id !== 'pixels' && checks.summary[id]?.checked > 0).map(([id, name]) => {
       const { checked, failed } = checks.summary[id];
@@ -4317,7 +4718,7 @@ function resultView(run) {
             ' · ',
             h('span', { class: 'minor' }, `${checks.counts.minor} minor`),
           ),
-        h('p', { class: 'muted small' }, `${run.url} · ${scopeText(run.settings)}`),
+        h('p', { class: 'muted small' }, `${run.url} · ${run.visualOnly ? IMAGE_CHECKS.filter(([id]) => run.settings.areas.includes(id)).map(([, name]) => name).join(', ') : scopeText(run.settings)}`),
       ),
     ),
     reviewCard(run),
@@ -4336,7 +4737,8 @@ function resultView(run) {
         `${run.target.device} · ${run.target.browser}. ${run.visualOnly ? 'Picture comparison.' : run.positional ? 'Full comparison.' : 'No design at this width, so only wording, fonts, text colours and hover were checked.'}`,
       ),
     (checks || run.visualOnly) && reportCard(run),
-    movedCard(result, scale, run.versus ? 'the Prod page' : run.visualOnly ? 'your picture' : 'the Figma design'),
+    run.alt && altCard(run.alt, image('stage', run.id), stageSize, scale, showPlace, checks && !run.versus),
+    result.overview && overviewCard(result.overview, showOverviewPlace, sectionPair),
     h(
       'dl',
       { class: 'metrics' },
@@ -4355,22 +4757,28 @@ function resultView(run) {
       ),
     run.warnings.map((w) => h('p', { class: 'warning' }, w)),
     h('div', { class: 'toolbar' }, h('div', { class: 'views', role: 'group', 'aria-label': 'View' }, viewButtons.map(([, b]) => b)), rangeBox, zoomBox),
+    issueBar,
     panes,
     checks && [
       h('div', { class: 'toolbar' }, h('div', {}, h('h3', {}, 'What to fix'), h('p', { class: 'muted small' }, `Click an item to jump to it on the ${run.versus ? 'Prod page' : 'Figma design'} and the site, where it is outlined.`)), h('div', { class: 'views', role: 'group', 'aria-label': 'Priority' }, tabs.map(([, b]) => b))),
       issueList,
-      picturesCard(checks.rows.filter((r) => r.area === 'image'), image('stage', run.id), stageSize, scale, showPlace),
+      picturesCard(checks.rows.filter((r) => r.area === 'image' && !r.property.startsWith('Alt text')), image('stage', run.id), stageSize, scale, showPlace),
       checks.extras && extrasCard(checks.extras, showPlace, run.versus ? 'on Prod' : undefined),
       typographyCard(checks.typography, showPlace),
       checks.coverage?.length > 0 && coverageCard(checks.coverage, run.url, checks.rows, showPlace),
       checks.inventory?.length > 0 && checklistCard(checks.inventory, run.versus ? 'On Prod' : undefined),
       checks.motion && movementCard(checks.motion, run.id),
     ],
-    compared('pixels') && regions.length > 0 &&
+    run.faults && [
+      picturesCard(run.faults.filter((r) => r.area === 'image' && !r.property.startsWith('Alt text')), image('stage', run.id), stageSize, scale, showPlace),
+      healthCard(run.faults.filter((r) => r.area === 'health')),
+    ],
+    (compared('pixels') || run.visualOnly) && regions.length > 0 &&
       h(
         'details',
-        { class: 'help', open: !checks },
+        { class: 'help', open: !checks && !result.overview },
         h('summary', {}, (result.regionCount > regions.length ? `Largest ${regions.length} of ${result.regionCount} different pixel areas` : `Different pixel areas (${regions.length})`) + (result.contentDriven?.areas ? `, ${result.contentDriven.areas} only because content changed a block's height` : '')),
+        run.visualOnly && issueCounts(regions),
         h('ol', { class: 'areas' }, areaButtons.map((b) => h('li', {}, b))),
       ),
     h('div', { class: 'actions end' }, run.visualOnly
@@ -4387,7 +4795,7 @@ function reportCard(run) {
   return h(
     'section',
     { class: 'card reports' },
-    h('div', {}, h('h3', {}, 'Reports'), h('p', { class: 'muted small' }, run.visualOnly ? 'Close-ups of each area that looks different, and what moved.' : 'Summary, marked pictures of both pages and close-ups of each difference.')),
+    h('div', {}, h('h3', {}, 'Reports'), h('p', { class: 'muted small' }, run.visualOnly ? 'The page section by section, what to look at first, and close-ups of each difference.' : 'Summary, marked pictures of both pages and close-ups of each difference.')),
     h(
       'div',
       { class: 'links' },
@@ -4507,6 +4915,7 @@ function screenCard(item, finished, components) {
             ? `${item.pictureOnly ? 'Picture' : 'Full'} comparison with “${item.frameName}”`
             : `No design at this width: limited check with “${item.frameName}”`,
       ),
+      item.altText && h('p', { class: 'small' }, `Alt text: ${item.altText.missing} missing, ${item.altText.empty} empty, ${item.altText.present} with alt text`),
       item.typography?.guide && h('p', { class: 'small' }, `Typography: ${item.typography.wrong} of ${item.typography.values} values differ from the guide${item.typography.absent ? ` · ${plural(item.typography.absent, 'text')} not on the site` : ''}`),
       item.error && h('p', { class: 'alert small' }, item.error),
       finished && item.onlyHere.length > 0 &&
@@ -4562,12 +4971,42 @@ function typographyAcrossPages(suite) {
 
 // ---------------------------------------------------------------- GitHub pull requests
 
+/** Where the pull request flow stands: signed in, repository, latest pull request, design. */
 async function loadGithub() {
   await refresh('github', '/api/github');
-  if (state.github?.connected) {
-    await refresh('pulls', '/api/github/pulls');
-    await refresh('github', '/api/github');
+  const info = state.github;
+  if (info?.waiting) return waitForSignIn();
+  if (info?.connected) return loadPulls(state.pullNumber);
+  if (info?.signedIn) return loadRepos();
+}
+
+async function signInGithub() {
+  if (state.busy) return;
+  set({ busy: true, error: '' });
+  try {
+    set({ github: await api('/api/github/sign-in', { method: 'POST', json: { remember: state.ghRemember !== false } }), busy: false });
+    waitForSignIn();
+  } catch (error) {
+    set({ busy: false, error: error.message });
   }
+}
+
+/** Follows the sign-in while its code is shown; the flow goes on by itself when GitHub accepts it. */
+async function waitForSignIn() {
+  const { code } = state.github.waiting ?? {};
+  while (code && state.screen === 'github' && state.github?.waiting?.code === code) {
+    await new Promise((done) => setTimeout(done, 1500));
+    if (state.screen !== 'github' || state.github?.waiting?.code !== code) return;
+    const now = await api('/api/github').catch(() => undefined); // tried again
+    if (!now || now.waiting?.code === code) continue;
+    if (state.github?.waiting?.code !== code) return;
+    set({ github: now, error: now.error ?? '' });
+    if (now.signedIn) loadGithub();
+  }
+}
+
+async function cancelSignIn() {
+  set({ github: await api('/api/github/sign-in', { method: 'DELETE' }), error: '' });
 }
 
 async function connectGithub(event) {
@@ -4575,7 +5014,7 @@ async function connectGithub(event) {
   if (state.busy) return;
   set({ busy: true, error: '' });
   try {
-    const github = await api('/api/github/connect', { method: 'POST', json: { repo: state.ghRepo ?? '', token: state.ghToken ?? '', remember: state.ghRemember !== false } });
+    const github = await api('/api/github/connect', { method: 'POST', json: { token: state.ghToken ?? '', remember: state.ghRemember !== false } });
     set({ github, busy: false, ghToken: '' });
     await loadGithub();
   } catch (error) {
@@ -4583,57 +5022,350 @@ async function connectGithub(event) {
   }
 }
 
+const NO_PULL = { pulls: undefined, pullNumber: undefined, pull: undefined, designs: undefined, only: undefined };
+
 async function disconnectGithub() {
-  set({ github: await api('/api/github', { method: 'DELETE' }), pulls: undefined });
+  set({ github: await api('/api/github', { method: 'DELETE' }), repos: undefined, openPulls: undefined, ...NO_PULL, error: '' });
 }
 
-async function checkPull(pull) {
+/** The repositories to choose from. The one used last, or the only one, is opened at once. */
+async function loadRepos(ask = false) {
+  state.error = '';
+  // Asked for once: redrawing the list would close it while it is being used.
+  if (!ask || !state.repos) await refresh('repos', '/api/github/repos');
+  if (state.error) return refresh('github', '/api/github'); // signed out by GitHub, perhaps
+  const usual = state.repos.length === 1 ? state.repos[0] : state.repos.find((name) => name === recall('gh-repo', ''));
+  if (usual && !ask) await chooseRepo(usual);
+  else loadOpenPulls();
+}
+
+/** Brings the list of repositories up to date where it stands; drawing the screen again would close it. */
+let redrawPicker = () => {};
+
+/** The open pull requests of every repository. The list can be used before they arrive. */
+async function loadOpenPulls() {
+  state.openPulls = undefined;
+  redrawPicker();
+  // `null` when they could not be read, which is not the same as there being none.
+  state.openPulls = await api('/api/github/open').catch(() => null);
+  redrawPicker();
+}
+
+async function chooseRepo(repo, pull) {
   if (state.busy) return;
-  set({ busy: true, error: '' });
+  set({ busy: true, error: '', ...NO_PULL });
   try {
-    const { suiteId } = await api('/api/github/check', { method: 'POST', json: { number: pull.number, address: state.prAddress?.[pull.number] ?? '' } });
-    showSuite(suiteId, false);
+    const github = await api('/api/github/repo', { method: 'POST', json: { repo } });
+    remember('gh-repo', github.repo);
+    set({ github, busy: false, changeRepo: false });
+    await loadPulls(pull);
   } catch (error) {
     set({ busy: false, error: error.message });
   }
 }
 
+/** Reads the open pull requests again and opens the latest one, unless another is being worked on. */
+async function loadPulls(keep) {
+  state.error = '';
+  await refresh('pulls', '/api/github/pulls');
+  if (state.error) return refresh('github', '/api/github');
+  await refresh('github', '/api/github'); // now with the person's name
+  const wanted = state.pulls.find((p) => p.number === keep) ?? state.pulls[0];
+  if (!wanted) return set({ pull: undefined, pullNumber: undefined });
+  await loadPull(wanted.number);
+}
+
+async function loadPull(number) {
+  const again = state.pull?.number === number;
+  set({ pullNumber: number, ...(again ? {} : { pull: undefined, designs: undefined }), error: '' });
+  try {
+    const pull = await api(`/api/github/pull?number=${number}`);
+    if (state.pullNumber !== number) return;
+    const same = again && state.pull?.sha === pull.sha;
+    const design = again ? state.designKey : undefined; // new commits are compared with the same design
+    if (!same) Object.assign(state, { designKey: undefined, only: undefined, url: '' });
+    else state.url ||= pull.preview ?? ''; // it may have been added since
+    if (pull.stories && pull.preview) state.storybook = pull.preview;
+    set({ pull });
+    await loadDesigns(same ? undefined : design);
+  } catch (error) {
+    if (state.pullNumber === number) set({ error: error.message });
+  }
+}
+
+const designKey = (d) => `${d.exportId}\n${d.page ?? ''}`;
+const currentDesign = () => state.designs?.find((d) => designKey(d) === state.designKey);
+
+/**
+ * Reads the designs again and keeps the one in use. `prefer` is the import, or the design, to use instead.
+ * Nothing is chosen from what was stored earlier: every pull request starts with an import from Figma.
+ */
+async function loadDesigns(prefer) {
+  const { pull } = state;
+  try {
+    const [exports, designs] = await Promise.all([api('/api/exports'), api('/api/github/designs', { method: 'POST', json: { components: pull.components } })]);
+    if (state.pull !== pull) return;
+    Object.assign(state, { exports, designs });
+    const same = !prefer && currentDesign();
+    const design = same || (prefer && designs.find((d) => designKey(d) === prefer || d.exportId === prefer));
+    if (!design) return set({ export: undefined, designKey: undefined, only: undefined });
+    if (same) return set({ ...chosen(exports.find((e) => e.id === design.exportId), design.frame), url: state.url });
+    useDesign(design);
+  } catch (error) {
+    set({ error: error.message });
+  }
+}
+
+/** Starts from one design: its page on the preview, and the components both sides have. */
+function useDesign(design) {
+  const exported = state.exports.find((e) => e.id === design.exportId);
+  const next = chosen(exported, design.frame);
+  const saved = exported.pages.find((p) => p.key === next.pageKey)?.url;
+  let url = state.pull.preview ?? '';
+  // An address that names a page is used as it is; one of the site gets the path of the design's page.
+  if (url && new URL(url).pathname === '/' && saved && URL.canParse(saved)) url = new URL(`${new URL(saved).pathname}${new URL(saved).search}`, url).href;
+  set({
+    ...next, url: url || state.url, designKey: designKey(design), only: [...new Set(Object.values(design.matches).flat())],
+    source: design.library ? 'storybook' : 'site', stories: undefined, rows: {}, error: '',
+  });
+}
+
+/** Lets go of the design, so that another can be imported. It stays under Pages and Stored data. */
+const clearDesignChoice = () => set({ export: undefined, designKey: undefined, only: undefined, rows: {}, error: '' });
+
+/** On the pull request screen, once one is open. */
+const inPull = () => state.screen === 'github' && Boolean(state.pull);
+const checkPull = (what) => api('/api/github/check', { method: 'POST', json: { number: state.pull.number, sha: state.pull.sha, ...what } });
+
+/** For a change that can reach any page, such as a shared style. */
+async function checkSavedPages() {
+  if (state.busy) return;
+  set({ busy: true, error: '' });
+  try {
+    showSuite((await checkPull({ address: state.url })).suiteId);
+  } catch (error) {
+    set({ busy: false, error: error.message });
+  }
+}
+
+/** One step of the flow, with a tick once it is done. */
+const flowStep = (number, name, done, ...children) =>
+  h('section', { class: `card pad stack narrow flow${done ? ' done' : ''}`, 'aria-label': name }, h('h3', {}, h('span', { class: 'flow-no', 'aria-hidden': 'true' }, done ? '✓' : String(number)), name), ...children);
+const external = (href, label, props = {}) => h('a', { href, target: '_blank', rel: 'noopener noreferrer', ...props }, label);
+
+/** The repositories in a searchable list under the field, grouped by owner. Any other can be typed. */
+function repoPicker() {
+  const repos = state.repos ?? [];
+  let active = -1;
+  let options = [];
+  const list = h('div', { class: 'picker-list', id: 'repo-list', role: 'listbox', 'aria-label': 'Your repositories', hidden: true });
+  const input = h('input', {
+    id: 'repo-field', type: 'text', role: 'combobox', 'aria-controls': 'repo-list', 'aria-autocomplete': 'list', 'aria-expanded': 'false',
+    autocomplete: 'off', spellcheck: 'false', placeholder: repos.length ? 'Search your repositories' : 'owner/name', value: state.ghRepo ?? '',
+    oninput: () => ((state.ghRepo = input.value), show(true)),
+    onclick: () => show(true),
+    onblur: () => show(false),
+    onkeydown: (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (list.hidden) show(true);
+        const step = e.key === 'ArrowDown' ? 1 : -1;
+        if (options.length) mark(active < 0 && step < 0 ? options.length - 1 : (active + step + options.length) % options.length);
+      } else if (e.key === 'Enter' && !list.hidden && options[active]) {
+        e.preventDefault();
+        options[active].click();
+      } else if (e.key === 'Escape' && !list.hidden) show(false);
+    },
+  });
+  const pick = (repo, pull) => {
+    if (state.busy) return;
+    state.ghRepo = input.value = repo;
+    show(false);
+    chooseRepo(repo, pull);
+  };
+  const hint = h('small', {});
+  const about = () => {
+    const open = state.openPulls;
+    hint.textContent = !state.repos ? 'Loading your repositories…'
+      : `Choose from your repositories, or type owner/name. ${open === undefined ? 'Looking for open pull requests…' : open === null ? 'Open pull requests could not be read.' : open.length ? `${plural(open.length, 'open pull request')} at the top of the list.` : 'None has an open pull request.'}`;
+  };
+  function mark(at) {
+    options[active]?.setAttribute('aria-selected', 'false');
+    active = at;
+    options[active]?.setAttribute('aria-selected', 'true');
+    options[active]?.scrollIntoView({ block: 'nearest' });
+    if (options[active]) input.setAttribute('aria-activedescendant', options[active].id);
+    else input.removeAttribute('aria-activedescendant');
+  }
+  function show(open) {
+    // Typed words may be in any order. A repository already chosen does not hide the others.
+    const typed = repos.includes(input.value) ? '' : input.value;
+    const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
+    const found = repos.filter((name) => words.every((word) => name.toLowerCase().includes(word)));
+    options = [];
+    const pulls = (state.openPulls ?? []).filter((p) => {
+      const all = `${p.repo} #${p.number} ${p.title} ${p.url} ${p.preview ?? ''}`.toLowerCase();
+      return words.every((word) => all.includes(word));
+    });
+    const waiting = pulls.length > 0 && h('div', { role: 'group', 'aria-label': 'Open pull requests' },
+      h('div', { class: 'picker-owner', 'aria-hidden': 'true' }, `Open pull requests (${pulls.length})`),
+      pulls.map((p) => {
+        const option = h('div', { class: 'picker-option pull-option', id: `repo-${options.length}`, role: 'option', 'aria-selected': 'false', 'data-key': `${p.repo}#${p.number}`, onclick: () => pick(p.repo, p.number) },
+          h('span', {}, `#${p.number} ${p.title}`, p.draft && h('span', { class: 'tag minor' }, 'Draft')),
+          h('span', { class: 'muted small' }, p.repo),
+          h('span', { class: 'pull-url small' }, p.preview ?? p.url));
+        options.push(option);
+        return option;
+      }));
+    const groups = [...new Set(found.map((name) => name.split('/')[0]))].map((owner) =>
+      h('div', { role: 'group', 'aria-label': owner },
+        h('div', { class: 'picker-owner', 'aria-hidden': 'true' }, owner),
+        found.filter((name) => name.split('/')[0] === owner).map((name) => {
+          const option = h('div', { class: name === state.github.repo ? 'picker-option current' : 'picker-option', id: `repo-${options.length}`, role: 'option', 'aria-selected': 'false', 'aria-label': name, 'data-key': name, onclick: () => pick(name) }, name.slice(owner.length + 1));
+          options.push(option);
+          return option;
+        })));
+    list.replaceChildren(...(waiting || groups.length ? [waiting, ...groups].filter(Boolean) : [h('p', { class: 'muted small' }, 'None of your recent repositories has this name. To open another, type owner/name and press Open.')]));
+    list.hidden = !open || !repos.length;
+    input.setAttribute('aria-expanded', String(!list.hidden));
+    mark(!list.hidden && words.length && options.length ? 0 : -1);
+  }
+  redrawPicker = () => {
+    about();
+    if (list.hidden) return;
+    const [at, top] = [options[active]?.dataset.key, list.scrollTop];
+    show(true);
+    list.scrollTop = top;
+    if (at) mark(options.findIndex((o) => o.dataset.key === at));
+  };
+  about();
+  // Pressing in the list, or on its scrollbar, must not take the focus from the field.
+  list.addEventListener('mousedown', (e) => e.preventDefault());
+  return h('div', { class: 'field picker' },
+    h('label', { for: 'repo-field' }, 'Repository'),
+    h('div', { class: 'picker-box' }, input,
+      h('button', { type: 'button', class: 'picker-toggle', tabindex: '-1', 'aria-label': 'Show repositories', disabled: !repos.length, onmousedown: (e) => e.preventDefault(), onclick: () => { const open = list.hidden; input.focus(); show(open); } }),
+      list),
+    hint);
+}
+
+function githubStep() {
+  const info = state.github;
+  if (!info) return h('p', { class: 'muted' }, 'Loading…');
+  if (info.waiting) {
+    return [
+      h('p', {}, 'Enter this code on GitHub'),
+      h('output', { class: 'device-code', 'aria-label': 'GitHub code' }, info.waiting.code),
+      h('div', { class: 'actions' },
+        h('button', { type: 'button', class: 'btn', onclick: async (e) => {
+          const { target } = e;
+          await navigator.clipboard.writeText(info.waiting.code).then(() => (target.textContent = 'Copied'), () => (target.textContent = 'Select the code and copy it'));
+        } }, 'Copy code'),
+        external(info.waiting.url, 'Open GitHub', { class: 'btn primary' })),
+      h('p', { class: 'muted small', role: 'status' }, 'Choose the account there. This page continues when you finish.'),
+      h('button', { type: 'button', class: 'link', onclick: cancelSignIn }, 'Cancel'),
+    ];
+  }
+  if (!info.signedIn) {
+    const keep = info.canRemember && h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked: state.ghRemember !== false, onchange: (e) => (state.ghRemember = e.target.checked) }), 'Keep me connected on this Mac (Keychain)');
+    const byToken = h(
+      'form',
+      { class: 'stack', onsubmit: connectGithub },
+      h('label', { class: 'field' }, 'GitHub token', h('input', { type: 'password', autocomplete: 'off', value: state.ghToken ?? '', oninput: (e) => (state.ghToken = e.target.value) }),
+        h('small', {}, 'Fine-grained with Pull requests: read and write on the repository, or classic with the repo scope.')),
+      h('button', { type: 'submit', class: 'btn', disabled: state.busy }, 'Connect with the token'),
+    );
+    return [
+      info.canSignIn
+        ? h('p', { class: 'muted' }, 'You get a short code to enter on github.com. No password or token is typed here.')
+        : h('p', { class: 'muted' }, 'To sign in with a code, install the GitHub CLI (', external('https://cli.github.com', 'cli.github.com'), ') and restart the app. Or connect with a token.'),
+      keep,
+      info.canSignIn && h('div', {}, h('button', { type: 'button', class: 'btn primary', disabled: state.busy, onclick: signInGithub }, state.busy ? 'Asking GitHub for a code…' : 'Connect GitHub')),
+      info.canSignIn ? h('details', { class: 'help' }, h('summary', {}, 'Use a token instead'), byToken) : byToken,
+    ];
+  }
+  const choosing = !info.connected || state.changeRepo;
+  return [
+    h('div', { class: 'connected' },
+      h('span', {}, `✓ ${info.user ?? 'Signed in'}${info.repo ? ` on ${info.repo}` : ''}${info.remembered ? ' · kept in your Mac’s Keychain' : ' · until the app stops'}`),
+      h('span', { class: 'connected-links' },
+        !choosing && h('button', { type: 'button', class: 'link', onclick: () => (set({ changeRepo: true }), loadRepos(true)) }, 'Change repository'),
+        h('button', { type: 'button', class: 'link', onclick: disconnectGithub }, 'Disconnect'))),
+    choosing &&
+      h('form', { class: 'finder', onsubmit: (e) => (e.preventDefault(), chooseRepo(state.ghRepo ?? '')) },
+        repoPicker(),
+        h('button', { type: 'submit', class: 'btn primary', disabled: state.busy }, 'Open')),
+  ];
+}
+
+function pullStep() {
+  const { pulls, pull } = state;
+  if (!pulls) return h('p', { class: 'muted' }, 'Getting the latest pull request…');
+  const again = h('button', { type: 'button', class: 'link', onclick: () => loadPulls() }, 'Get the latest');
+  if (!pulls.length) return [h('p', { class: 'muted' }, `No open pull requests in ${state.github.repo}.`), h('div', {}, again)];
+  return [
+    h('div', { class: 'finder' },
+      h('label', { class: 'field' }, 'Pull request',
+        h('select', { 'aria-label': 'Pull request', onchange: (e) => loadPull(Number(e.target.value)) },
+          pulls.map((p, i) => h('option', { value: p.number, selected: p.number === state.pullNumber }, `#${p.number} ${p.title}${i ? '' : ' (latest)'}`)))),
+      again),
+    !pull ? h('p', { class: 'muted' }, `Reading #${state.pullNumber}…`) : [
+      h('p', { class: 'small muted' }, `${pull.author} · ${pull.branch} · ${plural(pull.files, 'file')} changed${pull.draft ? ' · draft' : ''} · `, external(pull.url, 'Open on GitHub')),
+      pull.components.length
+        ? h('p', {}, 'Components it changes: ', pull.components.map((name) => [h('span', { class: 'tag minor' }, name), ' ']))
+        : h('p', { class: 'muted' }, 'None of its files is in a components, blocks, sections, widgets or stories folder. Choose what to validate in step 4.'),
+      pull.shared && h('p', { class: 'small muted' }, 'It also changes shared styles, which can change other pages.'),
+      pull.preview
+        ? h('p', { class: 'small' }, `Running at (from ${pull.previews.find((p) => p.url === pull.preview).from}) `, external(pull.preview, pull.preview))
+        : h('div', { class: 'callout small' }, h('b', {}, 'This pull request has no address of its own'),
+            h('p', {}, 'Its description, comments, checks and deployments were read. Add the address to the description or a comment on GitHub and press Get the latest.', pull.previews.length > 0 && ' Addresses of other versions are listed in step 4; they do not show its changes.'),
+            h('p', {}, `Or enter where it runs in step 4. To run it on this computer: gh pr checkout ${pull.number} in your copy of the project, start it, and use its localhost address.`)),
+    ],
+  ];
+}
+
+function figmaStep() {
+  const { designs } = state;
+  if (!designs) return h('p', { class: 'muted' }, 'Looking for its design…');
+  const design = currentDesign();
+  if (!design) {
+    return [
+      figmaSignIn(),
+      h('p', { class: 'muted' }, figmaConnected ? 'Now import the Figma page or library that holds the component.' : 'Sign in, or import a file made by the Figma plugin.'),
+      h('div', { class: 'actions' }, h('button', { type: 'button', class: figmaConnected ? 'btn primary' : 'btn', onclick: openImport }, 'Import from Figma')),
+    ];
+  }
+  const label = (d) => (d.library ? `${d.name} (component library)` : d.name);
+  const pages = designs.filter((d) => d.exportId === design.exportId); // an import can hold several
+  const found = Object.entries(design.matches).filter(([, names]) => names.length);
+  return [
+    h('div', { class: 'connected' },
+      h('span', {}, `✓ Comparing with ${label(design)}`),
+      h('button', { type: 'button', class: 'btn', disabled: state.busy, title: 'Start again with another design. This one stays under Stored data.', onclick: clearDesignChoice }, 'Clear design')),
+    pages.length > 1 &&
+      h('label', { class: 'field' }, 'Design to compare with',
+        h('select', { onchange: (e) => useDesign(pages.find((d) => designKey(d) === e.target.value)) },
+          pages.map((d) => h('option', { value: designKey(d), selected: d === design }, label(d))))),
+    state.pull.components.length > 0 &&
+      h('p', { class: 'small', role: 'status' }, found.length
+        ? `In this design: ${found.map(([name, names]) => `${name} → ${names.join(', ')}`).join('; ')}.`
+        : 'This design has no component with the names in the pull request. Clear it and import the page or library that holds them, or choose components in step 4.'),
+    h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn', onclick: openDesignPanel }, 'Design pictures')),
+  ];
+}
+
+/** GitHub, the latest pull request, Figma, and the pull request's components against Figma: one after the other. */
 function githubView() {
   const info = state.github;
-  const pulls = state.pulls;
+  const ready = info?.connected && !state.changeRepo && state.pull;
+  const design = ready && currentDesign();
   return [
-    pageHeader('GitHub pull requests', 'Check a pull request against Figma, then approve it or request changes on GitHub from the result.'),
-    alert(state.error),
-    h(
-      'section',
-      { class: 'card pad stack narrow', 'aria-label': 'Connect GitHub' },
-      h('h3', {}, '1. Connect'),
-      info?.connected
-        ? h('div', { class: 'connected' }, h('span', {}, `✓ ${info.user ? `${info.user} on ` : ''}${info.repo}${info.remembered ? ' · kept in your Mac’s Keychain' : ' · until the app stops'}`), h('button', { type: 'button', class: 'link', onclick: disconnectGithub }, 'Disconnect'))
-        : h(
-            'form',
-            { class: 'stack', onsubmit: connectGithub },
-            h('label', { class: 'field' }, 'Repository', h('input', { type: 'text', placeholder: 'owner/name', value: state.ghRepo ?? '', oninput: (e) => (state.ghRepo = e.target.value) })),
-            h('label', { class: 'field' }, 'GitHub token', h('input', { type: 'password', autocomplete: 'off', value: state.ghToken ?? '', oninput: (e) => (state.ghToken = e.target.value) })),
-            info?.canRemember && h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked: state.ghRemember !== false, onchange: (e) => (state.ghRemember = e.target.checked) }), 'Keep me connected on this Mac (Keychain)'),
-            h('p', { class: 'small muted' }, 'Use a token with Pull requests: read and write on that repository (fine-grained), or the repo scope (classic). GitHub does not let you approve your own pull request.'),
-            h('button', { type: 'submit', class: 'btn primary', disabled: state.busy }, 'Connect'),
-          ),
-    ),
-    info?.connected &&
-      h(
-        'section',
-        { class: 'card pad stack', 'aria-label': 'Open pull requests' },
-        h('h3', {}, '2. Check a pull request'),
-        h('p', { class: 'muted small' }, 'Give the address where the pull request is running. Every page that has a design and a saved address is checked at that address, keeping its path.'),
-        !pulls ? h('p', { class: 'muted' }, 'Loading…') : !pulls.length ? h('p', { class: 'muted' }, 'No open pull requests.') :
-          h('ul', { class: 'plain pulls' }, pulls.map((pull) =>
-            h('li', { class: 'pull' },
-              h('div', {}, h('strong', {}, `#${pull.number} ${pull.title}`), h('p', { class: 'muted small' }, `${pull.author} · ${pull.branch}${pull.draft ? ' · draft' : ''}`)),
-              h('input', { type: 'url', 'aria-label': `Address of pull request ${pull.number}`, placeholder: 'https://preview.example.com', value: state.prAddress?.[pull.number] ?? '', oninput: (e) => ((state.prAddress ??= {})[pull.number] = e.target.value) }),
-              h('button', { type: 'button', class: 'btn primary', disabled: state.busy, onclick: () => checkPull(pull) }, 'Check'),
-            ))),
-      ),
+    pageHeader('GitHub pull requests', 'Connect GitHub, get the latest pull request, and validate its components against Figma.'),
+    !design && alert(state.error),
+    flowStep(1, 'Connect GitHub', Boolean(info?.connected), githubStep()),
+    info?.connected && !state.changeRepo && flowStep(2, 'Latest pull request', Boolean(state.pull), pullStep()),
+    ready && flowStep(3, 'Connect Figma', Boolean(design), figmaStep()),
+    design && state.export && flowStep(4, 'Validate the components against Figma', false, componentForm()),
   ];
 }
 
@@ -4745,8 +5477,8 @@ function suiteStep() {
       h(
         'div',
         { class: 'actions end' },
-        h('button', { class: 'btn', onclick: () => go(suite.pictures ? 'picture' : fromComponents ? 'components' : 'pages') },
-          suite.pictures ? 'New picture check' : fromComponents ? 'Back to components' : 'Back to pages'),
+        h('button', { class: 'btn', onclick: () => go(suite.pull ? 'github' : suite.pictures ? 'picture' : fromComponents ? 'components' : 'pages') },
+          suite.pull ? 'Back to the pull request' : suite.pictures ? 'New picture check' : fromComponents ? 'Back to components' : 'Back to pages'),
       ),
     ),
   ];

@@ -176,8 +176,22 @@ export function createApp(options: Options = {}) {
         return service.github.connect(await readJson(req));
       case 'DELETE /api/github':
         return service.github.forget();
+      case 'POST /api/github/sign-in':
+        return service.github.signIn(await readJson(req));
+      case 'DELETE /api/github/sign-in':
+        return service.github.cancelSignIn();
+      case 'GET /api/github/repos':
+        return service.github.repos();
+      case 'GET /api/github/open':
+        return service.github.open();
+      case 'POST /api/github/repo':
+        return service.github.choose(await readJson(req));
       case 'GET /api/github/pulls':
         return service.github.pulls();
+      case 'GET /api/github/pull':
+        return service.github.pull(Number(url.searchParams.get('number')));
+      case 'POST /api/github/designs':
+        return service.githubDesigns(await readJson(req));
       case 'POST /api/github/check':
         return service.githubCheck(await readJson(req));
       case 'POST /api/github/review':

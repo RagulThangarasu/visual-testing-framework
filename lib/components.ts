@@ -57,3 +57,45 @@ export function readStoryIndex(input: unknown): Story[] {
     .map((e) => ({ id: e.id as string, title: String(e.title ?? e.kind ?? ''), name: e.name as string }))
     .slice(0, 5000);
 }
+
+const CODE = /\.(css|scss|sass|less|js|mjs|jsx|ts|tsx|vue|svelte|html|hbs|twig|php|astro)$/i;
+const NOT_CODE = /\.(test|spec|d)\.\w+$|(^|\/)(__\w+__|tests?|mocks?|node_modules)\//i;
+const HELPERS = /^(assets?|images?|icons?|styles?|utils?|helpers?|hooks?|types?|lib|constants?)$/i;
+
+/** The components a pull request changes, by the names of its files: `components/ui/Card/index.tsx` is Card. */
+export function changedComponents(files: string[]): string[] {
+  const names = new Map<string, string>();
+  for (const file of files) {
+    if (!CODE.test(file) || NOT_CODE.test(file)) continue;
+    const story = /(?:^|\/)([^/]+)\.stories\.\w+$/.exec(file)?.[1];
+    const inside = /(?:^|\/)(components?|blocks|sections|widgets|stories)\/(.+)$/i.exec(file);
+    let name = story;
+    if (!name && inside) {
+      const folders = inside[2].split('/');
+      const own = folders.pop()!.split('.')[0].replace(/^_/, '');
+      const folder = folders.filter((f) => !HELPERS.test(f)).at(-1);
+      if (folders.length && !folder) continue; // shared helpers, not a component
+      // In a block's own folder every file is the block. "Card/helpers.ts" is part of Card, "forms/Input.tsx" is Input.
+      const part = inside[1].toLowerCase() === 'blocks' || /^(index|styles?)$/i.test(own) || HELPERS.test(own) || (/^[A-Z]/.test(folder ?? '') && !/^[A-Z]/.test(own));
+      name = folder && part ? (inside[1].toLowerCase() === 'blocks' ? folders[0] : folder) : own;
+      if (/^(index|styles?|main)$/i.test(name) || HELPERS.test(name)) name = undefined;
+    }
+    if (name && !names.has(plain(name))) names.set(plain(name), name);
+  }
+  return [...names.values()];
+}
+
+/** "HeroBanner", "hero-banner" and "Hero Banner / Desktop" as words. */
+const wordsOf = (name: string) => name.replace(/([\p{Ll}\p{N}])(\p{Lu})/gu, '$1 $2').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+/** The Figma names that mean a component of the code: the same words, in the same order, somewhere in the name. */
+export function figmaNamesFor(component: string, names: string[]): string[] {
+  const wanted = wordsOf(component);
+  if (!wanted.length) return [];
+  const exact = names.filter((name) => plain(name) === plain(component) || name.split('/').some((part) => plain(part) === plain(component)));
+  if (exact.length) return exact;
+  return names.filter((name) => {
+    const words = wordsOf(name);
+    return words.some((_, at) => wanted.every((word, i) => words[at + i] === word));
+  });
+}

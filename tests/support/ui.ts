@@ -1,7 +1,13 @@
 /** The moves a person makes in the app, shared by the browser tests. */
 import { expect, type Page } from '@playwright/test';
 
-export const view = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name: new RegExp(`^${name}`) }).click();
+export async function view(page: Page, name: string) {
+  if (name !== 'Components') return page.getByRole('navigation').getByRole('button', { name: new RegExp(`^${name}`) }).click();
+  // Not in the menu, so it is opened by its address.
+  await expect(page.getByRole('navigation').getByRole('button', { name })).toHaveCount(0);
+  await page.goto(new URL('/#components', page.url()).href);
+  await page.reload();
+}
 
 export async function openImport(page: Page) {
   await page.getByRole('button', { name: '+ Import from Figma' }).click();

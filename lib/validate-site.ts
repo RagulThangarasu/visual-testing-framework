@@ -2,9 +2,11 @@
 import type { Browser } from '@playwright/test';
 import type { Approved } from './approved.ts';
 import type { Spec } from './baseline.ts';
+import { componentsOnly } from './only.ts';
 import type { Area, Level } from './areas.ts';
 import type { Guide } from './typography.ts';
-import { runChecks } from './checks.ts';
+import { healthRows, runChecks } from './checks.ts';
+import { judgeAlt, judgePictures } from './pictures.ts';
 import { compareWithDesign, type Verdict } from './design.ts';
 import { joinLines } from './from-page.ts';
 import { captureSite, type SiteOptions } from './site.ts';
@@ -24,35 +26,41 @@ export async function validateSite(
     level?: Level; areas?: Area[]; positional?: boolean; pictureOnly?: boolean; approved?: Approved;
     /** Check nothing that the Figma data does not describe. */
     figmaOnly?: boolean;
+    /** With no design data: look for faults of the site's own images and of the page. */
+    faults?: boolean;
     typography?: Guide;
+    /** Check only these components of the design. */
+    only?: string[];
   },
 ) {
   const moving = spec && !options.pictureOnly && (options.areas?.includes('interaction') ?? true);
   const shot = await captureSite(browser, {
     ...options,
-    inspect: Boolean(spec),
+    inspect: Boolean(spec) || Boolean(options.faults),
     animations: !options.figmaOnly || Boolean(spec && animated(spec)),
     motion: moving
       ? (snapshot) => {
           const approved = options.approved?.elements.map((e) => ({ key: e.key, kind: kindOf(e.label) })) ?? [];
           if (!options.figmaOnly) return { wanted: [...approved, ...spec.components.map((c) => ({ text: c.text, box: c.box }))] };
           // Only components the design gives a state or a hover link, looked for where their content went.
+          // When only some components are checked, only theirs are tried.
+          const tried = options.only ? componentsOnly(spec, options.only) : spec;
           const there = follower(textPairs(spec.texts, snapshot?.texts ?? []));
           // On another width of the same kind of screen, an icon still sits beside the same text.
           const place = placeable(options.positional !== false, options.viewport.width, spec.size.width) ? there : undefined;
           return {
             wanted: [
               ...approved,
-              ...spec.components.filter(hasState).map((c) => ({ text: c.text, box: place?.(c.box) })),
+              ...tried.components.filter(hasState).map((c) => ({ text: c.text, box: place?.(c.box) })),
             ],
             only: {
               animations: animated(spec),
-              states: spec.components.some((c) => c.pressed || c.focus),
+              states: tried.components.some((c) => c.pressed || c.focus),
               known: {
-                texts: spec.texts.map((t) => t.text),
+                texts: tried.texts.map((t) => t.text),
                 // Where each is drawn, and where it went if the content above it moved.
                 boxes: place
-                  ? [...spec.components.map((c) => c.box), ...spec.shapes.filter((s) => s.width <= 80 && s.height <= 80)].flatMap((box) => [box, place(box)])
+                  ? [...tried.components.map((c) => c.box), ...tried.shapes.filter((s) => s.width <= 80 && s.height <= 80)].flatMap((box) => [box, place(box)])
                   : [],
               },
             },
@@ -70,6 +78,7 @@ export async function validateSite(
           density: shot.density,
           figmaOnly: options.figmaOnly,
           typography: options.typography,
+          only: options.only,
         }) : undefined;
   // With layer data the named checks decide; pixels alone cannot tell text rendering from a mistake.
   const verdict: Verdict = !checks
@@ -85,5 +94,13 @@ export async function validateSite(
   const warnings = spec?.approximate
     ? [...shot.warnings, 'This design is a picture, so its font sizes, fonts and spacing are not known and are not compared. Checked: the wording, the colours and the visual match with the picture.']
     : shot.warnings;
-  return { verdict, result: { ...result, verdict }, checks, warnings, stage: shot.png, diff: diffImage, motion: shot.motion };
+  const faults = options.faults
+    ? [
+        ...(options.areas?.includes('image') ? [...judgePictures(shot.snapshot?.pictures ?? [], shot.density), ...judgeAlt(shot.snapshot?.pictures ?? [])] : []),
+        ...(options.areas?.includes('health') ? healthRows(shot.health, options.areas.includes('image')) : []),
+      ]
+    : undefined;
+  // For every kind of check, whatever the design says: which images have alt text.
+  const alt = shot.snapshot?.pictures && (options.areas?.includes('image') ?? true) ? judgeAlt(shot.snapshot.pictures) : undefined;
+  return { alt, faults, snapshot: options.faults ? shot.snapshot : undefined, verdict, result: { ...result, verdict }, checks, warnings, stage: shot.png, diff: diffImage, motion: shot.motion };
 }

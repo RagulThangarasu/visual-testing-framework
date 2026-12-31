@@ -199,7 +199,7 @@ export function hideOverlays(page: Page, options: HideOptions): Promise<string[]
             ...selectors.map((selector) =>
               invalid.includes(selector)
                 ? `Not a valid selector, so nothing was hidden: ${selector}`
-                : chosen.get(selector)?.size ? `Hidden as requested: ${selector}` : `Nothing matched the selector to hide: ${selector}`,
+                : chosen.get(selector)?.size ? `Hidden as requested: ${selector}` : `Nothing matched the selector to hide: ${selector}${/^[\w-]+( [\w-]+)+$/.test(selector) ? '. Give a CSS selector, such as .cookie-banner or #notice, not a description' : ''}`,
             ),
             ...(banners.size ? [`${count(banners.size, 'A cookie banner was', 'cookie banner elements were')} hidden before the screenshot`] : []),
             ...(dialogs.size ? [`${count(dialogs.size, 'A pop-up was', 'pop-ups were')} hidden before the screenshot`] : []),
